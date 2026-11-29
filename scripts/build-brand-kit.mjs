@@ -69,6 +69,8 @@ const kitFiles = [
   "sepet-square-light.webp",
   "dark-icon-sepet.svg",
   "light-icon-sepet.svg",
+  "dark-sepet-blog.svg",
+  "light-sepet-blog.svg",
   "opengraph-image.png",
 ]
 
@@ -86,6 +88,7 @@ try {
       "sepet-light.svg / sepet-logo-light.svg → açık mürekkep, KOYU zeminde kullanın",
       "sepet-square-*.webp                    → kare kullanımlar (avatar, uygulama simgesi)",
       "*-icon-sepet.svg                       → kare simgenin vektör hali (dark: koyu, light: açık zemin rengi)",
+      "dark-sepet-blog.svg / light-sepet-blog.svg → blog wordmark'ı (dark: AÇIK, light: KOYU zeminde)",
       "opengraph-image.png                    → paylaşım görseli",
       "",
       "Logoyu germeyin, döndürmeyin, renklerini değiştirmeyin.",

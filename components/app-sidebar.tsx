@@ -46,6 +46,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCurrentUser } from "@/components/providers/session-provider"
 import { useShortcutModifier } from "@/hooks/use-shortcut-modifier"
+import { BLOG_WORDMARK_WIDTH, isBlogPath } from "@/lib/brand/blog-wordmark"
 import {
   WORDMARK_HEIGHT,
   WORDMARK_MARK_WIDTH,
@@ -103,6 +104,7 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 function SidebarBrand() {
   const { toggleSidebar, state, isMobile } = useSidebar()
   const modifier = useShortcutModifier()
+  const isBlog = isBlogPath(usePathname())
   // Mobilde kenar çubuğu bir `Sheet`; masaüstü durumu oraya taşınmamalı.
   const collapsed = !isMobile && state === "collapsed"
 
@@ -112,7 +114,7 @@ function SidebarBrand() {
       style={
         {
           // h-6 wordmark'ın genişliği ve içindeki işaretin bittiği yer.
-          "--wordmark-w": `calc(1.5rem * ${WORDMARK_WIDTH} / ${WORDMARK_HEIGHT})`,
+          "--wordmark-w": `calc(1.5rem * ${isBlog ? BLOG_WORDMARK_WIDTH : WORDMARK_WIDTH} / ${WORDMARK_HEIGHT})`,
           "--wordmark-mark-w": `calc(1.5rem * ${WORDMARK_MARK_WIDTH} / ${WORDMARK_HEIGHT})`,
         } as React.CSSProperties
       }
@@ -152,9 +154,13 @@ function SidebarBrand() {
           süre ve eğri. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-2 my-auto flex h-6 w-(--wordmark-w) items-center overflow-hidden transition-[width,opacity] duration-200 ease-linear group-data-[collapsible=icon]:w-(--wordmark-mark-w) peer-hover/rail:opacity-0 peer-focus-visible/rail:opacity-0"
+        className="pointer-events-none absolute inset-y-0 left-2 my-auto flex h-6 w-(--wordmark-w) items-center overflow-x-clip transition-[width,opacity] duration-200 ease-linear group-data-[collapsible=icon]:w-(--wordmark-mark-w) peer-hover/rail:opacity-0 peer-focus-visible/rail:opacity-0"
       >
-        <SepetWordmark collapsed={collapsed} className="h-6 w-(--wordmark-w)" />
+        <SepetWordmark
+          collapsed={collapsed}
+          blog={isBlog}
+          className="h-6 w-(--wordmark-w)"
+        />
       </span>
 
       {/* Anahtar ikonu yalnız rayda görünür: düğme genişken `hidden`, yani

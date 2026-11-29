@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Image from "next/image"
+import { usePathname } from "next/navigation"
 import { RiBox3Line, RiCheckLine, RiDownloadLine } from "@remixicon/react"
 
 import { IconSwap } from "@/components/motion/icon-swap"
@@ -13,6 +14,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
 import { toast } from "@/components/ui/sonner"
+import { isBlogPath } from "@/lib/brand/blog-wordmark"
 import { copyText } from "@/lib/copy"
 
 // Dosya adlarındaki "-light" AÇIK MÜREKKEBİ anlatır, yani koyu zeminde
@@ -23,6 +25,11 @@ const ASSET = {
   dark: { wordmark: "/brand/sepet-light.svg", logo: "/brand/sepet-logo-light.svg" },
 } as const
 
+const BLOG_WORDMARK = {
+  light: "/brand/dark-sepet-blog.svg",
+  dark: "/brand/light-sepet-blog.svg",
+} as const
+
 const MEDIA_KIT = "/brand/sepet-medya-kiti.zip"
 
 // Menü gövdesi <body>'ye portallanır, yani sayfanın kendi temasında yaşar
@@ -30,10 +37,13 @@ const MEDIA_KIT = "/brand/sepet-medya-kiti.zip"
 // `dark:` varyantlarıyla aynı kaynağa bakar; kullanıcı kutuda ne görüyorsa onu
 // kopyalar. next-themes yerine sınıf okunuyor: tıklama anında çalıştığı için
 // hidrasyon sarkması olmaz.
-function assets() {
-  return ASSET[
-    document.documentElement.classList.contains("dark") ? "dark" : "light"
-  ]
+function assets(blog: boolean) {
+  const theme = document.documentElement.classList.contains("dark")
+    ? "dark"
+    : "light"
+  return blog
+    ? { ...ASSET[theme], wordmark: BLOG_WORDMARK[theme] }
+    : ASSET[theme]
 }
 
 function download(href: string, filename: string) {
@@ -97,6 +107,7 @@ function CopyTile({
  * kaynaktan üretiliyor.
  */
 export function BrandContextMenu({ children }: { children: React.ReactNode }) {
+  const blog = isBlogPath(usePathname())
   const [copied, setCopied] = React.useState<"wordmark" | "logo" | null>(null)
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   // Menü açılırken doldurulur; tıklama anında ağa gidilmez (aşağıya bkz).
@@ -122,7 +133,7 @@ export function BrandContextMenu({ children }: { children: React.ReactNode }) {
   // yazımı kullanıcı hareketinden çok sonra gelirse (araya `await fetch`
   // girerse) sessizce reddedilebiliyor. Önbellek doluysa kopyalama ağa uğramaz.
   const prefetch = () => {
-    const { wordmark, logo } = assets()
+    const { wordmark, logo } = assets(blog)
     for (const src of [wordmark, logo]) {
       if (cache.current[src]) continue
       void fetch(src)
@@ -181,32 +192,54 @@ export function BrandContextMenu({ children }: { children: React.ReactNode }) {
           <CopyTile
             label="Wordmark'ı kopyala"
             copied={copied === "wordmark"}
-            onCopy={() => copy(assets().wordmark, "wordmark")}
+            onCopy={() => copy(assets(blog).wordmark, "wordmark")}
           >
             {/* Tema seçimi CSS ile: iki dosya da basılır, biri gizlenir.
                 Hidrasyonda yanlış varyantın parlaması böyle engellenir ve
                 kaynak, kopyalamanın baktığı `html.dark` ile aynı olur. */}
-            <Image
-              src="/brand/sepet-dark.svg"
-              alt="Sepet"
-              width={846}
-              height={178}
-              className="h-5 w-auto dark:hidden"
-            />
-            <Image
-              src="/brand/sepet-light.svg"
-              alt=""
-              aria-hidden
-              width={846}
-              height={178}
-              className="hidden h-5 w-auto dark:block"
-            />
+            {blog ? (
+              <>
+                <Image
+                  src={BLOG_WORDMARK.light}
+                  alt="Sepet Blog"
+                  width={1342}
+                  height={349}
+                  className="h-6 w-auto dark:hidden"
+                />
+                <Image
+                  src={BLOG_WORDMARK.dark}
+                  alt=""
+                  aria-hidden
+                  width={1342}
+                  height={349}
+                  className="hidden h-6 w-auto dark:block"
+                />
+              </>
+            ) : (
+              <>
+                <Image
+                  src="/brand/sepet-dark.svg"
+                  alt="Sepet"
+                  width={846}
+                  height={178}
+                  className="h-5 w-auto dark:hidden"
+                />
+                <Image
+                  src="/brand/sepet-light.svg"
+                  alt=""
+                  aria-hidden
+                  width={846}
+                  height={178}
+                  className="hidden h-5 w-auto dark:block"
+                />
+              </>
+            )}
           </CopyTile>
 
           <CopyTile
             label="Logoyu kopyala"
             copied={copied === "logo"}
-            onCopy={() => copy(assets().logo, "logo")}
+            onCopy={() => copy(assets(blog).logo, "logo")}
           >
             <Image
               src="/brand/sepet-logo-dark.svg"
@@ -232,13 +265,18 @@ export function BrandContextMenu({ children }: { children: React.ReactNode }) {
             (`[&>svg]:order-last` + `ms-auto`), o yüzden ikonu doğrudan çocuk
             bırakıp kurala dokunmuyoruz. */}
         <ContextMenuItem
-          onSelect={() => download(assets().wordmark, "sepet-wordmark.svg")}
+          onSelect={() =>
+            download(
+              assets(blog).wordmark,
+              blog ? "sepet-blog-wordmark.svg" : "sepet-wordmark.svg",
+            )
+          }
         >
           Wordmark&apos;ı indir
           <RiDownloadLine />
         </ContextMenuItem>
         <ContextMenuItem
-          onSelect={() => download(assets().logo, "sepet-logo.svg")}
+          onSelect={() => download(assets(blog).logo, "sepet-logo.svg")}
         >
           Logoyu indir
           <RiDownloadLine />
