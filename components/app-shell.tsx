@@ -14,6 +14,7 @@ import {
   useTransform,
 } from "motion/react"
 
+import { isBlogPath } from "@/lib/brand/blog-wordmark"
 import { EASE_OUT_SOFT } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { useMounted } from "@/hooks/use-mounted"
@@ -178,6 +179,7 @@ export function AppShell({ blogPosts, children }: Props) {
   }, [userId])
   const isAssistantRoute = pathname?.startsWith("/asistan") ?? false
   const isHome = pathname === "/"
+  const isBlog = isBlogPath(pathname)
   // Mobilde belge mi kayıyor (bkz. DESKTOP_QUERY notu). Rota sunucuda da belli,
   // sınıflar hidrasyonda değişmez.
   const docScroll = !isAssistantRoute
@@ -492,22 +494,46 @@ export function AppShell({ blogPosts, children }: Props) {
                     aria-label="Sepet ana sayfası"
                     className="relative inline-flex h-5 shrink-0 rounded-sm md:hidden focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
-                    <Image
-                      src="/brand/sepet-dark.svg"
-                      alt="Sepet"
-                      width={846}
-                      height={178}
-                      priority
-                      className="logo-on-light h-5 w-auto"
-                    />
-                    <Image
-                      src="/brand/sepet-light.svg"
-                      alt=""
-                      aria-hidden
-                      width={846}
-                      height={178}
-                      className="logo-on-dark absolute inset-0 h-5 w-auto"
-                    />
+                    {isBlog ? (
+                      // 349/314: SEPET h-5'te kalır, "g" aşağı taşar.
+                      <>
+                        <Image
+                          src="/brand/dark-sepet-blog.svg"
+                          alt="Sepet Blog"
+                          width={1342}
+                          height={349}
+                          priority
+                          className="logo-on-light h-[calc(1.25rem*349/314)] w-auto max-w-none"
+                        />
+                        <Image
+                          src="/brand/light-sepet-blog.svg"
+                          alt=""
+                          aria-hidden
+                          width={1342}
+                          height={349}
+                          className="logo-on-dark absolute inset-0 h-[calc(1.25rem*349/314)] w-auto max-w-none"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Image
+                          src="/brand/sepet-dark.svg"
+                          alt="Sepet"
+                          width={846}
+                          height={178}
+                          priority
+                          className="logo-on-light h-5 w-auto"
+                        />
+                        <Image
+                          src="/brand/sepet-light.svg"
+                          alt=""
+                          aria-hidden
+                          width={846}
+                          height={178}
+                          className="logo-on-dark absolute inset-0 h-5 w-auto"
+                        />
+                      </>
+                    )}
                   </Link>
                 </BrandContextMenu>
               )}

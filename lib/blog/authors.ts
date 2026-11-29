@@ -25,7 +25,7 @@ export const AUTHORS = {
   },
   nur: {
     name: "Nur Salan",
-    role: "Fizyoterapi Uzmanı",
+    role: "Fizyoterapist",
     avatar: "/blog/authors/nur.jpg",
     x: "https://x.com/nursalannn",
   },
