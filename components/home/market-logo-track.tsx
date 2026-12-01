@@ -7,6 +7,7 @@ import {
   A101Wordmark,
   BimWordmark,
   CarrefourSaWordmark,
+  HakmarExpressWordmark,
   MigrosWordmark,
   SokWordmark,
   TarimKrediWordmark,
@@ -33,6 +34,11 @@ const MARKETS = [
     name: "Tarım Kredi",
     size: "h-[21px] @lg/markets:h-[26px]",
   },
+  {
+    Logo: HakmarExpressWordmark,
+    name: "Hakmar Express",
+    size: "h-[26px] @lg/markets:h-8",
+  },
 ]
 
 const GAP = 3
@@ -41,7 +47,7 @@ const ADVANCE_MS = 2800
 const RESUME_MS = 4500
 
 /**
- * Mobilde ray, listeyi İKİ kez basıp yatay kaydırma konumunu bir kopya boyu
+ * Ray, listeyi İKİ kez basıp yatay kaydırma konumunu bir kopya boyu
  * (`period`) modunda tutar: iki kopya birebir aynı olduğu için konumu bir
  * periyot kaydırmak ekranda hiçbir şeyi değiştirmez, döngü dikişsiz görünür.
  *
@@ -51,7 +57,7 @@ const RESUME_MS = 4500
  * tetikleniyor ve konumu bir periyot ileri atıyor. Tek eşik kullanılsaydı iki
  * sarma birbirini tetikleyip titrerdi.
  *
- * Masaüstünde hiç çalışmaz: orada ray bir grid, `scrollWidth === clientWidth`.
+ * Gizli (display: none) ya da taşmayan bir rayda hiçbir şey yapmaz.
  */
 function useLoopingAutoScroll(
   ref: React.RefObject<HTMLUListElement | null>,
@@ -143,82 +149,137 @@ function useLoopingAutoScroll(
   }, [ref, count])
 }
 
+/** Geniş düzende üst satırda sabit duran logo sayısı; kalanlar alt satırda kayar. */
+const FIXED = 3
+
+// Yatay ray: snap'li kaydırma, çubuk gizli. `display` çağrı yerinde verilir.
+//
+// Ray TAŞMAZ: sol ve sağ kenarı üstteki metin paneliyle birebir aynı hizada.
+// Kaydırılabilirliği kenardan sızan bir kutuya değil, rayın kendi otomatik
+// ilerlemesine bırakıyoruz.
+//
+// PADDING/NEGATİF MARGİN PAYI YOK, bilinçli. Gölgeye yer açmak için kırpma
+// kutusunu dışarı itmiştik; o pay komşu kutuların köşelerini de görünür kılıp
+// iki uçta tırnak gibi dilimler bırakıyordu. Kutular artık dışarı hiçbir şey
+// boyamıyor (gölge yok, kenar Lisse'in clip-path'i içinde), dolayısıyla kırpma
+// kutusu tam hizada durabiliyor: ne kesik kenar ne sızan komşu.
+const RAIL =
+  "snap-x snap-mandatory [scrollbar-width:none] gap-[3px] overflow-x-auto [&::-webkit-scrollbar]:hidden"
+
 export function MarketLogoTrack() {
-  const ref = React.useRef<HTMLUListElement>(null)
-  useLoopingAutoScroll(ref, MARKETS.length)
+  const mobileRef = React.useRef<HTMLUListElement>(null)
+  const rowRef = React.useRef<HTMLUListElement>(null)
+  useLoopingAutoScroll(mobileRef, MARKETS.length)
+  useLoopingAutoScroll(rowRef, MARKETS.length - FIXED)
 
   return (
-    // Tek DOM, iki düzen: mobilde snap'li yatay ray, md'den itibaren 3 kolonlu
-    // grid. İkinci kopya yalnız mobil döngü için; grid'de `md:hidden` ile
-    // hücre bile açmıyor, ekran okuyucudan da gizli.
+    // İki düzen. Mobilde bütün marketler tek rayda, iki kutu görünür. Geniş
+    // kapta üst satır sabit üç kutu, alt satır aynı genişlikte kutularla kayan
+    // bir ray: market sayısı arttıkça mozaik uzamıyor, iki satır kalıyor ve
+    // son satırda tek başına kalan kutu olmuyor.
     //
     // Kutular 4:3. Referanstaki mozaik karelerden kuruluydu ama orada 5 kolon
-    // var; bizdeki altı logo 3 kolona sığdığı için kare kutu 242px'e şişip
-    // bloğu 480px'e çıkarıyordu. 4:3, kareye en yakın oran olarak bloğu
-    // referansın toplam yüksekliğinde (~370px) tutuyor.
-    <ul
-      ref={ref}
-      // Ray TAŞMAZ: sol ve sağ kenarı üstteki metin paneliyle birebir aynı
-      // hizada. Kaydırılabilirliği kenardan sızan bir kutuya değil, rayın
-      // kendi otomatik ilerlemesine bırakıyoruz.
-      //
-      // PADDING/NEGATİF MARGİN PAYI YOK, bilinçli. Gölgeye yer açmak için
-      // kırpma kutusunu dışarı itmiştik; o pay komşu kutuların köşelerini de
-      // görünür kılıp iki uçta tırnak gibi dilimler bırakıyordu. Kutular artık
-      // dışarı hiçbir şey boyamıyor (gölge yok, kenar Lisse'in clip-path'i
-      // içinde), dolayısıyla kırpma kutusu tam hizada durabiliyor: ne kesik
-      // kenar ne sızan komşu.
-      className="flex snap-x snap-mandatory [scrollbar-width:none] gap-[3px] overflow-x-auto @lg/markets:grid @lg/markets:snap-none @lg/markets:grid-cols-3 @lg/markets:overflow-visible [&::-webkit-scrollbar]:hidden"
-    >
-      {[0, 1].map((copy) =>
-        MARKETS.map(({ Logo, name, size }) => (
-          <li
-            key={`${copy}-${name}`}
-            aria-hidden={copy === 1 || undefined}
-            // İki kutu kabı TAM doldurur: `calc(50% - 1.5px)` aradaki 3px'lik
-            // boşluğun yarısını düşüyor, böylece rayın iki ucu üstteki panelin
-            // kenarlarıyla çakışıyor. `grid` — `effects` sarmalayıcısı `ul`nin
-            // doğrudan çocuğu olamayacağı için yüzey içerideki `Squircle`da.
-            className={`grid w-[calc(50%-1.5px)] shrink-0 snap-start @lg/markets:w-auto ${copy === 1 ? "@lg/markets:hidden" : ""}`}
-          >
-            {/* Kart dili metin paneliyle BİREBİR: `radius="xl"` + `effects` +
-                `border border-hairline`, gölge yok.
+    // var; bizde 3 kolonda kare kutu 242px'e şişip bloğu 480px'e çıkarıyordu.
+    // 4:3, kareye en yakın oran olarak bloğu referansın toplam yüksekliğinde
+    // (~370px) tutuyor.
+    <div className="grid gap-[3px]">
+      <ul ref={mobileRef} className={`flex ${RAIL} @lg/markets:hidden`}>
+        {/* İki kutu kabı TAM doldurur: `calc(50% - 1.5px)` aradaki 3px'lik
+            boşluğun yarısını düşüyor, böylece rayın iki ucu üstteki panelin
+            kenarlarıyla çakışıyor. */}
+        <Loop markets={MARKETS} visible={2} width="w-[calc(50%-1.5px)]" />
+      </ul>
+      <ul className="hidden grid-cols-3 gap-[3px] @lg/markets:grid">
+        {MARKETS.slice(0, FIXED).map((market) => (
+          <Tile key={market.name} market={market} />
+        ))}
+      </ul>
+      <ul ref={rowRef} className={`hidden ${RAIL} @lg/markets:flex`}>
+        {/* Üç kutu, üst satırdaki kolonlarla aynı genişlikte. */}
+        <Loop
+          markets={MARKETS.slice(FIXED)}
+          visible={3}
+          width="w-[calc((100%-6px)/3)]"
+        />
+      </ul>
+    </div>
+  )
+}
 
-                KENAR ARTIK DARK'TA DA VAR. Eskiden `border-border` idi ve
-                dark'ta `--border` (#2D2218) bu kutunun kendi zeminiyle
-                (`dark:bg-muted`, yine #2D2218) birebir aynı renkti: altı kutu
-                gecede kenarsız duruyor, yanındaki panel ise (`dark:bg-card`)
-                kenarını koruyordu. `--hairline` dark'ta alfa olduğu için
-                farkını hangi zeminde durursa dursun aynı tutuyor.
+/**
+ * Döngü için liste iki kez basılır; ikinci kopya ekran okuyucudan gizli. Ray
+ * zaten sığıyorsa tek kopya yeter (taşmayan rayda döngü yok).
+ */
+function Loop({
+  markets,
+  visible,
+  width,
+}: {
+  markets: typeof MARKETS
+  visible: number
+  width: string
+}) {
+  const copies = markets.length > visible ? [0, 1] : [0]
+  return copies.map((copy) =>
+    markets.map((market) => (
+      <Tile
+        key={`${copy}-${market.name}`}
+        market={market}
+        hidden={copy === 1}
+        className={`shrink-0 snap-start ${width}`}
+      />
+    ))
+  )
+}
 
-                `bg-clip-padding` ŞART: zemin varsayılan olarak `border-box`a
-                kadar boyanıyor, Lisse'in SVG'ye taşıdığı kenar ise squircle
-                yolunun üstünde duruyor. Köşelerde eğrilik en yüksekken zemin o
-                çizginin dışına yarım piksel taşıp kutunun köşesini kenardan
-                ayrık gösteriyordu. `padding-box` zemini içeri çekiyor, dış
-                sınırı tek çizen SVG kalıyor. Dokunmatikte `border-box`: Lisse
-                yok, kenar CSS (bkz. home-markets-section.tsx'teki panel).
+function Tile({
+  market: { Logo, size },
+  hidden,
+  className = "",
+}: {
+  market: (typeof MARKETS)[number]
+  hidden?: boolean
+  className?: string
+}) {
+  return (
+    // `grid` — `effects` sarmalayıcısı `ul`nin doğrudan çocuğu olamayacağı için
+    // yüzey içerideki `Squircle`da.
+    <li aria-hidden={hidden || undefined} className={`grid ${className}`}>
+      {/* Kart dili metin paneliyle BİREBİR: `radius="xl"` + `effects` +
+          `border border-hairline`, gölge yok.
 
-                Zemin tek token (`--home-tile`), panelin bir tık AÇIĞI. Eskiden
-                light'ta `--card` (#FFFBF5) yani kâğıt beyazıydı; sıcak krem bir
-                bandın ortasında altı beyaz dikdörtgen olarak okunuyordu. */}
-            <Squircle
-              radius="xl"
-              effects
-              className="flex aspect-[4/3] items-center justify-center border border-hairline bg-[var(--home-tile)] bg-clip-padding p-4 @lg/markets:p-6 pointer-coarse:bg-clip-border"
-            >
-              {/* Wordmark'lar `currentColor`: renk `text-primary` — eski
-                  şeritteki canlı marka tonu, iki temada da (gündüz koyu kahve,
-                  gece amber) kart zemininde rahat okunuyor.
+          KENAR ARTIK DARK'TA DA VAR. Eskiden `border-border` idi ve dark'ta
+          `--border` (#2D2218) bu kutunun kendi zeminiyle (`dark:bg-muted`,
+          yine #2D2218) birebir aynı renkti: kutular gecede kenarsız duruyor,
+          yanındaki panel ise (`dark:bg-card`) kenarını koruyordu. `--hairline`
+          dark'ta alfa olduğu için farkını hangi zeminde durursa dursun aynı
+          tutuyor.
 
-                  `max-w-full` emniyet kemeri: dar ekranda en geniş wordmark
-                  (CarrefourSA) kutuyu taşırsa SVG kendi `preserveAspectRatio`su
-                  ile küçülür, ezilmez. */}
-              <Logo className={`${size} w-auto max-w-full text-primary`} />
-            </Squircle>
-          </li>
-        ))
-      )}
-    </ul>
+          `bg-clip-padding` ŞART: zemin varsayılan olarak `border-box`a kadar
+          boyanıyor, Lisse'in SVG'ye taşıdığı kenar ise squircle yolunun
+          üstünde duruyor. Köşelerde eğrilik en yüksekken zemin o çizginin
+          dışına yarım piksel taşıp kutunun köşesini kenardan ayrık
+          gösteriyordu. `padding-box` zemini içeri çekiyor, dış sınırı tek
+          çizen SVG kalıyor. Dokunmatikte `border-box`: Lisse yok, kenar CSS
+          (bkz. home-markets-section.tsx'teki panel).
+
+          Zemin tek token (`--home-tile`), panelin bir tık AÇIĞI. Eskiden
+          light'ta `--card` (#FFFBF5) yani kâğıt beyazıydı; sıcak krem bir
+          bandın ortasında beyaz dikdörtgenler olarak okunuyordu. */}
+      <Squircle
+        radius="xl"
+        effects
+        className="flex aspect-[4/3] items-center justify-center border border-hairline bg-[var(--home-tile)] bg-clip-padding p-4 @lg/markets:p-6 pointer-coarse:bg-clip-border"
+      >
+        {/* Wordmark'lar `currentColor`: renk `text-primary` — eski şeritteki
+            canlı marka tonu, iki temada da (gündüz koyu kahve, gece amber)
+            kart zemininde rahat okunuyor.
+
+            `max-w-full` emniyet kemeri: dar ekranda en geniş wordmark
+            (CarrefourSA) kutuyu taşırsa SVG kendi `preserveAspectRatio`su ile
+            küçülür, ezilmez. */}
+        <Logo className={`${size} w-auto max-w-full text-primary`} />
+      </Squircle>
+    </li>
   )
 }

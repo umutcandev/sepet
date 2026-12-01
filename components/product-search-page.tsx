@@ -261,8 +261,9 @@ export function ProductSearchPage({
       <div className="mb-6 flex flex-col gap-1">
         <h1 className="text-2xl font-medium tracking-tight text-balance">Ürün Ara</h1>
         <p className="text-sm text-muted-foreground">
-          Ürün adı ya da barkod ile BİM, A101, Migros, Şok,
-          CarrefourSA ve Tarım Kredi marketlerinde güncel fiyatları karşılaştır.
+          Ürün adı ya da barkod ile BİM, A101, Migros, Şok, CarrefourSA,
+          Tarım Kredi ve Hakmar Express marketlerinde güncel fiyatları
+          karşılaştır.
         </p>
       </div>
 

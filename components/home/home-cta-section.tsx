@@ -32,6 +32,7 @@ const MARKETS = [
   { src: "/market-logos/bim.webp", alt: "BİM" },
   { src: "/market-logos/tarim-kredi.webp", alt: "Tarım Kredi" },
   { src: "/market-logos/carrefoursa.webp", alt: "CarrefourSA" },
+  { src: "/market-logos/hakmar-express.webp", alt: "Hakmar Express" },
 ] as const
 
 // Aynı anda gösterilen logo sayısı ve her adım arasındaki süre.

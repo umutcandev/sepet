@@ -77,7 +77,7 @@ export function HomeMarketsSection() {
                   sayfadaki hiçbir kademeye denk gelmeyen elle bir değer.
                   `text-xl` zaten 20px/28px, fark gözle ayırt edilmiyor. */}
               <p className="text-xl tracking-[-0.02em] text-balance text-foreground">
-                A101&apos;den Tarım Kredi&apos;ye altı zincir market, tek
+                A101&apos;den Tarım Kredi&apos;ye yedi zincir market, tek
                 alışveriş listesinde{" "}
                 {/* İşaret marka adından kopmasın: ikisi tek satırda kalır.
                     Ölçüler `em` — punto değişirse hizalama da onunla gelir.

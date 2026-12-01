@@ -7,7 +7,7 @@ import { RiArrowRightLine } from "@remixicon/react"
 
 import { SPRING_SLIDE } from "@/lib/motion"
 
-// 6 market logosu. Sıra, kayan pencerenin (A B C → B C D → ...) sırasını belirler.
+// 7 market logosu. Sıra, kayan pencerenin (A B C → B C D → ...) sırasını belirler.
 const LOGOS = [
   { src: "/market-logos/a101.webp", alt: "A101" },
   { src: "/market-logos/migros.webp", alt: "Migros" },
@@ -15,6 +15,7 @@ const LOGOS = [
   { src: "/market-logos/bim.webp", alt: "BİM" },
   { src: "/market-logos/tarim-kredi.webp", alt: "Tarım Kredi" },
   { src: "/market-logos/carrefoursa.webp", alt: "CarrefourSA" },
+  { src: "/market-logos/hakmar-express.webp", alt: "Hakmar Express" },
 ] as const
 
 // Aynı anda gösterilen logo sayısı ve her adım arasındaki süre.

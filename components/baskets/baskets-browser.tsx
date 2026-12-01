@@ -390,7 +390,7 @@ export function BasketsBrowser({ initial, initialHasMore }: Props) {
             </div>
             <h2 className="text-base font-medium">Henüz sepet oluşturmadın</h2>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Asistana alışveriş listeni yaz. Kalemleri onayladığında 6 markette
+              Asistana alışveriş listeni yaz. Kalemleri onayladığında 7 markette
               en ucuzunu bulup buraya kaydedelim.
             </p>
             <Button variant="default" asChild className="mt-2">
