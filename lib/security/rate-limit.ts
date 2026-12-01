@@ -16,7 +16,7 @@ export const authLimiter = new Ratelimit({
 })
 
 // Konum modalı pin sürükledikçe / mesafe değiştikçe /api/location/nearest'a
-// (WAF korumalı external API'ye proxy) istek atar. Debounce + abort var; bu
+// (Kiler'e proxy) istek atar. Debounce + abort var; bu
 // limit yalnızca kötüye kullanımı sınırlar, normal etkileşim altında kalır.
 export const locationLimiter = new Ratelimit({
   redis,

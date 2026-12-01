@@ -39,7 +39,7 @@ import type {
 import { MATCH_MODEL, resolveModel, type ClaudeEffort } from "@/lib/ai/models"
 import type { ParsedItem } from "@/lib/ai/schemas"
 import { MATCH_BATCH_SIZE, MATCH_PROMPT_VERSION, selectMatches } from "@/lib/ai/tools"
-import type { ProductDetail } from "@/lib/marketfiyati/types"
+import type { ProductDetail } from "@/lib/products/types"
 
 const EVAL_DIR = join(process.cwd(), "lib/ai/eval")
 const CASES_FILE = join(EVAL_DIR, "cases/match-golden.json")

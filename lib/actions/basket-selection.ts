@@ -13,10 +13,10 @@ import { computeOptimization } from "@/lib/ai/optimize"
 import { buildMatchResult, resolveUserSelection } from "@/lib/ai/match-result"
 import { searchAlias } from "@/lib/ai/normalize"
 import { searchCandidatePool } from "@/lib/ai/tools"
-import { getProductById } from "@/lib/marketfiyati/cache"
-import type { ProductDetail } from "@/lib/marketfiyati/types"
+import { verifyDiscountScopes } from "@/lib/ai/discount-scope"
+import { getProducts } from "@/lib/kiler/api"
+import type { ProductDetail } from "@/lib/products/types"
 import { getUserLocationContext } from "@/lib/auth/location"
-import { verifyDiscountScopes } from "@/lib/marketfiyati/verify-discounts"
 import { buildSummaryText } from "@/lib/assistant/summary-text"
 import { applySelectionToParts } from "@/lib/assistant/selection-update"
 import {
@@ -43,8 +43,8 @@ const basketContextSchema = z.object({
 })
 
 /**
- * Havuz dışından (değiştirme ekranında aramayla) eklenebilecek en fazla ürün.
- * Her biri tek bir ürün detayı isteği demek; ekran da bu sınırı uygular.
+ * Havuz dışından (değiştirme ekranında aramayla) eklenebilecek en fazla ürün:
+ * Kiler'in tek çağrıda verdiği ürün sayısı. Ekran da bu sınırı uygular.
  */
 const MAX_EXTRA_PRODUCTS = 20
 
@@ -84,8 +84,8 @@ export async function updateBasketItemSelection(
   if (!parsed.success) return { ok: false, error: "invalid" }
   const input = parsed.data
 
-  // Her çağrı marketfiyati'ye arama/detay isteğine dönüşebilir; ürün
-  // aramasıyla aynı bütçe (proxy server action'ları görmez).
+  // Her çağrı Kiler'e arama/detay isteğine dönüşebilir; ürün aramasıyla aynı
+  // bütçe (proxy server action'ları görmez).
   const limit = await checkLimit(productLimiter, `selection:user:${userId}`)
   if (!limit.ok) return { ok: false, error: "rate_limited" }
 
@@ -130,18 +130,22 @@ export async function updateBasketItemSelection(
     const missing = [...new Set(input.productIds)]
       .filter((id) => !inPool.has(id))
       .slice(0, MAX_EXTRA_PRODUCTS)
-    // Tek bir ürünün detayı alınamazsa yalnız o ürün düşer; seçimin geri
-    // kalanı uygulanır (hiçbiri kalmazsa aşağıda no_products).
-    const extras = (
-      await Promise.all(
-        missing.map((id) =>
-          getProductById(id, loc).catch((err: unknown) => {
-            logError("[basket-selection] product fetch failed", err)
-            return null
-          })
+    // Bir ürünün detayı alınamazsa yalnız o ürün düşer; seçimin geri kalanı
+    // uygulanır (hiçbiri kalmazsa aşağıda no_products).
+    let extras: ProductDetail[] = []
+    if (missing.length > 0) {
+      try {
+        const found = await getProducts(missing, loc, {
+          lane: "interactive",
+          userId,
+        })
+        extras = [...found.values()].filter(
+          (d): d is ProductDetail => d !== null && d.markets.length > 0
         )
-      )
-    ).filter((d): d is ProductDetail => d !== null && d.markets.length > 0)
+      } catch (err) {
+        logError("[basket-selection] product fetch failed", err)
+      }
+    }
     const hits = [...pool, ...extras]
 
     const aiSizeMismatch = match.selection?.aiSizeMismatch ?? match.sizeMismatch
@@ -178,7 +182,7 @@ export async function updateBasketItemSelection(
       },
       userAcceptedProductIds: backToAi ? null : user.acceptedProductIds,
     })
-    const [updated] = await verifyDiscountScopes([built], loc)
+    const [updated] = await verifyDiscountScopes([built], loc, { userId })
 
     const nextMatches = matches.map((m, i) =>
       i === input.itemIndex ? updated : m

@@ -28,7 +28,7 @@ import { locationDialog } from "@/lib/stores/location-dialog"
 import { loginDialog } from "@/lib/stores/login-dialog"
 import { formatTLOrDash } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { ProductHit } from "@/lib/marketfiyati/types"
+import type { ProductHit } from "@/lib/products/types"
 
 type SearchResponse = {
   hits: ProductHit[]
@@ -444,6 +444,8 @@ function ProductCard({
   hit: ProductHit
   onSelect: () => void
 }) {
+  // Görsel henüz üretilmemiş olabilir; yüklenemezse yer tutucu gösterilir.
+  const [imageFailed, setImageFailed] = React.useState(false)
   return (
     <button
       type="button"
@@ -458,7 +460,7 @@ function ProductCard({
       )}
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
-        {hit.imageUrl ? (
+        {hit.imageUrl && !imageFailed ? (
           <Image
             src={hit.imageUrl}
             alt=""
@@ -466,6 +468,7 @@ function ProductCard({
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
             className="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
             unoptimized
+            onError={() => setImageFailed(true)}
           />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground">

@@ -25,7 +25,7 @@ import {
 } from "@/lib/format"
 import { MarketLogo } from "@/components/market-logo"
 import { DepotInfo } from "@/components/assistant/depot-info"
-import type { ProductDetail } from "@/lib/marketfiyati/types"
+import type { ProductDetail } from "@/lib/products/types"
 
 type Props = {
   productId: string
@@ -95,7 +95,7 @@ export function ProductDetailPanel({ productId }: Props) {
     <>
       <ResponsiveDialogHeader>
         <div className="flex items-start gap-3 pr-6 text-left">
-          <DetailThumb url={detail.imageUrl} />
+          <DetailThumb key={detail.imageUrl ?? ""} url={detail.imageUrl} />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="space-y-0.5">
               <ResponsiveDialogTitle className="line-clamp-2 text-[0.9375rem] font-medium leading-snug">
@@ -190,7 +190,9 @@ export function ProductDetailPanel({ productId }: Props) {
 }
 
 function DetailThumb({ url }: { url: string | null }) {
-  if (!url) {
+  // Görsel henüz üretilmemiş olabilir; yüklenemezse yer tutucu gösterilir.
+  const [failed, setFailed] = React.useState(false)
+  if (!url || failed) {
     return (
       <div className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
         <RiImageLine className="size-5" />
@@ -206,6 +208,7 @@ function DetailThumb({ url }: { url: string | null }) {
         sizes="56px"
         className="object-cover"
         unoptimized
+        onError={() => setFailed(true)}
       />
     </div>
   )

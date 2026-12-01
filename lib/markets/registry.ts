@@ -1,4 +1,4 @@
-// Market registry — marketfiyati.org.tr 6 marketi destekliyor. Logolar
+// Market registry — Kiler'in döndürdüğü marketler. Logolar
 // public/market-logos/ altında 1:1 kare webp olarak tutulur. Eksik bir dosya
 // olduğunda MarketLogo (components/market-logo.tsx) yükleme hatasında baş-harf
 // fallback'ine düşer — kırık görsel göstermez. Yeni logo eklemek için: kareyi
@@ -31,7 +31,7 @@ export function getMarketColor(name: string | null | undefined): string {
 
 // Türkçe-uyumlu agresif normalizasyon: diakritikleri sadeleştir, alfasayısal
 // dışı her şeyi at. "Şok" / "sok" / "ŞOK!" hepsi "sok"; "tarim_kredi" →
-// "tarimkredi" üretir (marketfiyati marketAdi formatıyla eşleşir).
+// "tarimkredi" üretir (Kiler market anahtarı formatıyla eşleşir).
 function normalizeKey(input: string): string {
   if (!input) return ""
   return input
@@ -50,7 +50,7 @@ function normalizeKey(input: string): string {
     .replace(/[^a-z0-9]/g, "")
 }
 
-// marketfiyati `marketAdi` (küçük harf, ör. "carrefour", "tarim_kredi") ve diğer
+// Kiler market anahtarları (küçük harf, ör. "carrefoursa", "tarim_kredi") ve diğer
 // scrape/vision varyantları için köprüler. Anahtarlar normalize edilmiş form;
 // değerler registry'deki canonical ad.
 const ALIASES: Record<string, string> = {
@@ -113,7 +113,7 @@ export function getMarketUrl(name: string | null | undefined): string | null {
 }
 
 /**
- * marketfiyati'nin ham `marketAdi`'sini ("a101", "sok", "tarim_kredi") kullanıcıya
+ * Kiler'in kanonik market anahtarını ("a101", "sok", "tarim_kredi") kullanıcıya
  * gösterilecek canonical ada ("A101", "Şok", "Tarım Kredi") çevirir. Registry'de
  * yoksa ham adı döndürür.
  */

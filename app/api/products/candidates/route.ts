@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { searchCandidatePool } from "@/lib/ai/tools"
-import { MarketfiyatiError } from "@/lib/marketfiyati/client"
+import { requestProductImages } from "@/lib/kiler/api"
+import { routeStatusOf } from "@/lib/kiler/client"
 import { getUserLocationContext } from "@/lib/auth/location"
 import type { Candidate } from "@/lib/ai/match-result"
 
@@ -43,16 +44,15 @@ export async function GET(request: Request) {
       marketCount: d.marketCount,
       markets: d.markets,
     }))
+    // Aday havuzu araması görsel üretmez; ekranda gösterilecekleri iste.
+    after(() => requestProductImages(products.map((p) => p.productId)))
     return NextResponse.json({ products })
   } catch (err) {
-    // Ağ hatasında MarketfiyatiError.status 0 olur; geçersiz bir HTTP
-    // durumu NextResponse'u RangeError'la düşürürdü.
-    const status =
-      err instanceof MarketfiyatiError && err.status >= 400 && err.status <= 599
-        ? err.status
-        : 502
     // İç hata detayını client'a sızdırma — yalnız sunucu loguna yaz.
     console.error("[products/candidates] failed", err)
-    return NextResponse.json({ error: "search_failed" }, { status })
+    return NextResponse.json(
+      { error: "search_failed" },
+      { status: routeStatusOf(err) },
+    )
   }
 }

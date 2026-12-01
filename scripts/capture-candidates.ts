@@ -1,11 +1,11 @@
 /**
- * Faz 1 adım A — 84 temel gıdanın aday havuzunu marketfiyati'den çekip
- * lib/ai/eval/candidates/*.json olarak dondurur.
+ * Faz 1 adım A — 84 temel gıdanın aday havuzunu Kiler'den çekip
+ * lib/ai/eval/candidates/*.json olarak dondurur. KILER_URL ve KILER_TOKEN
+ * .env.local'dan okunur.
  *
  * Throttle spesifikasyonu (plan §8): seri koşu, sorgular arası ~10 sn ± 3 sn
- * jitter, terim başına checkpoint, 403/429'da RETRY YOK — koşu tamamen durur.
- * Toplam ~15 dk / 252 istek (0,28 istek/sn); Sepet'in tek bir 8 kalemlik
- * sepeti zaten 24 istek atıyor.
+ * jitter, terim başına checkpoint, hız sınırı ya da blokta RETRY YOK — koşu
+ * tamamen durur. Toplam ~15 dk / 84 istek.
  *
  *   pnpm eval:capture              eksik terimleri çeker (kaldığı yerden devam)
  *   pnpm eval:capture --force      hepsini yeniden çeker
@@ -17,19 +17,19 @@ import { join } from "node:path"
 
 import { TERMS, termSlug } from "@/lib/ai/eval/terms"
 import type { CaptureFile, CapturedCandidate } from "@/lib/ai/eval/types"
-import { MF_MATCH_PAGES, searchProductDetails } from "@/lib/marketfiyati/cache"
-import { MarketfiyatiError, nearest, type LocationContext } from "@/lib/marketfiyati/client"
-import type { ProductDetail } from "@/lib/marketfiyati/types"
+import { POOL_PAGES, nearbyDepots, searchProductDetails } from "@/lib/kiler/api"
+import { KilerError } from "@/lib/kiler/client"
+import type { LocationContext } from "@/lib/location/context"
+import type { ProductDetail } from "@/lib/products/types"
 
 const OUT_DIR = join(process.cwd(), "lib/ai/eval/candidates")
 const GAP_MS = 10_000
 const JITTER_MS = 3_000
 
 /**
- * Konum env'den OKUNMAZ (plan §8 kural 7): farklı konum farklı depo seti, yani
- * farklı aday havuzu demek. Geliştiricinin kendi MARKETFIYATI_DEFAULT_LAT'ı
- * fixture'ı sessizce başka bir şehirde dondurmasın diye burada sabit —
- * .env.example'daki İstanbul referansı. --lat/--lng/--distance ile geçilebilir.
+ * Konum env'den OKUNMAZ (plan §8 kural 7): farklı konum farklı şube seti, yani
+ * farklı aday havuzu demek. Fixture sessizce başka bir şehirde donmasın diye
+ * burada sabit (İstanbul). --lat/--lng/--distance ile geçilebilir.
  */
 const EVAL_LOCATION: LocationContext = {
   latitude: 41.06495,
@@ -92,18 +92,18 @@ async function main() {
   }
   let depotCount = 0
   try {
-    depotCount = (await nearest(loc.latitude, loc.longitude, loc.distance)).length
+    depotCount = (await nearbyDepots(loc.latitude, loc.longitude, loc.distance)).length
   } catch (err) {
-    fatal(`/nearest başarısız: ${err instanceof Error ? err.message : String(err)}`)
+    fatal(`yakın şubeler alınamadı: ${err instanceof Error ? err.message : String(err)}`)
   }
 
   const eta = Math.round((queue.length * GAP_MS) / 60_000)
   console.log(
     `Sepet — aday çekimi · ${queue.length}/${TERMS.length} terim · ` +
-      `${MF_MATCH_PAGES} sayfa · ~${eta} dk`,
+      `${POOL_PAGES} sayfa · ~${eta} dk`,
   )
   console.log(
-    `konum: ${loc.latitude}, ${loc.longitude} · ${loc.distance} km · ${depotCount} depo\n`,
+    `konum: ${loc.latitude}, ${loc.longitude} · ${loc.distance} km · ${depotCount} şube\n`,
   )
 
   const started = Date.now()
@@ -111,16 +111,19 @@ async function main() {
     const label = `[${String(i + 1).padStart(2)}/${queue.length}] ${entry.term}`
     let raw: Awaited<ReturnType<typeof searchProductDetails>>
     try {
-      raw = await searchProductDetails(entry.term, loc, { pages: MF_MATCH_PAGES })
+      raw = await searchProductDetails(entry.term, loc, { pages: POOL_PAGES })
     } catch (err) {
-      if (err instanceof MarketfiyatiError && (err.status === 403 || err.status === 429)) {
-        fatal(`${entry.term}: WAF sinyali (${err.status}). Zorlama — yarın dene.`)
+      if (
+        err instanceof KilerError &&
+        (err.code === "rate_limited" || err.code === "upstream_blocked")
+      ) {
+        fatal(`${entry.term}: ${err.code}. Zorlama — sonra dene.`)
       }
       fatal(`${entry.term}: ${err instanceof Error ? err.message : String(err)}`)
     }
 
-    // Üretimdeki aday havuzuyla AYNI filtre (tools.ts → findFirstHit): en az bir
-    // markette gerçek fiyatı olmayan aday optimizasyona katkı yapamaz.
+    // Üretimdeki aday havuzuyla AYNI filtre (tools.ts → searchCandidatePool): en
+    // az bir markette gerçek fiyatı olmayan aday optimizasyona katkı yapamaz.
     const withMarket = raw.details.filter((d) => d.markets.length >= 1)
     const file: CaptureFile = {
       term: entry.term,

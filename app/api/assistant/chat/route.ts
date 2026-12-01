@@ -60,7 +60,7 @@ import {
 } from "@/lib/assistant/turn-state"
 import { isAbortError, logError } from "@/lib/ai/telemetry"
 import { getUserLocationContext } from "@/lib/auth/location"
-import type { LocationContext } from "@/lib/marketfiyati/client"
+import type { LocationContext } from "@/lib/location/context"
 import type { BasketDraft, ImageAnalysis, ParsedItem } from "@/lib/ai/schemas"
 import { createConversation } from "@/lib/actions/conversations"
 import {
@@ -78,6 +78,8 @@ export const runtime = "nodejs"
 // Haiku eşleştirme parçası ~35 sn; uzun listede arama ve Flash yedeğiyle 60 sn
 // yetmeyebiliyor. Hobby + Fluid compute tavanı 300 sn.
 export const maxDuration = 120
+// Turun kendi süresi: kalan pay, sonundaki kayıt ve kota işleri için.
+const TURN_BUDGET_MS = 105_000
 
 const FALLBACK_TEXT =
   "Ne almak ya da pişirmek istediğini söylersen hemen bakarım. Örneğin: 2 ekmek, 1 lt süt, 500 g beyaz peynir."
@@ -823,7 +825,7 @@ async function runAssistantTurn({
   signal?: AbortSignal
 }): Promise<TurnResult> {
   // İstek iptal sinyalini tüm LLM çağrılarına taşı — abort'ta boşa token yanmasın.
-  const aiOpts: AiCallOptions = { signal }
+  const aiOpts: AiCallOptions = { signal, deadline: Date.now() + TURN_BUDGET_MS }
 
   if (mode.kind === "receiptImage") {
     const analyzeCallId = nanoid()
@@ -1010,7 +1012,7 @@ async function runAssistantTurn({
 
     // Eşleşmeyen kalemlere "… mı demek istedin?" önerisi. Fiş turunda
     // eşleşmeyenler karşılaştırma tablosunda kalıyor, orada öneri yok.
-    const matches = await suggestQueries(found, loc, aiOpts)
+    const matches = await suggestQueries(found, loc, aiOpts, userId)
     if (signal?.aborted) return STOPPED_TURN
 
     writer.write(toolOutputAvailable(lookupCallId, { matches }))

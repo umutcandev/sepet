@@ -17,7 +17,7 @@ import {
 } from "./share-snapshot"
 
 const DEPOT = "Migros Moda Şubesi"
-const PRODUCT_IMG = "https://cdn.marketfiyati.org.tr/p1.jpg"
+const PRODUCT_IMG = "https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp"
 const FOREIGN_IMG = "https://tracker.example.com/pixel.gif"
 
 function summary(): OptimizationSummary {

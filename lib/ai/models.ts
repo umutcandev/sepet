@@ -46,6 +46,11 @@ export function modelSettings(
 
 export type AiCallOptions = {
   signal?: AbortSignal
+  /**
+   * Turun bitmesi gereken an (epoch ms, route'un maxDuration'ından). Kiler
+   * aramaları buna göre kısalır, öneri adımı vakit kalmadıysa atlanır.
+   */
+  deadline?: number
   maxRetries?: number
   /** Yalnız eval koşucusu için (--model): üretim varsayılanı geçersiz kılar, Flash yedeği devre dışı kalır. */
   model?: LanguageModel

@@ -4,11 +4,10 @@ import { after } from "next/server"
 import { eq, inArray } from "drizzle-orm"
 
 import { db, basketItems, receiptItems } from "@/lib/db"
-import { getProductById } from "@/lib/marketfiyati/cache"
-import { isProductId } from "@/lib/marketfiyati/product-id"
+import { getProductImages, getProducts } from "@/lib/kiler/api"
+import { isProductId } from "@/lib/products/types"
 import { productLimiter } from "@/lib/security/rate-limit"
 import { getUserLocationContext } from "@/lib/auth/location"
-import type { LocationContext } from "@/lib/marketfiyati/client"
 
 /**
  * Kayıt sayfalarındaki kalem görsellerini tamamlar.
@@ -31,12 +30,17 @@ import type { LocationContext } from "@/lib/marketfiyati/client"
 const NO_IMAGE = ""
 
 /**
- * Tek render'da yapılacak en fazla canlı ürün sorgusu. Redis'te olan ürün
- * bedava gelir; olmayan bir API isteği demektir. Tavan, çok kalemli tek bir
- * kaydın sayfa açılışını uzatmasını engeller — kalanlar sonraki açılışta
- * tamamlanır.
+ * Tek render'da çözülecek en fazla ürün. Tavan, çok kalemli tek bir kaydın
+ * sayfa açılışını uzatmasını engeller — kalanlar sonraki açılışta tamamlanır.
  */
 const MAX_LOOKUPS = 12
+
+/**
+ * Bu iş için Kiler'e verilen toplam süre (ms). Kiler bütçesini deadline − 1 sn
+ * alır; canlı detay için en az bu kadar süre kalmalı.
+ */
+const LOOKUP_BUDGET_MS = 3_000
+const MIN_DETAIL_BUDGET_MS = 2_000
 
 type ImageFillable = {
   id: string
@@ -62,7 +66,7 @@ export async function withResolvedItemImages<T extends ImageFillable>(
   if (pending.length === 0) return items
 
   // Kimlik istemciden kaydedilmiş olabilir (saveBasket/saveReceipt eski
-  // kayıtları): biçime uymayan kimlik upstream'e gönderilmez, satır kalıcı
+  // kayıtları): biçime uymayan kimlik Kiler'e gönderilmez, satır kalıcı
   // olarak "görseli yok" işaretlenir ki her açılışta yeniden aday olmasın.
   const resolved = new Map<string, string>()
   for (const it of pending) {
@@ -77,34 +81,42 @@ export async function withResolvedItemImages<T extends ImageFillable>(
     .filter(isProductId)
     .slice(0, MAX_LOOKUPS)
 
-  let loc: LocationContext | null = null
-  if (productIds.length > 0) {
+  // Ürün aramalarıyla aynı kullanıcı bütçesi (/api/products, ürün
+  // değiştirme): sayfa yenilemek limitsiz Kiler isteği üretemesin. Bütçe
+  // bitince kalemler sonraki açılışa kalır.
+  if (
+    productIds.length > 0 &&
+    (await productLimiter.limit(`user:${userId}`)).success
+  ) {
+    const started = Date.now()
     try {
-      loc = await getUserLocationContext()
+      // Önce Kiler'in kalıcı görsel eşlemesi: konumsuz ve hızlı. Ürün
+      // bulunamadıysa da NO_IMAGE yazılır: eşleşen ürün katalogdan düşmüş
+      // demektir, tekrar sormanın karşılığı yok.
+      const images = await getProductImages(productIds, {
+        timeoutMs: LOOKUP_BUDGET_MS,
+      })
+      for (const [id, url] of images) resolved.set(id, url ?? NO_IMAGE)
+
+      // Kiler'in henüz tanımadığı ürünler canlı detaydan, kalan süreyle.
+      const unknown = productIds.filter((id) => !resolved.has(id))
+      const remaining = LOOKUP_BUDGET_MS - (Date.now() - started)
+      if (unknown.length > 0 && remaining >= MIN_DETAIL_BUDGET_MS) {
+        const loc = await getUserLocationContext()
+        const details = await getProducts(unknown, loc, {
+          lane: "interactive",
+          timeoutMs: remaining,
+        })
+        for (const [id, detail] of details) {
+          resolved.set(id, detail?.imageUrl ?? NO_IMAGE)
+        }
+      }
     } catch (err) {
-      console.error("[item-images] location resolve failed", err)
+      // Kota/ağ hatası kalıcı bir "görseli yok" işareti bırakmamalı —
+      // çözülemeyen satır NULL kalır, sonraki açılışta yeniden denenir.
+      console.error("[item-images] lookup failed", err)
     }
   }
-
-  await Promise.all(
-    productIds.map(async (productId) => {
-      if (!loc) return
-      // Ürün aramalarıyla aynı kullanıcı bütçesi (/api/products, ürün
-      // değiştirme): sayfa yenilemek limitsiz upstream sorgusu üretemesin.
-      // Bütçe bitince kalan kalemler sonraki açılışa kalır.
-      if (!(await productLimiter.limit(`user:${userId}`)).success) return
-      try {
-        const detail = await getProductById(productId, loc)
-        // Ürün bulunamadıysa da NO_IMAGE yazılır: eşleşen ürün kataloğdan
-        // düşmüş demektir, tekrar sormanın karşılığı yok.
-        resolved.set(productId, detail?.imageUrl ?? NO_IMAGE)
-      } catch (err) {
-        // Kota/ağ hatası kalıcı bir "görseli yok" işareti bırakmamalı —
-        // satır NULL kalır, sonraki açılışta yeniden denenir.
-        console.error("[item-images] lookup failed", productId, err)
-      }
-    }),
-  )
   if (resolved.size === 0) return items
 
   // Geri yazma sayfanın render'ını bekletmez; kullanıcı görseli bu istekte

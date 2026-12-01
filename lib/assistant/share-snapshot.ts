@@ -175,7 +175,7 @@ function stripMatch(match: MatchResult): MatchResult {
   const { selection: _selection, ...rest } = match
   return {
     ...rest,
-    // Ham servis hatası ("marketfiyati … 403"); arayüz göstermiyor, sayfanın
+    // Ham servis hatası (ör. "upstream_timeout"); arayüz göstermiyor, sayfanın
     // verisine de girmesin. Eşleşmeme sebebi `lookupStatus`ta.
     errorMessage: null,
     marketPrices: match.marketPrices.map((p) => ({ ...p, depotName: null })),

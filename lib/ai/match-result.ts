@@ -1,4 +1,4 @@
-import type { ProductDetail } from "@/lib/marketfiyati/types"
+import type { ProductDetail } from "@/lib/products/types"
 import { buildMarketOptions, sizeFit } from "./effective-cost"
 import type {
   MatchResult,
@@ -27,7 +27,13 @@ export type Candidate = Pick<
 >
 
 export type PoolOutcome =
-  | { kind: "hit"; hits: Candidate[]; query: string }
+  | {
+      kind: "hit"
+      hits: Candidate[]
+      query: string
+      /** Havuz bayat kopyadan geldi; seçimi eşleşme cache'ine yazılmaz. */
+      stale?: boolean
+    }
   | { kind: "no_match" }
   | { kind: "api_quota"; message: string }
   | { kind: "api_error"; message: string }

@@ -32,7 +32,7 @@ function match(): MatchResult {
       name: "Süt 1 L",
       brand: "Marka",
       category: "Süt",
-      imageUrl: "https://cdn.marketfiyati.org.tr/p1.jpg",
+      imageUrl: "https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp",
       averagePrice: 40,
       minPrice: 35,
       maxPrice: 45,
@@ -51,7 +51,7 @@ function match(): MatchResult {
         depotName: DEPOT,
         depotCoords: DEPOT_COORDS,
         depotId: DEPOT_ID,
-        imageUrl: "https://cdn.marketfiyati.org.tr/p1.jpg",
+        imageUrl: "https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp",
       },
     ],
     alternatives: [],
@@ -270,7 +270,7 @@ describe("sanitizeMessagesForShare", () => {
             state: "output-available",
             output: {
               matches: [
-                { ...match(), errorMessage: "marketfiyati /api/v2/search 403" },
+                { ...match(), errorMessage: "upstream_blocked" },
               ],
             },
           },
@@ -309,7 +309,7 @@ describe("sanitizeMessagesForShare", () => {
     assert.equal(summary.output.singleMarket.allocation[0].depotName, null)
     assert.equal(
       summary.output.singleMarket.allocation[0].imageUrl,
-      "https://cdn.marketfiyati.org.tr/p1.jpg"
+      "https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp"
     )
   })
 

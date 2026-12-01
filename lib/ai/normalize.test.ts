@@ -45,7 +45,7 @@ describe("queryGeneralizations", () => {
   })
 
   test("Türkçe karakterleri bozmaz", () => {
-    // Upstream zaten normalize ediyor ("kirec" = "kireç"); burada dönüştürmek
+    // Arama zaten normalize ediyor ("kirec" = "kireç"); burada dönüştürmek
     // markalı sorguları bozardı.
     assert.deepEqual(queryGeneralizations("çınar naftalin tablet"), [
       "çınar naftalin",

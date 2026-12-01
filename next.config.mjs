@@ -15,6 +15,11 @@ if (!process.env.VELITE_STARTED && (isDev || isBuild)) {
   await build({ watch: isDev, clean: !isDev })
 }
 
+// Ürün görsellerinin kökü (bkz. lib/kiler/image.ts).
+const kilerImageHost = new URL(
+  process.env.KILER_IMAGE_BASE || "https://kiler-img.trysepet.com"
+).hostname
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   turbopack: { root: __dirname },
@@ -58,8 +63,8 @@ const nextConfig = {
     // açık bir proxy'ye çeviriyordu (görsel optimizasyon maliyeti). CSP
     // img-src onları <img> için listelemeye devam ediyor.
     remotePatterns: [
-      // marketfiyati ürün görselleri CDN'i
-      { protocol: "https", hostname: "cdn.marketfiyati.org.tr" },
+      // Kiler ürün görselleri.
+      { protocol: "https", hostname: kilerImageHost },
     ],
   },
   async headers() {

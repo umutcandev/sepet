@@ -47,7 +47,7 @@ export function stripQuantityTokens(input: string): string {
  * spesifikten en genele. Tam sorgunun kendisi DÖNMEZ; çağıran onu zaten
  * denemiştir.
  *
- * Neden gerekli: marketfiyati kelimeleri AND'liyor, her ek kelime sonucu
+ * Neden gerekli: ürün araması kelimeleri AND'liyor, her ek kelime sonucu
  * daraltıyor ve 3+ kelimede çoğu sorgu sıfıra düşüyor. Ölçüm (2026-08-08,
  * İstanbul, 34 depo):
  *
@@ -61,7 +61,7 @@ export function stripQuantityTokens(input: string): string {
  * karşılaştırmasında hiçbir kalem eşleşmiyordu.
  *
  * Türkçe karakter bir etken DEĞİL: "bingo kirec" ve "bingo kireç" aynı sonucu
- * veriyor, yani upstream normalize ediyor. Tek etken kelime sayısı.
+ * veriyor, yani arama kendisi normalize ediyor. Tek etken kelime sayısı.
  */
 export function queryGeneralizations(query: string): string[] {
   const words = query.trim().split(/\s+/).filter(Boolean)
@@ -78,7 +78,7 @@ export function queryGeneralizations(query: string): string[] {
  *
  * "yağ": kullanıcı ve asistan yemeklik sıvı yağı böyle yazar (özel bir yağ
  * istenince zaten "zeytinyağı", "tereyağı" diye açıkça yazılır). Ama "yağ"
- * araması marketfiyati'nde ilk 72 adayın hiçbirinde ayçiçek yağı getirmiyor;
+ * araması ilk 72 adayın hiçbirinde ayçiçek yağı getirmiyor;
  * havuz yağ çözücü, şampuan ve bebek yağıyla dolu (bkz. lib/ai/eval/candidates/
  * yag.json ve taksonomideki notu). Yemeklik yağın raftaki adı ayçiçek yağı.
  */

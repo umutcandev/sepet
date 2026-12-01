@@ -1,13 +1,16 @@
+import { KILER_IMAGE_BASE } from "@/lib/kiler/image"
+
 const isDev = process.env.NODE_ENV !== "production"
 
 const scriptSrc = isDev
   ? "'self' 'unsafe-inline' 'unsafe-eval'"
   : "'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'"
 
-// Fiş/avatar görsellerinin origin'i env'den gelir; adres değişince CSP kendiliğinden uyar.
-function storageOrigin(): string | null {
+// Fiş/avatar ve ürün görsellerinin origin'i env'den gelir; adres değişince CSP
+// kendiliğinden uyar.
+function originOf(url: string | undefined): string | null {
   try {
-    return new URL(process.env.R2_PUBLIC_BASE_URL ?? "").origin
+    return new URL(url ?? "").origin
   } catch {
     return null
   }
@@ -18,10 +21,11 @@ const imgSrc = [
   "https://lh3.googleusercontent.com",
   // Facebook profil fotoğrafı CDN'leri.
   "https://platform-lookaside.fbsbx.com https://*.fbcdn.net",
-  "https://cdn.marketfiyati.org.tr",
+  // Ürün görselleri (Kiler).
+  originOf(KILER_IMAGE_BASE),
   // Blog görselleri MDX'te doğrudan bu adresle geçer.
   "https://cdn.trysepet.com",
-  storageOrigin(),
+  originOf(process.env.R2_PUBLIC_BASE_URL),
 ]
 
 const CSP = [

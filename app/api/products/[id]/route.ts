@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
-import {
-  getProductById,
-  getProductByBarcode,
-  isBarcode,
-} from "@/lib/marketfiyati/cache"
-import { MarketfiyatiError } from "@/lib/marketfiyati/client"
+import { getProduct, getProductByBarcode } from "@/lib/kiler/api"
+import { routeStatusOf } from "@/lib/kiler/client"
+import { isBarcode } from "@/lib/products/types"
 import { getUserLocationContext } from "@/lib/auth/location"
 
 export const runtime = "nodejs"
@@ -34,24 +31,22 @@ export async function GET(
 
   try {
     const loc = await getUserLocationContext()
-    // Barkod (8-14 hane) → searchByIdentity barkod akışı; aksi halde opak
-    // productId ile detay. Hem barkod tarayıcı hem arama kartı tıklaması çalışır.
+    // Barkod (8-14 hane) → barkod akışı; aksi halde opak productId ile detay.
+    // Hem barkod tarayıcı hem arama kartı tıklaması çalışır. Biçime uymayan
+    // kimlik Kiler'e gitmez, "bulunamadı" sayılır.
     const detail = isBarcode(value)
       ? await getProductByBarcode(value, loc)
-      : await getProductById(value, loc)
+      : await getProduct(value, loc)
     if (!detail) {
       return NextResponse.json({ error: "not_found" }, { status: 404 })
     }
     return NextResponse.json({ detail })
   } catch (err) {
-    // Ağ hatasında MarketfiyatiError.status 0 olur; geçersiz bir HTTP
-    // durumu NextResponse'u RangeError'la düşürürdü.
-    const status =
-      err instanceof MarketfiyatiError && err.status >= 400 && err.status <= 599
-        ? err.status
-        : 502
     // İç hata detayını client'a sızdırma — yalnız sunucu loguna yaz.
     console.error("[products/[id]] failed", err)
-    return NextResponse.json({ error: "lookup_failed" }, { status })
+    return NextResponse.json(
+      { error: "lookup_failed" },
+      { status: routeStatusOf(err) }
+    )
   }
 }

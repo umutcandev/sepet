@@ -5,7 +5,7 @@ import { auth } from "@/auth"
 import { db, users } from "@/lib/db"
 import { getLinkedProvider } from "@/lib/auth/linked-provider"
 import { type OAuthProviderId } from "@/lib/auth/providers"
-import { MF_DEFAULT_COORDS } from "@/lib/marketfiyati/client"
+import { DEFAULT_LOCATION } from "@/lib/location/context"
 
 export type UserLocation = {
   lat: number
@@ -84,7 +84,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       ? {
           lat: Number(row.locationLat),
           lng: Number(row.locationLng),
-          distance: row.locationDistance ?? MF_DEFAULT_COORDS.distance,
+          distance: row.locationDistance ?? DEFAULT_LOCATION.distance,
           label: row.locationLabel ?? null,
           depotIds: row.selectedDepotIds ?? [],
           updatedAt: row.locationUpdatedAt ?? null,
