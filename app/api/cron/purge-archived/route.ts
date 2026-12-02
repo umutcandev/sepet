@@ -169,7 +169,7 @@ async function purgeOrphanReceiptObjects(): Promise<{
 }
 
 export async function GET(req: Request) {
-  // Vercel Cron, CRON_SECRET set edilmişse Authorization: Bearer <secret>
+  // Vercel Schedules, CRON_SECRET set edilmişse Authorization: Bearer <secret>
   // başlığını otomatik gönderir. Secret yoksa uç kapalıdır.
   const secret = process.env.CRON_SECRET
   if (!secret) {
