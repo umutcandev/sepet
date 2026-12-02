@@ -116,7 +116,7 @@ export function blogLd(posts: Post[]) {
     "@id": absoluteUrl("/blog#blog"),
     name: `${SITE_NAME} Blog`,
     description:
-      "Sepet'in tekniği, sağlık ve ikisinin kesiştiği yer üzerine yazılar.",
+      "Sepet'i nasıl yaptığımızı, ona neler eklediğimizi ve sağlıklı yaşam üzerine bildiklerimizi paylaşıyoruz.",
     url: absoluteUrl("/blog"),
     inLanguage: "tr-TR",
     publisher: { "@id": ORG_ID },

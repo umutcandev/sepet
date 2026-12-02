@@ -5,7 +5,7 @@ import { PostCover } from "@/components/blog/post-cover"
 import type { Post } from "@/lib/blog"
 import { formatAuthorNames } from "@/lib/blog/authors"
 import { getCategory } from "@/lib/blog/categories"
-import { formatPostDateShort } from "@/lib/blog/format"
+import { formatPostDateDayMonth } from "@/lib/blog/format"
 import { cn } from "@/lib/utils"
 
 // Index grid kartı (Vercel blog grid kartı esinli): üretilen kapak, tarih +
@@ -34,7 +34,7 @@ export function PostCard({
       />
       <div className="flex items-center gap-2 text-sm">
         <time dateTime={post.publishedAt} className="text-foreground">
-          {formatPostDateShort(post.publishedAt)}
+          {formatPostDateDayMonth(post.publishedAt)}
         </time>
         <span className="text-muted-foreground">{category.label}</span>
       </div>

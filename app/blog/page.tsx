@@ -16,14 +16,14 @@ import { blogLd, breadcrumbLd } from "@/lib/blog/jsonld"
 export const metadata: Metadata = {
   title: "Blog",
   description:
-    "Sepet'in tekniği, sağlık ve ikisinin kesiştiği yer üzerine yazılar. Mühendislik günlüğünden hareket sağlığına, bütçeyle sağlıklı yaşamdan akıllı alışverişe.",
+    "Sepet'i nasıl yaptığımızı, ona neler eklediğimizi ve sağlıklı yaşam üzerine bildiklerimizi paylaşıyoruz.",
   alternates: { canonical: "/blog" },
   openGraph: {
     type: "website",
     url: "/blog",
     title: "Sepet Blog",
     description:
-      "Sepet'in tekniği, sağlık ve ikisinin kesiştiği yer üzerine yazılar.",
+      "Sepet'i nasıl yaptığımızı, ona neler eklediğimizi ve sağlıklı yaşam üzerine bildiklerimizi paylaşıyoruz.",
   },
 }
 
@@ -58,8 +58,8 @@ export default async function BlogIndexPage({
       <div className="mb-6 flex flex-col gap-1">
         <h1 className="text-2xl font-medium tracking-tight text-balance">Blog</h1>
         <p className="text-sm text-muted-foreground">
-          Sepet&apos;in tekniği, sağlıklı yaşam ve ikisinin kesiştiği yer
-          üzerine yazdıklarımız.
+          Sepet&apos;i nasıl yaptığımızı, ona neler eklediğimizi ve sağlıklı
+          yaşam üzerine bildiklerimizi burada paylaşıyoruz.
         </p>
       </div>
 
