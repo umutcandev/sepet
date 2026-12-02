@@ -41,32 +41,17 @@ import {
   type SearchRequest,
 } from "./schemas"
 
-// Kiler v1 uçları. Cevaplar burada Sepet'in ürün modeline çevrilir: market
-// anahtarı registry'deki görünen ada, imageId görsel adresine.
-
-/** Sayfa başına ürün (Kiler'in tavanı). */
 export const PAGE_SIZE = 24
 
-/**
- * Eşleştirmeye giren aday havuzunun sayfa sayısı. Ölçümde ("peynir",
- * İstanbul, 34 şube) ilk 56 adayın hemen hepsi TEK markette satılıyordu;
- * birden fazla markette bulunan adaylar 57, 59, 64, 83, 101… sıralarında
- * başlıyordu. Optimizasyonun tek/iki market konsolidasyonu tam da bu adaylara
- * dayandığından sığ havuz konsolidasyona malzeme vermez.
- */
+// Birden fazla markette satılan adaylar genelde ilk sayfalardan sonra geliyor.
 export const POOL_PAGES = 3
 
-// Kiler'e bildirilen süreler, uç tavanlarıyla aynı (Kiler bütçesini
-// deadline − 1 sn alır).
 const SINGLE_MS = 8_000
 const PRODUCTS_BATCH_MS = 20_000
 const DISCOUNT_SCOPES_MS = 10_000
 
-// ─── Dönüşüm ───
-
 const unknownMarkets = new Set<string>()
 
-/** Kanonik market anahtarı → görünen ad. Bilinmeyen anahtar olduğu gibi kalır. */
 function marketName(key: string): string {
   if (
     !findMarket(key) &&
@@ -111,10 +96,6 @@ function toDetail(p: KilerProductDetail): ProductDetail {
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000
 
-/**
- * Koordinat ~110 m'ye yuvarlanarak gider (gizlilik). Boş ya da 64 karakteri
- * aşan şube kimliği bütün isteği geçersiz kılacağından gönderilmez.
- */
 function kilerLocation(loc: LocationContext) {
   return {
     lat: round3(loc.latitude),
@@ -126,7 +107,6 @@ function kilerLocation(loc: LocationContext) {
   }
 }
 
-/** Kiler'in sorgu normalizasyonuyla aynı; uzun sorgu 100 karaktere kırpılır. */
 const clampQuery = (q: string) => q.trim().replace(/\s+/g, " ").slice(0, 100)
 
 async function orNotFound<T>(request: Promise<T>): Promise<T | null> {
@@ -143,9 +123,6 @@ const chunks = <T>(xs: T[], size: number): T[][] =>
     xs.slice(i * size, (i + 1) * size)
   )
 
-// ─── Arama ───
-
-/** Arama ekranı: tek sayfa, ürün özeti. */
 export async function searchProducts(
   query: string,
   loc: LocationContext,
@@ -186,7 +163,6 @@ export async function searchProducts(
   }
 }
 
-/** Market kırılımıyla arama; `pages` sayfa birleştirilir, tekrarlar ayıklanır. */
 export async function searchProductDetails(
   query: string,
   loc: LocationContext,
@@ -221,33 +197,17 @@ export type BatchQuery = { variants: string[]; pages?: number }
 export type BatchResult =
   | {
       ok: true
-      /** Fiyatlı sonuç veren varyant; hiçbiri vermediyse null. */
       usedVariant: string | null
       items: ProductDetail[]
-      /** Sonuç bayat kopyadan geldi. */
       stale: boolean
     }
   | { ok: false; code: KilerErrorCode }
 
-/** Zaman aşımına uğrayan anahtarları bir kez daha göndermek için gereken en az süre. */
 const BATCH_RETRY_MIN_MS = 5_000
 
 const isTimeout = (r: BatchResult) =>
   !r.ok && (r.code === "upstream_timeout" || r.code === "kiler_timeout")
 
-/**
- * Çoklu arama, varyant denemesiyle. Kiler her sorgunun varyantlarını sırayla
- * dener; en az bir ürününde market fiyatı olan ilk varyantın sonucunu döner.
- * Sonuçlar sorgu sırasıyladır ve hata fırlatmaz: hata sorgunun sonucudur.
- *
- * 20'den fazla sorgu 20'lik parçalara bölünüp paralel gönderilir. Zaman
- * aşımına uğrayan (ya da akış kopunca satırı gelmeyen) sorgular, `deadline`'a
- * yeterli süre kaldıysa bir kez yeniden gönderilir; biten sayfalar Kiler
- * cache'inde olduğundan bu ucuzdur.
- *
- * @param deadline Mutlak zaman (ms, epoch). Tur bu ana kadar bitmeli.
- * @param onSettled Her sorgunun sonucu kesinleştiğinde bir kez çağrılır.
- */
 export async function searchBatch(
   queries: BatchQuery[],
   loc: LocationContext,
@@ -276,7 +236,6 @@ export async function searchBatch(
   )
   const pending: number[] = []
   variants.forEach((v, i) => {
-    // Geçerli varyantı olmayan sorgu Kiler'e gitmez (Kiler de bad_request döner).
     if (v.length > 0) return pending.push(i)
     results[i] = { ok: false, code: "bad_request" }
     settle(i)
@@ -321,16 +280,13 @@ export async function searchBatch(
         if (final || !isTimeout(results[i])) settle(i)
       }
     } catch (err) {
-      // İstek bütünüyle düştü (ör. hız sınırı) ya da akış koptu: satırı
-      // gelmemiş sorgular bu hatayı alır. Bütün isteğin bad_request'i tek
-      // bir sorgunun "geçerli varyant yok"u değil, istemci hatasıdır.
       const code: KilerErrorCode =
         err instanceof KilerError
           ? err.code === "bad_request"
             ? "internal"
             : err.code
           : err instanceof TypeError || err instanceof DOMException
-            ? "kiler_timeout" // bağlantı ya da akış koptu
+            ? "kiler_timeout"
             : "internal"
       if (!opts.signal?.aborted) {
         console.error(`[Kiler] search-batch failed code=${code}`, err)
@@ -359,9 +315,6 @@ export async function searchBatch(
   return results
 }
 
-// ─── Ürünler ───
-
-/** Ürün detayı; ürün yoksa (ya da kimlik geçersizse) null. */
 export async function getProduct(
   productId: string,
   loc: LocationContext
@@ -380,7 +333,6 @@ export async function getProduct(
   return detail && toDetail(detail)
 }
 
-/** Barkodla ürün detayı; bulunamazsa null. */
 export async function getProductByBarcode(
   barcode: string,
   loc: LocationContext
@@ -399,11 +351,6 @@ export async function getProductByBarcode(
   return detail && toDetail(detail)
 }
 
-/**
- * En fazla 20 ürünün detayı tek çağrıda. Harita: bulunan ürün ya da
- * bulunamayan için null. Geçici hata alan ürün haritada yer almaz; tek bir
- * ürünün hatası diğerlerini düşürmez.
- */
 export async function getProducts(
   ids: string[],
   loc: LocationContext,
@@ -446,11 +393,6 @@ export async function getProducts(
   return out
 }
 
-/**
- * Ürünlerin görsel adresleri, Kiler'in kalıcı eşlemesinden (konumsuz, hızlı).
- * Harita: görsel adresi ya da ürünün görseli yoksa null. Kiler'in henüz
- * tanımadığı ürünler haritada yer almaz.
- */
 export async function getProductImages(
   ids: string[],
   opts: { timeoutMs: number }
@@ -484,18 +426,8 @@ export async function getProductImages(
   return out
 }
 
-/**
- * Tek seferde üretime gönderilecek en fazla ürün. Uzun bir listenin kartları
- * bunun altında kalır; kalanları Kiler'in günlük süpürmesi tamamlar.
- */
 const MAX_IMAGE_REQUESTS = 200
 
-/**
- * Gösterilecek ürünlerin görsellerini Kiler'de üretime sıraya koyar. Aday
- * havuzu aramaları (search-batch, detaylı arama) görsel üretmez; Sepet
- * gösterdiği ürünler için bunu ayrıca ister. Konumsuz ve hızlıdır, kaynağa
- * gitmez. Hata turu düşürmez: görsel yüklenemezse arayüz yer tutucu gösterir.
- */
 export async function requestProductImages(ids: string[]): Promise<void> {
   const productIds = [...new Set(ids.filter(isProductId))].slice(
     0,
@@ -510,20 +442,15 @@ export async function requestProductImages(ids: string[]): Promise<void> {
   )
 }
 
-// ─── Şubeler ───
-
 export type NearbyDepot = {
   id: string
-  /** Registry'deki görünen ad. */
   market: string
   branch: string | null
-  /** Km, 2 ondalık. */
   distance: number | null
   lat: number | null
   lng: number | null
 }
 
-/** Yakın şubeler, mesafeye göre artan. */
 export async function nearbyDepots(
   latitude: number,
   longitude: number,
@@ -549,15 +476,8 @@ export async function nearbyDepots(
   }))
 }
 
-// ─── Kampanya kapsamı ───
-
 export type DiscountScopeItem = DiscountScopesRequest["items"][number]
 
-/**
- * Kampanyalı fiyatın zincir geneli mi şubeye özel mi olduğu. Kiler en fazla
- * 12 kalemi doğrular; fazlası ve doğrulanamayanlar cevapta yoktur ya da
- * `unknown` döner.
- */
 export async function discountScopes(
   items: DiscountScopeItem[],
   loc: LocationContext,

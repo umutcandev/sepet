@@ -38,7 +38,6 @@ const ndjson = (lines: Line[]) =>
     headers: { "Content-Type": "application/x-ndjson" },
   })
 
-/** Sahte Kiler: her istekte gelen sorgulara `reply` ile cevap verir. */
 function mockKiler(reply: (queries: Query[], call: number) => Response) {
   const calls: Query[][] = []
   globalThis.fetch = (async (_url: string, init: RequestInit) => {
@@ -121,7 +120,6 @@ describe("searchBatch", () => {
       LOC,
       { deadline: deadline() }
     )
-    // İlk akış "done" olmadan bitti; 2. sorgu ikinci istekte geldi.
     assert.equal(calls.length, 2)
     assert.deepEqual(
       calls[1].map((q) => q.key),
@@ -149,7 +147,6 @@ describe("searchBatch", () => {
   test("bütün isteğin hatası her sorguya geçer, tekrar denenmez", async () => {
     for (const [status, code, expected] of [
       [429, "rate_limited", "rate_limited"],
-      // Bütün isteğin 400'ü bir sorgunun "bulunamadı"sı değildir.
       [400, "bad_request", "internal"],
     ] as const) {
       const calls = mockKiler(

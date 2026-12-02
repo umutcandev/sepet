@@ -69,14 +69,6 @@ import { redis, MATCH_TTL } from "@/lib/redis"
 import { verifyDiscountScopes } from "./discount-scope"
 import { createHash } from "node:crypto"
 
-/**
- * Bir sorgunun aday havuzu: eşleştirme ile Sepet Özeti'ndeki ürün değiştirme
- * ekranı AYNI havuzu görsün diye tek yerde. Eşleştirmenin araması
- * (search-batch) ile bu arama Kiler'de aynı sayfa cache'ini paylaşır.
- *
- * En az bir marketten gerçek fiyatı olmayan adaylar elenir — bir şube fiyatı
- * yoksa o ürün optimizasyona katkı yapamaz.
- */
 export async function searchCandidatePool(
   query: string,
   loc: LocationContext,
@@ -85,13 +77,6 @@ export async function searchCandidatePool(
   return { hits: details.filter((d) => d.markets.length >= 1) }
 }
 
-/**
- * Bir kalemin arama varyantları, deneme sırasıyla. Kiler bunları sırayla dener
- * ve en az bir ürününde market fiyatı olan ilk varyantın sonucunu döner.
- * Kısaltma yalnızca sonuç ALINAMAYINCA devreye girdiğinden normal listelerde
- * ("süt", "beyaz peynir") ilk varyant yeter; tavan uzun OCR sorgularında
- * geçerli olur.
- */
 function searchVariants(searchQuery: string, rawName: string): string[] {
   const tried = new Set<string>()
   const alias = searchAlias(searchQuery)
@@ -102,10 +87,7 @@ function searchVariants(searchQuery: string, rawName: string): string[] {
         [alias, searchQuery]
       : [
           searchQuery,
-          // Genelleştirmeler rawName varyantından ÖNCE: ölçümde sonucu kurtaran
-          // hep kelime atmak oldu. stripQuantityTokens fiş bağlamında aynı kelime
-          // sayısını üretiyor ("omo sivi color" → "omo sıvı color"), yani sıfır
-          // sonucu sıfır sonuca çeviriyor ama denemelerden birini harcıyordu.
+          // Genelleştirmeler rawName'den önce: ölçümde sonucu kelime atmak kurtardı.
           ...queryGeneralizations(searchQuery),
           // Son çare: searchQuery hatalı üretilmişse ham ad farklı bir ipucu taşır.
           stripQuantityTokens(rawName),
@@ -116,24 +98,16 @@ function searchVariants(searchQuery: string, rawName: string): string[] {
     .slice(0, SEARCH_BATCH_MAX_VARIANTS)
 }
 
-/**
- * Arama fazının üst sınırı. Kiler bir search-batch'e en fazla 60 sn verir;
- * aradaki pay, zaman aşımına uğrayan kalemlerin bir kez daha sorulması içindir.
- */
 const SEARCH_PHASE_MS = 70_000
-/** Tur deadline'ından aramadan sonraki eşleştirme ve kampanya doğrulamasına kalan pay. */
 const AFTER_SEARCH_RESERVE_MS = 40_000
 
 function toPoolOutcome(r: BatchResult): PoolOutcome {
   if (!r.ok) {
-    // Geçerli varyantı olmayan kalem "bulunamadı"dır; diğer hatalar geçici
-    // servis hatasıdır, "bulunamadı"ya dönüşmez.
     return r.code === "bad_request"
       ? { kind: "no_match" }
       : { kind: "api_error", message: r.code }
   }
   const hits = r.items.filter((d) => d.markets.length >= 1)
-  // Sorgu metni kullanıcı içeriğidir → yalnızca dev.
   devLog(
     `[lookupProducts] q="${r.usedVariant}" hits=${r.items.length} withMarket=${hits.length}${r.stale ? " stale" : ""}`,
   )
@@ -147,10 +121,7 @@ function thoughtLog(raw: string, shown: string | null): string {
   return raw.trim() ? "dropped" : "none"
 }
 
-/**
- * Haiku düşerse (süresi dolmuş anahtar, Anthropic kesintisi) çağrıyı Gemini'yle
- * bir kez daha dener; yoksa hata sessizce kaliteyi düşürürdü (eşleştirmede hits[0]).
- */
+/** Haiku düşerse çağrıyı Gemini'yle bir kez daha dener. */
 async function withFallback<T>(
   label: string,
   modelId: string,
@@ -204,8 +175,7 @@ export async function analyzeImage(
   )
   const { thought, ...object } = output
   const reasoning = userThought(thought)
-  // Üretim: sınıflandırma + sayılar (içeriksiz). Market adı, tutar, yemek adı
-  // ve unknownReason kullanıcı içeriğidir → dev.
+  // Üretimde içeriksiz sayılar; kullanıcı içeriği yalnız dev'de.
   const itemCount =
     object.kind === "receipt"
       ? object.receipt?.items.length
@@ -227,8 +197,7 @@ export async function analyzeImage(
   return { analysis: capAnalysisItems(object), reasoning }
 }
 
-// Model çok uzun bir fiş/liste çıkarırsa onay payload'ı sunucunun kalem
-// tavanını aşar ve onay reddedilirdi (bkz. lib/assistant/approval-limits.ts).
+// Onay payload'ı sunucunun kalem tavanını aşmasın (bkz. lib/assistant/approval-limits.ts).
 function capAnalysisItems(analysis: ImageAnalysis): ImageAnalysis {
   return {
     ...analysis,
@@ -277,11 +246,7 @@ export type BasketDraftWithReasoning = {
   reasoning: string | null
 }
 
-/**
- * @param history Sohbetin önceki turlarının özeti (bkz.
- * lib/assistant/conversation-context.ts). Model "listeyi sen hazırla" ya da
- * "bir de ayran ekle" gibi tek başına eksik mesajları bununla tamamlar.
- */
+/** @param history Önceki turların özeti (bkz. lib/assistant/conversation-context.ts). */
 export async function parseShoppingList(
   rawText: string,
   opts: AiCallOptions = {},
@@ -307,8 +272,7 @@ export async function parseShoppingList(
   )
   const { thought, ...object } = output
   const reasoning = userThought(thought)
-  // Üretim: kaç kalem çıktı (parse kalitesi metriği). Kalem adları ve arama
-  // sorguları kullanıcının alışveriş listesidir → dev.
+  // Üretimde yalnız kalem sayısı; kalemler yalnız dev'de.
   console.log(
     `[parseShoppingList] items=${object.items.length} ` +
       `thought=${thoughtLog(thought, reasoning)}`,
@@ -325,67 +289,22 @@ export async function parseShoppingList(
 
 type HitList = Candidate[]
 
-/**
- * LLM'e gönderilen aday tavanı — asıl darboğaz burasıydı, arama sayfa boyutu
- * değil: havuz ne kadar büyürse büyüsün prompt'a yalnız bu kadarı giriyor.
- *
- * Çekilen havuzun TAMAMINA eşit tutuluyor; çekip atmak hem boşa istek hem de
- * ölçümün gösterdiği kaybı geri getiriyor. Birden fazla markette satılan
- * adayların ilk 12/24/48/72 dilimlerindeki sayısı (2026-08-08, İstanbul 34
- * depo): peynir 0/0/0/4, süt 7/11/15/20, makarna 2/6/13/20, domates 1/6/9/14.
- * Konsolidasyon tam da bu adaylara dayandığından 24'lük tavan "peynir" gibi
- * sorgularda optimizasyona HİÇ malzeme bırakmıyordu.
- *
- * Bedeli: prompt token'ı aday sayısıyla doğrusal artar (~30 token/aday, kalem
- * başına ~2.2K). Düşürmek istersen POOL_PAGES'i azalt — ikisi birlikte
- * hareket etmeli.
- */
+// Havuzun tamamı: çok marketli adaylar ilerideki sayfalarda. POOL_PAGES ile birlikte değişir.
 const MAX_CANDIDATES = POOL_PAGES * PAGE_SIZE
 
-/**
- * Bir eşleştirme çağrısındaki en fazla kalem; fazlası paralel çağrılara bölünür.
- * Haiku 8 kalemde ~34 sn sürüyor ve süre kalem sayısıyla artıyor, yani tek
- * çağrıda uzun bir liste route'un maxDuration'ını aşardı. Golden set de 8'erli
- * koşuyor (scripts/eval-match.ts), ölçülen şekil üretimdekiyle aynı.
- */
+/** Bir eşleştirme çağrısındaki en fazla kalem; fazlası paralel çağrılara bölünür. */
 export const MATCH_BATCH_SIZE = 8
 
-/**
- * MATCH_PROMPT'un içeriğinden türetilen kısa sürüm damgası. Eskiden cache anahtarı
- * prompt'a bağlı DEĞİLDİ; prompt kuralı değişince elle `v4` gibi bir sürüm bump'ı
- * yapmak ŞARTTI — unutulursa eski (yanlış) seçimler TTL boyunca servis ediliyordu.
- * Artık prompt şablonunun kendisini hash'leyerek bunu OTOMATİKLEŞTİRİYORUZ: kabul/
- * red kuralları her değiştiğinde damga da değişir ve cache kendiliğinden geçersiz
- * olur. `MATCH_PROMPT([])` sabit aday listesiyle (boş) yalnızca kural metnini verir.
- */
+// Prompt kuralları değişince match-cache kendiliğinden geçersizleşir.
 export const MATCH_PROMPT_VERSION = createHash("sha1")
   .update(MATCH_PROMPT([]))
-  // MATCH_PROMPT([]) yalnız KURAL bloğunu verir; §13.1 politika satırları
-  // kalem bazında enjekte edildiği için oraya hiç girmez. Politika metni
-  // değişip kural bloğu aynı kalırsa damga da değişmez ve TTL boyunca eski
-  // seçimler servis edilirdi — bu yüzden politika hash'i ayrıca karıştırılır.
+  // Kalem bazında eklenen politika metni kural bloğunda yok; ayrıca karıştırılır.
   .update(POLICY_VERSION)
   .digest("hex")
   .slice(0, 12)
 
-/**
- * LLM eşleştirme cache anahtarı. Aynı kalem (ham ad + miktar + birim + not) aynı
- * aday kümesi VE aynı prompt sürümüyle gelirse seçim de aynıdır — LLM'i tekrar
- * çağırmaya gerek yok. Prompt sürümü (MATCH_PROMPT_VERSION) anahtara dahil
- * olduğundan kural değişikliği eski seçimleri otomatik geçersiz kılar.
- *
- * Not anahtarın parçası: kullanıcı "konserve olmasın" diye itiraz ettiğinde
- * kalemin geri kalanı aynı kalıyor. Not anahtarda olmasaydı düzeltme turu
- * itiraz edilen seçimi cache'ten aynen geri getirirdi.
- *
- * Kaleme uygulanan politika metni de anahtarın parçası: politika satırı
- * searchQuery'den seçilir (selectMatches) ve searchQuery onay akışlarında
- * istemciden gelir. Yalnız ham ad anahtarda olsaydı, sonuç vermeyen bir sorguyla
- * aynı aday havuzuna düşen (genelleştirme/ham ad yedeği) ama politikasız
- * yapılmış bir seçim, aynı kalemi doğru sorguyla isteyen herkese servis edilirdi.
- *
- * Model de anahtarda: model değişince eskisinin seçimleri TTL boyunca servis edilmez.
- */
+// Ham ad, miktar, birim, not, politika, aday kümesi, prompt sürümü ve model
+// aynıysa seçim de aynıdır.
 function matchCacheKey(item: ParsedItem, hits: HitList): string {
   const payload = JSON.stringify({
     model: MATCH_MODEL,
@@ -402,29 +321,13 @@ function matchCacheKey(item: ParsedItem, hits: HitList): string {
   return `match:${MATCH_PROMPT_VERSION}:${createHash("sha1").update(payload).digest("hex")}`
 }
 
-/**
- * Bir kullanıcıya özel match-cache anahtarı. Birden fazla kalem aynı LLM
- * çağrısına girdiğinde her kalemin seçimi, aynı prompt'taki DİĞER kalemlerin
- * metninden etkilenebilir (kalem adları istemciden gelir). Böyle bir seçim
- * ortak anahtara yazılsaydı, aynı kalemi soran başka kullanıcılara da
- * TTL boyunca servis edilirdi: bir kullanıcı yanına koyduğu yönlendirici bir
- * kalemle herkes için "süt"ün eşleşmesini değiştirebilirdi. Bu yüzden ortak
- * anahtara yalnız tek kalemlik çağrıların seçimi yazılır; çok kalemli
- * çağrınınki yalnız o kullanıcının kendi anahtarına (aynı kullanıcının sonraki
- * turları yine cache'ten okur).
- */
+// Çok kalemli çağrıda bir kalemin seçimi diğer kalemlerin metninden
+// etkilenebilir; bu seçim yalnız o kullanıcının anahtarına yazılır.
 function scopedMatchCacheKey(sharedKey: string, scope: string): string {
   return `${sharedKey}:u:${scope}`
 }
 
-/**
- * Adayı olan kalemleri tek bir LLM çağrısında doğru ürüne eşler. Dönüş:
- * promptIndex → seçim. Haiku düşerse Flash'la dener; o da düşerse istisna
- * fırlatır ve çağıran taraf hits[0] davranışına geri düşer.
- *
- * export: golden eval koşucusunun seam'i (lib/ai/eval). Cache mantığı çağıran
- * lookupProducts'ta olduğundan burası cache dışıdır — eval LLM'i ölçer.
- */
+/** Adayı olan kalemleri tek LLM çağrısında eşler (golden eval de kullanır). */
 export async function selectMatches(
   prepared: Array<{ item: ParsedItem; hits: HitList }>,
   opts: AiCallOptions = {},
@@ -472,15 +375,8 @@ export async function selectMatches(
   return map
 }
 
-/**
- * Taşınan seçimde aday havuzunda OLMAYAN (kullanıcının değiştirme ekranında
- * aramayla eklediği) ürünler ayrıca getirilir. Tur başına tavan: seçimler
- * istemcinin gönderdiği sohbetten okunuyor, sınırsız bırakmak Kiler'e keyfi
- * istek açardı.
- */
 const MAX_CARRIED_EXTRA_FETCHES = 12
 
-/** İstenen ID → fiyatlı ürün. Alınamayan ürün haritada yer almaz. */
 async function fetchExtraCandidates(
   ids: string[],
   loc: LocationContext,
@@ -536,7 +432,6 @@ export async function lookupProducts(
   const outcomes = results.map(toPoolOutcome)
   const failed = outcomes.filter((o) => o.kind === "api_error").length
   if (failed > 0) {
-    // Hata üretimde de görünmeli, ama sorgu metni olmadan.
     const codes = [...new Set(results.flatMap((r) => (r.ok ? [] : [r.code])))]
     console.error(
       `[lookupProducts] search failed ${failed}/${items.length} codes=${codes.join(",")}`,
@@ -545,13 +440,11 @@ export async function lookupProducts(
 
   // index (orijinal item sırası) → optimizasyona girecek seçim.
   const pick = new Map<number, ItemSelection>()
-  // index → asistanın seçimi; yalnızca kullanıcı seçimi taşınan kalemlerde
-  // `pick`ten farklıdır.
+  // index → asistanın seçimi (kullanıcı seçimi taşınan kalemlerde farklı).
   const aiPick = new Map<number, ItemSelection>()
   const userIds = new Map<number, string[]>()
 
-  // Faz 1b — kullanıcının bu sohbette daha önce seçtiği ürünler. Seçim havuzla
-  // kesişiyorsa LLM'e hiç gitmez. Havuzda olmayanlar tek çağrıda getirilir.
+  // Faz 1b — kullanıcının bu sohbette daha önce seçtiği ürünler.
   const carriedEntries: Array<{
     index: number
     prev: CarriedSelection
@@ -603,8 +496,7 @@ export async function lookupProducts(
     })
   }
 
-  // Faz 2 — adayı olan kalemleri doğru ürüne eşle. Önce match-cache'e bak;
-  // yalnızca cache miss olan kalemleri MATCH_BATCH_SIZE'lık paralel LLM çağrılarına gönder.
+  // Faz 2 — adayı olan kalemleri eşle; önce match-cache.
   const withHits: Array<{ index: number; item: ParsedItem; hits: HitList }> = []
   outcomes.forEach((outcome, index) => {
     if (outcome.kind === "hit" && !pick.has(index)) {
@@ -668,9 +560,7 @@ export async function lookupProducts(
           try {
             selections = await selectMatches(
               part.map(({ item, hits }) => ({
-                // Politika satırı adayları getiren sorguya aittir: "yağ" için
-                // yazılmış politika "yağ" havuzunu anlatır, takma adla gelen
-                // ayçiçek yağı havuzunu değil.
+                // Politika, adayları getiren sorguya aittir.
                 item: { ...item, searchQuery: searchAlias(item.searchQuery) ?? item.searchQuery },
                 hits,
               })),
@@ -691,12 +581,9 @@ export async function lookupProducts(
             const resolved = resolveSelection(sel, entry.hits)
             pick.set(entry.index, resolved)
             if (!sel) return
-            // Bayat havuzla yapılan seçim cache'lenmez.
             const outcome = outcomes[entry.index]
             if (outcome.kind === "hit" && outcome.stale) return
-            // Tek kalemlik çağrı: seçimi yalnız o kalemin kendi metni belirledi →
-            // ortak anahtara yazılabilir. Çok kalemli çağrı: yalnız kullanıcıya
-            // özel anahtara (kapsam yoksa hiç yazılmaz).
+            // Çok kalemli çağrının seçimi yalnız kullanıcıya özel anahtara yazılır.
             const sharedKey = cacheKeys[miss.withHitsIdx]
             if (part.length === 1) {
               toCache.push({ key: sharedKey, value: resolved })
@@ -727,8 +614,7 @@ export async function lookupProducts(
     }
   }
 
-  // Faz 3 — sonuçları kur. Arama zaten her adayın market kırılımını getirdiği
-  // için ekstra ürün detayı çağrısına gerek yok.
+  // Faz 3 — sonuçları kur.
   const matches: MatchResult[] = items.map((item, index) => {
     const selection = pick.get(index) ?? null
     return buildMatchResult({
@@ -739,8 +625,7 @@ export async function lookupProducts(
       userAcceptedProductIds: userIds.get(index) ?? null,
     })
   })
-  // Faz 4 — kampanyalı ulusal-zincir seçeneklerinde kampanya şubeye özel mi?
-  // Aynı anda kartlarda görünecek ürünlerin görselleri üretime istenir.
+  // Faz 4 — kampanya kapsamı ve görseller.
   const [verified] = await Promise.all([
     verifyDiscountScopes(matches, loc, {
       userId: cacheScope,
@@ -761,24 +646,12 @@ export async function lookupProducts(
 const MAX_SUGGESTION_ITEMS = 8
 /** Kalem başına doğrulanacak en fazla öneri (her biri bir arama demek). */
 const MAX_SUGGESTIONS_PER_ITEM = 2
-/** Öneri doğrulama aramalarının süresi; öneri yardımcı bir ekstradır. */
 const SUGGESTION_SEARCH_MS = 15_000
-/** Turda bundan az süre kaldıysa öneri adımı (LLM + arama) atlanır. */
 const SUGGESTION_MIN_MS = 20_000
 
 /**
- * Eşleştirilemeyen kalemlere ("no_match") marketlerde sonuç veren bir
- * alternatif arama terimi bulur ve `suggestedQuery` olarak işler. Kart bunu
- * "Yufka mı demek istedin?" diye sunar; tıklanınca sepet o terimle yeniden
- * eşleştirilir.
- *
- * Model önerisi tek başına gösterilmez: her terim önce aranır, en az bir
- * markette fiyatı olan ürün dönmezse atlanır. Kullanıcıya "şunu dene" deyip
- * yine boş sonuç göstermek öneri vermemekten kötü.
- *
- * Servis hatası (api_error) kalemlerine dokunmaz: orada sorun ad değil.
- * Hata ya da iptal durumunda eşleşmeleri olduğu gibi döndürür; öneri
- * yardımcı bir ekstradır, turu düşürmemeli.
+ * Eşleşmeyen kalemlere aramayla doğrulanmış bir alternatif terim
+ * (`suggestedQuery`) bulur. Hata turu düşürmez.
  */
 export async function suggestQueries(
   matches: MatchResult[],
@@ -830,8 +703,6 @@ export async function suggestQueries(
     return matches
   }
 
-  // Her öneri sırayla aranır; ilk fiyatlı sonuç veren öneri kalır (Kiler'in
-  // varyant kuralı).
   const results = await searchBatch(
     targets.map(({ m }, itemIndex) => {
       const tried = new Set(

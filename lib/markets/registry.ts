@@ -21,8 +21,6 @@ export const MARKETS: ReadonlyArray<MarketEntry> = [
   { name: "Şok", icon: "/market-logos/sok.webp", url: "https://www.sokmarket.com.tr", color: "#F2B700", pricing: "national" },
   { name: "CarrefourSA", icon: "/market-logos/carrefoursa.webp", url: "https://www.carrefoursa.com", color: "#1E5BC6", pricing: "branch" },
   { name: "Tarım Kredi", icon: "/market-logos/tarim-kredi.webp", url: "https://www.tkkoopmarket.com.tr", color: "#00843D", pricing: "branch" },
-  // Ölçüm (2026-12-01): 9 şubede (Üsküdar → Gebze) 95 ürün karşılaştırmasında
-  // fiyat farkı 0; fiyatlar zincirin sitesindekiyle aynı.
   { name: "Hakmar Express", icon: "/market-logos/hakmar-express.webp", url: "https://www.hakmarexpress.com.tr", color: "#75B134", pricing: "national" },
 ]
 

@@ -64,7 +64,6 @@ describe("consolidateDepots", () => {
   })
 
   test("Hakmar Express ulusal kümede: şubelere dağılan kalemler tek durakta toplanır", () => {
-    // Kiler'in market anahtarı registry'de görünen ada çevrilir.
     const hakmar = getMarketDisplayName("hakmar")
     assert.equal(hakmar, "Hakmar Express")
     const out = consolidateDepots(

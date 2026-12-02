@@ -17,8 +17,6 @@ export async function GET(
   }
 
   const { id } = await params
-  // Biçimsiz bir `%` dizisi decodeURIComponent'ı fırlatır; try dışında
-  // kalsaydı yakalanmamış 500 dönerdi.
   let value: string
   try {
     value = decodeURIComponent(id).trim()
@@ -31,9 +29,6 @@ export async function GET(
 
   try {
     const loc = await getUserLocationContext()
-    // Barkod (8-14 hane) → barkod akışı; aksi halde opak productId ile detay.
-    // Hem barkod tarayıcı hem arama kartı tıklaması çalışır. Biçime uymayan
-    // kimlik Kiler'e gitmez, "bulunamadı" sayılır.
     const detail = isBarcode(value)
       ? await getProductByBarcode(value, loc)
       : await getProduct(value, loc)
@@ -42,7 +37,6 @@ export async function GET(
     }
     return NextResponse.json({ detail })
   } catch (err) {
-    // İç hata detayını client'a sızdırma — yalnız sunucu loguna yaz.
     console.error("[products/[id]] failed", err)
     return NextResponse.json(
       { error: "lookup_failed" },

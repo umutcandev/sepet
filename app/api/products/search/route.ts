@@ -7,8 +7,6 @@ import { getUserLocationContext } from "@/lib/auth/location"
 
 export const runtime = "nodejs"
 
-// Üst sınır Kiler'in sayfa tavanı: 40 sayfa × 24 = 960 ürün, hiçbir aramanın
-// pratik derinliğinin çok üstünde.
 function parsePage(raw: string | null): number {
   const n = Number(raw)
   if (!Number.isFinite(n)) return 0
@@ -24,7 +22,6 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const q = url.searchParams.get("q")?.trim() ?? ""
   const page = parsePage(url.searchParams.get("page"))
-  // Üst sınır candidates rotasıyla ve Kiler'in sorgu sınırıyla aynı.
   if (q.length < 2 || q.length > 100) {
     return NextResponse.json({
       hits: [],
@@ -40,7 +37,6 @@ export async function GET(request: Request) {
     const result = await searchProducts(q, loc, { page })
     return NextResponse.json(result)
   } catch (err) {
-    // İç hata detayını client'a sızdırma — yalnız sunucu loguna yaz.
     console.error("[products/search] failed", err)
     return NextResponse.json(
       { error: "search_failed" },

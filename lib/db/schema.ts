@@ -35,10 +35,7 @@ export const users = pgTable("user", {
   image: text("image"),
   customImage: text("customImage"),
   onboardingCompletedAt: timestamp("onboardingCompletedAt", { mode: "date" }),
-  // ─── Konum tercihi ───
-  // Kullanıcının haritada seçtiği konum + mesafe yarıçapı + dahil edilecek
-  // market şubeleri (Kiler şube ID'leri). lat/lng dolu = konum mevcut.
-  // selectedDepotIds, fiyat sorgularına `depots` filtresi olarak geçer.
+  // Konum tercihi: lat/lng dolu = konum mevcut; selectedDepotIds Kiler şube ID'leri.
   locationLat: numeric("locationLat", { precision: 9, scale: 6 }),
   locationLng: numeric("locationLng", { precision: 9, scale: 6 }),
   locationDistance: integer("locationDistance"),
@@ -337,7 +334,6 @@ export const products = pgTable(
   "product",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    // Kiler'in kısa opak ürün ID'si (ör. "1O9J"). Eski EAN barkodun yerine.
     productId: text("productId").notNull(),
     name: text("name").notNull(),
     brand: text("brand"),
@@ -351,9 +347,7 @@ export const products = pgTable(
   (t) => [uniqueIndex("product_productid_idx").on(t.productId)],
 )
 
-// EAN barkod → productId eşleşmeleri. Eşleme artık Kiler'de tutuluyor; Sepet bu
-// tabloya yazmaz ve okumaz. Kayıtlar Kiler'e taşınana kadar (migrate:barcodes)
-// duruyor, sonra tablo kaldırılabilir.
+// Kullanılmıyor: barkod eşlemesi Kiler'de.
 export const barcodeMap = pgTable("barcode_map", {
   barcode: text("barcode").primaryKey(),
   productId: text("productId").notNull(),

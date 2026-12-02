@@ -4,16 +4,6 @@ import type { z } from "zod"
 import { ErrorEnvelopeSchema, type ErrorCode, type Lane } from "./schemas"
 import { authorizationHeader } from "./token"
 
-/**
- * Kiler HTTP istemcisi. Retry, hız sınırı ve cache Kiler'dedir; Sepet hata
- * zarfı aldığında tekrar denemez. İstisnalar: bağlantı hiç kurulamazsa bir
- * kez (uçların hepsi yan etkisiz okumadır) ve search-batch'te zaman aşımına
- * uğrayan anahtarlar (bkz. api.ts).
- *
- * KILER_TOKEN yalnız sunucuda okunur; tarayıcıya, loglara ve URL'lere yazılmaz.
- */
-
-/** Kiler'in hata kodları + zarf gelmeyen durumlar için istemci tarafı kodlar. */
 export type KilerErrorCode =
   | ErrorCode
   | "kiler_unreachable"
@@ -32,10 +22,8 @@ export class KilerError extends Error {
 }
 
 export type CallOptions = {
-  /** Kalan süre (ms). Kiler bütçesini min(uç tavanı, deadline − 1 sn) alır. */
   deadlineMs: number
   lane?: Lane
-  /** Kullanıcı kimliği. Kiler'e yalnız HMAC'i gider (toplu şeritte adil sıra). */
   userId?: string
   signal?: AbortSignal
 }
@@ -44,8 +32,6 @@ function config(): { url: string; token: string } {
   const url = process.env.KILER_URL
   const token = process.env.KILER_TOKEN
   if (!url || !token) throw new Error("KILER_URL / KILER_TOKEN is not set")
-  // Kök adres olmalı (yollar /v1/... ile başlar) ve üretimde token düz HTTP'de
-  // gitmemeli.
   const base = URL.canParse(url) ? new URL(url) : null
   if (
     !base ||
@@ -82,9 +68,7 @@ export async function kilerFetch(
   if (opts.lane) headers["X-Kiler-Lane"] = opts.lane
   if (opts.userId) headers["X-Kiler-Client"] = clientId(token, opts.userId)
 
-  // İstemci zaman aşımı deadline + 2 sn: Kiler bütçesi dolunca elindekini
-  // (bayat kopya, kısmi sonuç) döndürmeye vakit bulsun. Kullanıcı durdurursa
-  // çağrı da iptal olur.
+  // +2 sn: Kiler bütçesi dolunca elindeki kısmi sonucu döndürebilsin.
   const timeout = AbortSignal.timeout(deadlineMs + 2_000)
   const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout
 
@@ -96,7 +80,6 @@ export async function kilerFetch(
         body: text,
         signal,
         cache: "no-store",
-        // Token yönlendirmeyle başka bir adrese taşınmasın.
         redirect: "error",
       })
     } catch (err) {
@@ -108,7 +91,6 @@ export async function kilerFetch(
   }
 }
 
-/** Başarısız cevabın hata zarfı; zarf yoksa (ör. platformun HTML 504'ü) `bad_response`. */
 export async function kilerErrorOf(res: Response): Promise<KilerError> {
   const json = await res.json().catch(() => undefined)
   const env = ErrorEnvelopeSchema.safeParse(json)
@@ -119,7 +101,6 @@ export async function kilerErrorOf(res: Response): Promise<KilerError> {
   )
 }
 
-/** JSON uçları. Şemaya uymayan cevap `bad_response`. */
 export async function kilerJson<T>(
   method: "GET" | "POST",
   path: string,
@@ -140,7 +121,6 @@ export async function kilerJson<T>(
   return parsed.data
 }
 
-/** NDJSON akışını satır satır okur. Okunamayan satır akışı keser. */
 export async function* kilerLines(res: Response): AsyncGenerator<unknown> {
   if (!res.body) return
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -174,7 +154,6 @@ export async function* kilerLines(res: Response): AsyncGenerator<unknown> {
   }
 }
 
-/** API route'larının Kiler hatasına verdiği HTTP durumu. */
 export function routeStatusOf(err: unknown): number {
   if (!(err instanceof KilerError)) return 502
   switch (err.code) {
@@ -189,7 +168,6 @@ export function routeStatusOf(err: unknown): number {
       return 503
     case "upstream_timeout":
       return 504
-    // Token/yapılandırma hatası: kullanıcının değil bizim sorunumuz.
     case "auth_invalid":
       return 500
     default:

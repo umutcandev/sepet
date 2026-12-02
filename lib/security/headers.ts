@@ -21,7 +21,6 @@ const imgSrc = [
   "https://lh3.googleusercontent.com",
   // Facebook profil fotoğrafı CDN'leri.
   "https://platform-lookaside.fbsbx.com https://*.fbcdn.net",
-  // Ürün görselleri (Kiler).
   originOf(KILER_IMAGE_BASE),
   // Blog görselleri MDX'te doğrudan bu adresle geçer.
   "https://cdn.trysepet.com",
@@ -40,12 +39,8 @@ const CSP = [
   // platform.twitter.com: blogdaki X gönderisi iframe'i (components/blog/mdx-x-post.tsx).
   "frame-src https://accounts.google.com https://platform.twitter.com",
   "frame-ancestors 'none'",
-  // Sosyal giriş butonları gerçek form POST'u (JS kapalıyken de çalışır) ve
-  // cross-origin redirect ile biter; form-action redirect zinciri boyunca
-  // uygulandığından (Firefox/Safari) sağlayıcı origin'i burada da olmak zorunda.
-  // Facebook OAuth dialog'u mobil UA'da m.facebook.com'a, bazı bölgelerde
-  // web.facebook.com'a yönlendiriyor — üçü de listede olmazsa akış o
-  // tarayıcılarda sessizce blok yer.
+  // Sosyal giriş form POST'u sağlayıcıya redirect eder; form-action zincir
+  // boyunca uygulanır (Firefox/Safari).
   "form-action 'self' https://accounts.google.com https://www.facebook.com https://m.facebook.com https://web.facebook.com",
   "base-uri 'self'",
 ].join("; ")

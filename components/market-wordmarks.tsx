@@ -1,21 +1,5 @@
-// Market logoları — tek renk (currentColor) wordmark'lar.
-//
-// Kaynaklar Wikimedia Commons'taki resmî SVG'ler; CarrefourSA elimizdeki
-// PDF'ten (vektör değil, gömülü bir JPEG'di), Hakmar Express resmî logonun
-// JPEG'inden eşiklenip potrace ile vektöre çevrildi. Hepsi aynı işlemden geçti:
-//
-//  • Marka renkleri `currentColor`a indirildi — şerit koyu zemin üzerinde
-//    duruyor ve rengini kapsayıcıdan alıyor.
-//  • BİM ve ŞOK'ta beyaz "knockout" parçalar vardı (BİM'in harfleri, ŞOK'un
-//    ortasındaki halka). Beyaza boyamak koyu zeminde beyaz leke bırakırdı;
-//    bunun yerine tüm alt yollar tek bir path'te birleştirilip
-//    `fillRule="evenodd"` ile GERÇEK DELİK hâline getirildi. Böylece zemin
-//    ne olursa olsun doğru okunuyorlar.
-//  • viewBox'lar tarayıcıda getBBox ile mürekkebe kırpıldı; şeritte hepsine
-//    aynı `height` verildiğinde logolar gerçekten eşit yükseklikte oturuyor
-//    (viewBox içinde artık ölü boşluk yok).
-//
-// Boyut çağrı yerinden className ile verilir.
+// Tek renk (currentColor) market wordmark'ları. Delikler `fillRule="evenodd"`,
+// viewBox'lar mürekkebe kırpılı; boyut className ile verilir.
 import * as React from "react"
 
 type WordmarkProps = React.SVGProps<SVGSVGElement>
@@ -154,9 +138,7 @@ export function HakmarExpressWordmark(props: WordmarkProps) {
   )
 }
 
-// Yalnız "hakmar" satırı: küçük baloncuklarda iki satırlı logo okunmuyor
-// (MigrosMark ve CarrefourMark ile aynı amaç). Ayrı izlendi, "express" satırını
-// gizli mürekkep olarak taşımaz.
+// Yalnız "hakmar" satırı: küçük baloncuklar için.
 export function HakmarMark(props: WordmarkProps) {
   return (
     <Wordmark

@@ -8,16 +8,7 @@ import type { Candidate } from "@/lib/ai/match-result"
 
 export const runtime = "nodejs"
 
-/**
- * Sepet Özeti'ndeki ürün değiştirme ekranının aday listesi: eşleştirmenin
- * gördüğü havuzun AYNISI (aynı sorgu, aynı sayfa sayısı, aynı fiyat filtresi),
- * her aday market fiyatlarıyla. Ekrandaki aramayla başka bir ürün aranırken
- * de aynı uç kullanılır.
- *
- * AI çağrısı yok, kota harcamaz. `/api/products` altında durması bilinçli:
- * proxy ürün aramalarının hız limitini burada da uygular; `/api/assistant`
- * altında olsaydı sohbetin dakikada 10 isteklik bütçesini yerdi.
- */
+// `/api/products` altında: ürün aramalarının hız limiti burada da geçerli.
 export async function GET(request: Request) {
   const session = await auth()
   if (!session?.user) {
@@ -44,11 +35,9 @@ export async function GET(request: Request) {
       marketCount: d.marketCount,
       markets: d.markets,
     }))
-    // Aday havuzu araması görsel üretmez; ekranda gösterilecekleri iste.
     after(() => requestProductImages(products.map((p) => p.productId)))
     return NextResponse.json({ products })
   } catch (err) {
-    // İç hata detayını client'a sızdırma — yalnız sunucu loguna yaz.
     console.error("[products/candidates] failed", err)
     return NextResponse.json(
       { error: "search_failed" },

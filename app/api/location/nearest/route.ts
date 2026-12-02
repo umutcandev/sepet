@@ -9,11 +9,6 @@ export type { NearbyDepot } from "@/lib/kiler/api"
 
 const clampDistance = (n: number) => Math.min(10, Math.max(1, Math.round(n)))
 
-/**
- * Konum seçim modalı için canlı yakın şube listesi. Kiler token'ı yalnız
- * sunucuda olduğundan client doğrudan çağıramaz; bu route sunucudan çağırır.
- * Liste Kiler'de cache'lenir.
- */
 export async function GET(request: Request) {
   const session = await auth()
   if (!session?.user) {

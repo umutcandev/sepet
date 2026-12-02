@@ -215,10 +215,7 @@ const BUBBLES = (() => {
     }
   }
 
-  // Marketler rastgele değil, görünürlük sırasıyla dönüşümlü dağıtılır: kartın
-  // solu ve altı zemine eriyor, mobilde yalnız sağ üst kısım görünüyor. Odağa
-  // yakın ve büyük baloncuklar öne, kartın kenarında kesilenler en sona. Böylece
-  // her logo görünen alanda en az bir kez, okunur boyda yer alır.
+  // Marketler görünürlük sırasıyla dağıtılır: her logo görünen alanda yer alır.
   const FOCUS = { x: ART_W - 160, y: 50 }
   const visibility = (b: (typeof bubbles)[number]) => {
     const cut = b.x + b.r > ART_W - 2 || b.y - b.r < 2 || b.y + b.r > ART_H - 2

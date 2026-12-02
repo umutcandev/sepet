@@ -7,10 +7,6 @@ import {
 import type { LocationContext } from "@/lib/location/context"
 import { hasNationalPricing } from "@/lib/markets/registry"
 
-// Kampanya işareti zincir geneli kampanyada da geliyor. Kampanyanın yalnız
-// o şubeye mi zincirin tamamına mı ait olduğunu Kiler, zincirin başka bir
-// şubesindeki fiyatla karşılaştırarak söyler.
-
 export type DiscountScope = NonNullable<MarketOption["discountScope"]>
 
 export const MAX_SCOPE_CHECKS = DISCOUNT_SCOPES_MAX
@@ -19,8 +15,6 @@ export type ScopeFetcher = (
   items: DiscountScopeItem[]
 ) => Promise<Array<{ productId: string; depotId: string; scope: KilerScope }>>
 
-// Şubeye özel fiyatlanan marketlerde soru anlamsız; kapsamı zaten bilinen
-// seçenek tekrar sorulmaz.
 const needsCheck = (o: MarketOption): o is MarketOption & { depotId: string } =>
   o.regularPrice != null &&
   o.discountScope == null &&
@@ -52,7 +46,6 @@ export async function annotateDiscountScopes(
       [...targets.values()].slice(0, MAX_SCOPE_CHECKS)
     )
     for (const r of rows) {
-      // "unknown": doğrulanamadı; kapsam boş kalır.
       if (r.scope !== "unknown")
         scopes.set(`${r.productId}|${r.depotId}`, r.scope)
     }
@@ -74,7 +67,6 @@ export async function annotateDiscountScopes(
   }))
 }
 
-/** Hata eşleşmeyi düşürmez; doğrulanamazsa eşleşmeler olduğu gibi döner. */
 export function verifyDiscountScopes(
   matches: MatchResult[],
   loc: LocationContext,

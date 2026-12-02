@@ -78,7 +78,6 @@ export const runtime = "nodejs"
 // Haiku eşleştirme parçası ~35 sn; uzun listede arama ve Flash yedeğiyle 60 sn
 // yetmeyebiliyor. Hobby + Fluid compute tavanı 300 sn.
 export const maxDuration = 120
-// Turun kendi süresi: kalan pay, sonundaki kayıt ve kota işleri için.
 const TURN_BUDGET_MS = 105_000
 
 const FALLBACK_TEXT =

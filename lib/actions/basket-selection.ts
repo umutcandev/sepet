@@ -42,10 +42,6 @@ const basketContextSchema = z.object({
   summary: OptimizationSummarySchema,
 })
 
-/**
- * Havuz dışından (değiştirme ekranında aramayla) eklenebilecek en fazla ürün:
- * Kiler'in tek çağrıda verdiği ürün sayısı. Ekran da bu sınırı uygular.
- */
 const MAX_EXTRA_PRODUCTS = 20
 
 export type UpdateSelectionResult =
@@ -84,8 +80,6 @@ export async function updateBasketItemSelection(
   if (!parsed.success) return { ok: false, error: "invalid" }
   const input = parsed.data
 
-  // Her çağrı Kiler'e arama/detay isteğine dönüşebilir; ürün aramasıyla aynı
-  // bütçe (proxy server action'ları görmez).
   const limit = await checkLimit(productLimiter, `selection:user:${userId}`)
   if (!limit.ok) return { ok: false, error: "rate_limited" }
 
@@ -130,8 +124,6 @@ export async function updateBasketItemSelection(
     const missing = [...new Set(input.productIds)]
       .filter((id) => !inPool.has(id))
       .slice(0, MAX_EXTRA_PRODUCTS)
-    // Bir ürünün detayı alınamazsa yalnız o ürün düşer; seçimin geri kalanı
-    // uygulanır (hiçbiri kalmazsa aşağıda no_products).
     let extras: ProductDetail[] = []
     if (missing.length > 0) {
       try {

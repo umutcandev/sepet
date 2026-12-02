@@ -11,6 +11,4 @@ export const redis = new Redis({
   token: process.env.UPSTASH_REDIS_REST_TOKEN,
 })
 
-// Fiyat, şube ve ürün verisini Kiler cache'ler; Sepet yalnız kendi AI
-// eşleşme sonuçlarını tutar. Kiler'in ürün detayı cache'iyle aynı süre.
-export const MATCH_TTL = 60 * 60 * 3 // 3 saat
+export const MATCH_TTL = 60 * 60 * 3

@@ -46,21 +46,12 @@ export function modelSettings(
 
 export type AiCallOptions = {
   signal?: AbortSignal
-  /**
-   * Turun bitmesi gereken an (epoch ms, route'un maxDuration'ından). Kiler
-   * aramaları buna göre kısalır, öneri adımı vakit kalmadıysa atlanır.
-   */
   deadline?: number
   maxRetries?: number
   /** Yalnız eval koşucusu için (--model): üretim varsayılanı geçersiz kılar, Flash yedeği devre dışı kalır. */
   model?: LanguageModel
   modelId?: string
-  /**
-   * Yalnız eval koşucusu için (--thinking). Verilmezse modelin KENDİ
-   * varsayılanı geçerli: flash-lite kapalı, flash açık. Bu fark tek başına
-   * çıktı token'ını ~9 katına çıkarıyor, yani maliyet karşılaştırmasında
-   * model değişimiyle karıştırılmamalı. Claude'da yalnız 0 anlamlı: düşünme kapalı.
-   */
+  /** Yalnız eval koşucusu için (--thinking); verilmezse modelin varsayılanı. */
   thinkingBudget?: number
   /** Yalnız eval koşucusu için (--effort); verilmezse CLAUDE_EFFORT. */
   effort?: ClaudeEffort
