@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm"
 
 import { AUTHOR_IDS } from "./lib/blog/authors"
 import { CATEGORY_IDS } from "./lib/blog/categories"
+import { coverVersion } from "./lib/blog/cover/version"
 import { MOTIF_TYPES } from "./lib/blog/cover/covergen"
 import { codeThemeDark, codeThemeLight } from "./lib/blog/code-theme"
 
@@ -47,7 +48,20 @@ const posts = {
     })
     .transform((data) => {
       const slug = data.slug.replace(/^blog\/?/, "")
-      return { ...data, slug, permalink: `/blog/${slug}` }
+      // Kapak adresindeki içerik hash'i (bkz. coverUrl). Kapağı çizmek pahalı,
+      // bu yüzden istek anında değil burada, derlemede bir kez hesaplanır.
+      const coverVersionHash = coverVersion({
+        slug,
+        category: data.category,
+        coverVariant: data.coverVariant,
+        coverMotif: data.coverMotif,
+      })
+      return {
+        ...data,
+        slug,
+        permalink: `/blog/${slug}`,
+        coverVersion: coverVersionHash,
+      }
     }),
 }
 
