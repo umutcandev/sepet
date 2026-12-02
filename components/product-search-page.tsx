@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import {
   RiAlertLine,
   RiBarcodeBoxLine,
@@ -11,6 +10,7 @@ import {
 
 import { BarcodeScannerDialog } from "@/components/barcode-scanner-dialog"
 import { ProductDetailPanel } from "@/components/product-detail-panel"
+import { ProductImage } from "@/components/product-image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -445,8 +445,6 @@ function ProductCard({
   hit: ProductHit
   onSelect: () => void
 }) {
-  // Görsel henüz üretilmemiş olabilir; yüklenemezse yer tutucu gösterilir.
-  const [imageFailed, setImageFailed] = React.useState(false)
   return (
     <button
       type="button"
@@ -461,21 +459,17 @@ function ProductCard({
       )}
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
-        {hit.imageUrl && !imageFailed ? (
-          <Image
-            src={hit.imageUrl}
-            alt=""
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
-            className="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-            unoptimized
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-muted-foreground">
-            <RiImageLine className="size-8" />
-          </div>
-        )}
+        <ProductImage
+          url={hit.imageUrl}
+          fill
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
+          className="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+          fallback={
+            <div className="flex h-full items-center justify-center text-muted-foreground">
+              <RiImageLine className="size-8" />
+            </div>
+          }
+        />
       </div>
 
       <div className="min-w-0 space-y-0.5">

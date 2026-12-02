@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { RiImageLine } from "@remixicon/react"
 
 import { Badge } from "@/components/ui/badge"
@@ -24,6 +23,7 @@ import {
   priceTier,
 } from "@/lib/format"
 import { MarketLogo } from "@/components/market-logo"
+import { ProductImage } from "@/components/product-image"
 import { DepotInfo } from "@/components/assistant/depot-info"
 import type { ProductDetail } from "@/lib/products/types"
 
@@ -95,7 +95,7 @@ export function ProductDetailPanel({ productId }: Props) {
     <>
       <ResponsiveDialogHeader>
         <div className="flex items-start gap-3 pr-6 text-left">
-          <DetailThumb key={detail.imageUrl ?? ""} url={detail.imageUrl} />
+          <DetailThumb url={detail.imageUrl} />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="space-y-0.5">
               <ResponsiveDialogTitle className="line-clamp-2 text-[0.9375rem] font-medium leading-snug">
@@ -190,25 +190,18 @@ export function ProductDetailPanel({ productId }: Props) {
 }
 
 function DetailThumb({ url }: { url: string | null }) {
-  // Görsel henüz üretilmemiş olabilir; yüklenemezse yer tutucu gösterilir.
-  const [failed, setFailed] = React.useState(false)
-  if (!url || failed) {
-    return (
-      <div className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-        <RiImageLine className="size-5" />
-      </div>
-    )
-  }
   return (
     <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
-      <Image
-        src={url}
-        alt=""
+      <ProductImage
+        url={url}
         fill
         sizes="56px"
         className="object-cover"
-        unoptimized
-        onError={() => setFailed(true)}
+        fallback={
+          <div className="flex size-full items-center justify-center text-muted-foreground">
+            <RiImageLine className="size-5" />
+          </div>
+        }
       />
     </div>
   )

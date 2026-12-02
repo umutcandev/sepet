@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { RiErrorWarningLine, RiSearchLine } from "@remixicon/react"
 
@@ -13,8 +12,8 @@ import { ProductDetailPanel } from "@/components/product-detail-panel"
 import { MarketCell } from "@/components/market-cell"
 import { DepotInfo } from "@/components/assistant/depot-info"
 import { NoImageLabel } from "@/components/no-image-label"
+import { ProductImage } from "@/components/product-image"
 import { formatTL } from "@/lib/format"
-import { cn } from "@/lib/utils"
 
 export type RecordItemView = {
   id: string
@@ -228,34 +227,21 @@ function RecordItemRow({
 }
 
 function Thumb({ url }: { url: string | null }) {
-  // Market CDN'i eşleşen ürünün görseline 404 dönebiliyor (ölçüldü). Hata
-  // yakalanmazsa kutu kırık resim ikonuyla kalıyordu; yer-tutucuya düşülür.
-  const [failed, setFailed] = React.useState(false)
-  const base =
-    "relative size-10 shrink-0 overflow-hidden rounded-md bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-  if (!url || failed) {
-    return (
-      <div
-        className={cn(
-          base,
-          "flex items-center justify-center text-muted-foreground",
-        )}
-        aria-hidden
-      >
-        <NoImageLabel />
-      </div>
-    )
-  }
   return (
-    <div className={base}>
-      <Image
-        src={url}
-        alt=""
+    <div className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+      <ProductImage
+        url={url}
         fill
         sizes="40px"
         className="object-cover"
-        unoptimized
-        onError={() => setFailed(true)}
+        fallback={
+          <div
+            className="flex size-full items-center justify-center text-muted-foreground"
+            aria-hidden
+          >
+            <NoImageLabel />
+          </div>
+        }
       />
     </div>
   )
