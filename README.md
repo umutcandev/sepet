@@ -48,7 +48,7 @@ Yüklenen fişler, aynı sepetin bugünkü en iyi fiyatıyla karşılaştırıla
 | Görsel depolama | Cloudflare R2 |
 | Kimlik doğrulama | NextAuth.js v5 |
 | Abonelik | Polar |
-| Fiyat verileri | marketfiyati.org.tr |
+| Fiyat verileri | Kiler by Sepet |
 | Dağıtım | Vercel |
 
 ---

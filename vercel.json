@@ -1,8 +1,9 @@
 {
-  "crons": [
-    {
+  "schedules": {
+    "purge-archived": {
+      "schedule": "0 3 * * *",
       "path": "/api/cron/purge-archived",
-      "schedule": "0 3 * * *"
+      "requestMethod": "GET"
     }
-  ]
+  }
 }

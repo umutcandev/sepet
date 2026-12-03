@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import {
   RiArrowRightLine,
   RiErrorWarningLine,
@@ -29,6 +28,7 @@ import {
 } from "@/components/ui/responsive-dialog"
 import { MarketLogo, MarketLogoGroup } from "@/components/market-logo"
 import { NoImageLabel } from "@/components/no-image-label"
+import { ProductImage } from "@/components/product-image"
 import { formatTL } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Candidate } from "@/lib/ai/match-result"
@@ -545,23 +545,15 @@ function CandidateRow({
 }
 
 function Thumb({ url }: { url: string | null }) {
-  // Market CDN'i görsele 404 dönebiliyor; kırık resim yerine kutu.
-  const [failed, setFailed] = React.useState(false)
   return (
-    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
-      {url && !failed ? (
-        <Image
-          src={url}
-          alt=""
-          width={56}
-          height={56}
-          className="size-14 object-contain"
-          unoptimized
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <NoImageLabel className="text-[0.5625rem]" />
-      )}
+    <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+      <ProductImage
+        url={url}
+        width={56}
+        height={56}
+        className="size-14 object-contain"
+        fallback={<NoImageLabel className="text-[0.5625rem]" />}
+      />
     </div>
   )
 }

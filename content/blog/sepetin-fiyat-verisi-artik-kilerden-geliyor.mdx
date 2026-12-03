@@ -1,0 +1,96 @@
+---
+title: Sepet'in Fiyat Verisi Artık Kiler'den Geliyor
+description: Sepet'teki fiyatlar, şubeler ve ürün görselleri artık Kiler'den geliyor. Veri işini Sepet'ten ayırıp Sepet'e özel bir servise taşıdık.
+publishedAt: 2026-12-02T10:00:00+03:00
+authors:
+  - umutcan
+category: urun
+tags:
+  - kiler
+  - fiyat verisi
+  - ürün görselleri
+featured: true
+---
+
+Sepet'te gördüğün fiyatlar, yakınındaki şubeler ve ürün görselleri artık Sepet
+için yazdığımız Kiler servisinden geliyor.
+
+## Kiler ne yapıyor?
+
+![Soldaki kiler rafından sağdaki sepete uzanan kesik bir ok. Ok yol boyunca bir fiyat etiketinden, bir konum iğnesinden ve bir ürün fotoğrafından geçiyor.](https://cdn.trysepet.com/blog/kiler-gecis/kiler-ne-yapiyor.webp?v=1)
+
+Kiler, Sepet'in fiyat verisi servisi. Marketlerin fiyatlarını eskiden
+kullandığımız kaynaktan derleyip Sepet'e sunuyor. Listeni yazdığında
+kalemlerin market fiyatları, Ürün Ara'da adla ya da barkodla bulduğun ürünler
+ve konum seçerken listelenen yakın şubeler Kiler'den geliyor. Sepet listeni
+Kiler'e soruyor, gelen fiyatlarla sepetini kuruyor.
+
+Bazı zincirlerde normal fiyat her şubede aynı ama kampanya tek şubeye özel
+olabiliyor. Böyle zincirlerde kampanyalı bir ürünün yüzde rozetine
+dokunduğunda kampanyanın bütün şubelerde mi yoksa yalnızca o şubede mi geçerli
+olduğunu görüyorsun. Bu bilgiyi de artık Kiler veriyor. Kampanya şubeye
+özelse rota o şubeye uğruyor.
+
+## Neden ayrı bir servis?
+
+![Solda fiş, sepet ve kalemin durduğu bir panel, sağda kiler rafının durduğu ayrı bir panel. Fiyat etiketi, konum iğnesi ve fotoğraf sepetten çıkıp kavisli bir okla rafa taşınıyor.](https://cdn.trysepet.com/blog/kiler-gecis/neden-ayri-bir-servis.webp?v=1)
+
+Sepet'in asıl işi listeni ve fişini analiz etmek, ürünleri karşılaştırmak ve
+sonucu sana sunmak. Fiyatları ve görselleri çekip önbellekte tutmak ise başka
+bir iş yükü. Eskiden Sepet bu verileri her aramada kaynaktan kendisi
+çekiyordu, yani iki iş aynı kodun içindeydi. Veri tarafını Kiler'e verince
+Sepet'in kodu sadeleşti.
+
+Fiyat kaynaklarıyla artık yalnızca Kiler konuşuyor. Kaynak tarafında bir sorun
+çıktığında tek bir yere bakıyoruz. Kiler zaman zaman Sepet'ten bağımsız bakım
+isteyebilir. Kendi başına çalışan bir servis olduğu için bu bakımı Sepet'in
+koduna dokunmadan yapabiliyoruz.
+
+Dayanıklılık ve hız için yaptığımız iyileştirmeler Kiler'de toplandı. Kiler
+fiyatları önbellekte tutuyor, kaynak yanıt vermediğinde isteği artan
+aralıklarla yeniden deniyor. Listendeki kalemler Kiler'e tek bir toplu
+aramayla gidiyor.
+
+Kampanyanın kapsamı ve barkod eşleşmeleri gibi bilgileri de Kiler'de
+geliştiriyoruz. Orada yaptığımız bir iyileştirme Sepet'in her yerine aynı anda
+yansıyor. Veri çekme ve önbellek giderlerini tek yerde toplayıp düşürmek de
+sebeplerimiz arasında.
+
+Sepet'in kodu [GitHub'da](https://github.com/umutcandev/sepet) herkese açık.
+Kiler'i ise kapalı kaynak olarak geliştiriyoruz. Fiyat kaynaklarıyla konuşan
+bir servisi kapalı tutmanın daha güvenli olduğuna inanıyoruz.
+
+Kiler'i kurmak mimari bir karar ve bedeli var. Yeni servis, yeni bakım ve
+sorumluluk demek. Ama kendimize güveniyoruz.
+
+## Ürün görselleri nereden geliyor?
+
+Sepet Özeti'nde, Ürün Ara'da, Sepetlerim ve Fişlerim sayfalarında gördüğün ürün
+fotoğrafları artık Kiler'in görsel servisinden geliyor. Görseller eskiden fiyat
+kaynağının sunucusundan yükleniyordu.
+
+Bir ürünün görseli ilk kez istendiğinde hazırlanması biraz sürebiliyor. Bu
+sırada kartta görselin yerinde yanıp sönen soluk bir kutu görüyorsun. Hazır
+olunca görsel kutunun yerine kendiliğinden geliyor. Hiç gelmezse kutuda "Resim
+Yok" yazıyor.
+
+## Kiler'e hangi bilgiler gidiyor?
+
+Fiyatları bulmak için Kiler'e konumunu gönderiyoruz. Göndermeden önce yaklaşık
+100 metrelik hassasiyete yuvarlıyoruz. Fiyat kaynağına eskiden haritada
+seçtiğin noktanın kendisi gidiyordu.
+
+Adın, e-posta adresin ve hesap bilgilerin Kiler'e gitmiyor. Kiler kim
+olduğunu bilmeden çalışıyor.
+
+## Sende ne değişti?
+
+Sepet'i kullanırken yapman gereken bir şey yok. Listeni yazdığında Sepet aynı
+adımlardan geçip sepetini aynı kurallarla kuruyor. En kolay fark edeceğin yer,
+ilk kez görünen ürünlerin görselleri.
+
+## Kiler'i başkaları da kullanabilecek mi?
+
+Şimdilik hayır. Kiler herkese açık değil, yalnızca Sepet için çalışıyor.
+İleride başka uygulamaların da kullanabileceği şekilde yayınlayabiliriz.
+Kiler'i baştan ayrı bir servis olarak kurmamızın bir sebebi de bu.

@@ -1,22 +1,14 @@
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { searchCandidatePool } from "@/lib/ai/tools"
-import { MarketfiyatiError } from "@/lib/marketfiyati/client"
+import { requestProductImages } from "@/lib/kiler/api"
+import { routeStatusOf } from "@/lib/kiler/client"
 import { getUserLocationContext } from "@/lib/auth/location"
 import type { Candidate } from "@/lib/ai/match-result"
 
 export const runtime = "nodejs"
 
-/**
- * Sepet Özeti'ndeki ürün değiştirme ekranının aday listesi: eşleştirmenin
- * gördüğü havuzun AYNISI (aynı sorgu, aynı sayfa sayısı, aynı fiyat filtresi),
- * her aday market fiyatlarıyla. Ekrandaki aramayla başka bir ürün aranırken
- * de aynı uç kullanılır.
- *
- * AI çağrısı yok, kota harcamaz. `/api/products` altında durması bilinçli:
- * proxy ürün aramalarının hız limitini burada da uygular; `/api/assistant`
- * altında olsaydı sohbetin dakikada 10 isteklik bütçesini yerdi.
- */
+// `/api/products` altında: ürün aramalarının hız limiti burada da geçerli.
 export async function GET(request: Request) {
   const session = await auth()
   if (!session?.user) {
@@ -43,16 +35,13 @@ export async function GET(request: Request) {
       marketCount: d.marketCount,
       markets: d.markets,
     }))
+    after(() => requestProductImages(products.map((p) => p.productId)))
     return NextResponse.json({ products })
   } catch (err) {
-    // Ağ hatasında MarketfiyatiError.status 0 olur; geçersiz bir HTTP
-    // durumu NextResponse'u RangeError'la düşürürdü.
-    const status =
-      err instanceof MarketfiyatiError && err.status >= 400 && err.status <= 599
-        ? err.status
-        : 502
-    // İç hata detayını client'a sızdırma — yalnız sunucu loguna yaz.
     console.error("[products/candidates] failed", err)
-    return NextResponse.json({ error: "search_failed" }, { status })
+    return NextResponse.json(
+      { error: "search_failed" },
+      { status: routeStatusOf(err) },
+    )
   }
 }

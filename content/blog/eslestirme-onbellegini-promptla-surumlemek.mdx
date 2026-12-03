@@ -33,7 +33,7 @@ yanlış sayılan seçimler ömrü dolana kadar servis edilmeye devam ediyordu.
 
 ```ts
 const VERSION = "v4" // kural değişince elle artır
-const key = `mf:match:${VERSION}:${hash(payload)}`
+const key = `match:${VERSION}:${hash(payload)}`
 ```
 
 Bu işe yarar ama tek bir koşulla: kuralı her değiştirdiğinde bu sayıyı
@@ -63,7 +63,7 @@ function matchCacheKey(item, candidates) {
     unit: item.unit,
     candidates: candidates.map((c) => c.productId).sort(),
   })
-  return `mf:match:${MATCH_PROMPT_VERSION}:${createHash("sha1")
+  return `match:${MATCH_PROMPT_VERSION}:${createHash("sha1")
     .update(payload)
     .digest("hex")}`
 }

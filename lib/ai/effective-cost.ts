@@ -1,4 +1,4 @@
-import type { MarketPrice, ProductDetail } from "@/lib/marketfiyati/types"
+import type { MarketPrice, ProductDetail } from "@/lib/products/types"
 import type { MarketOption, ParsedItem, Unit } from "./schemas"
 
 type Base = "l" | "kg" | "adet"

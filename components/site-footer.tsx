@@ -87,7 +87,7 @@ export function SiteFooter({ className }: { className?: string }) {
       <div className="mx-auto w-full max-w-5xl px-4 pt-10 pb-5 md:pt-14 md:pb-7">
         <div className="flex flex-col gap-10 md:flex-row md:justify-between md:gap-10 lg:gap-12">
           {/* Marka sütunu */}
-          <div className="flex flex-col gap-6 md:max-w-[17rem]">
+          <div className="flex flex-col gap-6 pb-4 md:max-w-[17rem] md:pb-0">
             <div className="flex items-center gap-3">
               <Link href="/" className="inline-flex w-fit items-center">
                 <Image

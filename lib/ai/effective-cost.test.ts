@@ -9,7 +9,7 @@ import {
   packageSizeOf,
   sizeFit,
 } from "./effective-cost"
-import type { MarketPrice } from "@/lib/marketfiyati/types"
+import type { MarketPrice } from "@/lib/products/types"
 
 function price(overrides: Partial<MarketPrice> = {}): MarketPrice {
   return {

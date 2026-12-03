@@ -7,7 +7,7 @@ import { RiArrowRightLine } from "@remixicon/react"
 
 import { SPRING_SLIDE } from "@/lib/motion"
 
-// 6 market logosu. Sıra, kayan pencerenin (A B C → B C D → ...) sırasını belirler.
+// Sıra, kayan pencerenin sırasını belirler.
 const LOGOS = [
   { src: "/market-logos/a101.webp", alt: "A101" },
   { src: "/market-logos/migros.webp", alt: "Migros" },
@@ -15,23 +15,20 @@ const LOGOS = [
   { src: "/market-logos/bim.webp", alt: "BİM" },
   { src: "/market-logos/tarim-kredi.webp", alt: "Tarım Kredi" },
   { src: "/market-logos/carrefoursa.webp", alt: "CarrefourSA" },
+  { src: "/market-logos/hakmar-express.webp", alt: "Hakmar Express" },
 ] as const
 
 // Aynı anda gösterilen logo sayısı ve her adım arasındaki süre.
 const WINDOW_SIZE = 3
 const STEP_MS = 500
 
-// Kayma geçişi: hızlı ve net bir yay; opacity ayrı tween ile yumuşak fade.
-// Aynı yay kapanış CTA'sındaki logo grubunda da kullanılır — tek kaynaktan
-// (lib/motion.ts) gelir ki ikisi sessizce ayrışmasın.
+// Kapanış CTA'sındaki logo grubuyla aynı yay (lib/motion.ts).
 const slide = SPRING_SLIDE
 
 // Ok ikonunun yay ayarı: hover'da hafif zıplayan, kısa bir jest.
 const ARROW_SPRING = { type: "spring", stiffness: 420, damping: 17 } as const
 
-// Ambient "nefes": fare üzerinde DEĞİLKEN ok arada bir öne doğru kıpırdar.
-// Ölçü bilinçli olarak küçük (3px) ve periyot uzun (~4.4s) — fark edilmez ama
-// yokluğu fark edilir. Rozetin tıklanabilir olduğunu sessizce hatırlatır.
+// Fare üzerinde değilken ok arada bir hafifçe kıpırdar.
 const ARROW_IDLE = {
   duration: 1.2,
   repeat: Infinity,
@@ -44,8 +41,7 @@ export function HeroMarketBadge() {
   const [start, setStart] = React.useState(0)
   const [hovering, setHovering] = React.useState(false)
 
-  // Fare üzerindeyken pencereyi her adımda bir kaydır: A B C → B C D → ...
-  // → E F A → F A B → A B C şeklinde sonsuz döngü.
+  // Fare üzerindeyken pencere her adımda bir kayar.
   React.useEffect(() => {
     if (!hovering || reduceMotion) return
     const id = setInterval(() => {
@@ -54,8 +50,7 @@ export function HeroMarketBadge() {
     return () => clearInterval(id)
   }, [hovering, reduceMotion])
 
-  // Görünen pencere: start'tan itibaren WINDOW_SIZE adet logo (mod ile sarmalanır).
-  // index, her logonun değişmez kimliğidir; AnimatePresence giriş/çıkışı buna göre yapar.
+  // Görünen pencere; index logonun AnimatePresence kimliği.
   const windowLogos = Array.from({ length: WINDOW_SIZE }, (_, i) => {
     const index = (start + i) % LOGOS.length
     return { ...LOGOS[index], index }
@@ -70,16 +65,7 @@ export function HeroMarketBadge() {
       href="/asistan"
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
-      // Yüzey reçetesi hero chip'leriyle BİREBİR: `surface-*` ışık modeli +
-      // `border-hairline` + aynı hover. Rozet eskiden ikisini de taşımıyordu
-      // (düz bir `Link`ti, kendi kenar rengiyle) ve 12px altındaki chip'lerin
-      // yanında yassı duruyordu.
-      //
-      // Model `surface-raised` DEĞİL `surface-raised-chip`: o, derinliği
-      // doğrusal bir gövde gradyanıyla anlatıyor ve gradyan radius'u bilmiyor.
-      // Rozet `rounded-full`, yani yarıçap yüksekliğin yarısı — düz kenar hiç
-      // yok, gradyanın koyu ucu eğrinin üstünde toplanırdı. Chip ölçeğindeki
-      // rim ise radius'u takip ediyor (bkz. globals.css).
+      // Yüzey hero chip'leriyle aynı (`surface-raised-chip` radius'u takip eder).
       className="group surface-raised-chip inline-flex items-center gap-2 rounded-full border border-hairline bg-control py-1 pr-2.5 pl-1.5 transition-colors select-none hover:border-foreground/20"
     >
       <div className="flex -space-x-2">
@@ -112,8 +98,6 @@ export function HeroMarketBadge() {
         </AnimatePresence>
       </div>
 
-      {/* Hover'da metin de koyulaşır — chip'lerdeki `hover:text-foreground`in
-          karşılığı. Rozette geri bildirim yalnız kenardaydı. */}
       <span className="text-[0.8125rem] font-medium text-muted-foreground transition-colors group-hover:text-foreground">
         Tüm zincir marketler burada!
       </span>

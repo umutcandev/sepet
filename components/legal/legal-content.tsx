@@ -8,7 +8,7 @@ import {
 import { SiteFooter } from "@/components/site-footer"
 import { limitText, planLimit } from "@/lib/usage/limits"
 
-export const LEGAL_LAST_UPDATED = "15 Kasım 2026"
+export const LEGAL_LAST_UPDATED = "1 Aralık 2026"
 // Ödeme sözleşmeleri Gizlilik/Kullanım'dan ve birbirinden ayrı tarih taşır.
 export const LEGAL_DISTANCE_SALES_LAST_UPDATED = "15 Kasım 2026"
 export const LEGAL_REFUND_LAST_UPDATED = "25 Haziran 2026"
@@ -188,11 +188,11 @@ export function PrivacyContent() {
       <section className="space-y-2">
         <h2 className="font-medium text-foreground">4. Konum ve Harita</h2>
         <p>
-          Fiyatları getirmek için seçtiğin noktayı ve yarıçapı, Ticaret
-          Bakanlığı ile TÜBİTAK&apos;ın Market Fiyatı servisine sunucularımız
-          üzerinden iletiriz. Konumunun okunabilir adını bulmak için noktayı
-          yine sunucularımızdan OpenStreetMap Nominatim servisine göndeririz. IP
-          adresin bu iki servise ulaşmaz. Konum seçerken gördüğün harita ise
+          Fiyatları getirmek için seçtiğin noktayı ve yarıçapı, sunucularımız
+          üzerinden kamuya açık fiyat veri kaynaklarına iletiriz. Konumunun
+          okunabilir adını bulmak için noktayı yine sunucularımızdan
+          OpenStreetMap Nominatim servisine göndeririz. IP adresin bu servislere
+          ulaşmaz. Konum seçerken gördüğün harita ise
           doğrudan OpenFreeMap sunucularından yüklenir ve tarayıcın bu sırada
           OpenFreeMap&apos;e bağlanır.
         </p>

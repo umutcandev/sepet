@@ -2,7 +2,7 @@
 // → SVG. Motor covergen.ts'te; burada yazıya bağlama, adres ve önbellek var.
 import type { Post } from "@/lib/blog"
 
-import { COVER_SIZE, design, hash32, render, type CoverSpec } from "./covergen"
+import { COVER_SIZE, design, render, type CoverSpec } from "./covergen"
 
 export { COVER_SIZE }
 
@@ -41,9 +41,9 @@ export function getPostCover(post: CoverSource, size: CoverSize = COVER_SIZE) {
 
 /**
  * Kapak dosyasının adresi (app/blog/[slug]/kapak.svg). Sorgudaki içerik
- * hash'i, kapak değişince adresi de değiştirir; dosya bir yıl önbelleklenir.
+ * hash'i (`coverVersion`, derlemede hesaplanır: bkz. ./version.ts), kapak
+ * değişince adresi de değiştirir; dosya bir yıl önbelleklenir.
  */
-export function coverUrl(post: CoverSource & Pick<Post, "permalink">) {
-  const version = hash32(getPostCover(post).svg).toString(36)
-  return `${post.permalink}/kapak.svg?v=${version}`
+export function coverUrl(post: Pick<Post, "permalink" | "coverVersion">) {
+  return `${post.permalink}/kapak.svg?v=${post.coverVersion}`
 }

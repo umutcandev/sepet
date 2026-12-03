@@ -1,4 +1,4 @@
-import type { ProductDetail } from "@/lib/marketfiyati/types"
+import type { ProductDetail } from "@/lib/products/types"
 import { buildMarketOptions, sizeFit } from "./effective-cost"
 import type {
   MatchResult,
@@ -27,7 +27,12 @@ export type Candidate = Pick<
 >
 
 export type PoolOutcome =
-  | { kind: "hit"; hits: Candidate[]; query: string }
+  | {
+      kind: "hit"
+      hits: Candidate[]
+      query: string
+      stale?: boolean
+    }
   | { kind: "no_match" }
   | { kind: "api_quota"; message: string }
   | { kind: "api_error"; message: string }
@@ -86,10 +91,7 @@ export function resolveSelection(
     }
   }
 
-  // LLM aynı productId'yi birden çok kez döndürebiliyor (ölçümde tek kalemde 72
-  // adaya karşılık 153 id geldi). Fiyat hesabını bozmuyor — buildMarketOptions
-  // market başına en ucuzu tuttuğundan idempotent — ama cache'e ve prompt'a
-  // şişmiş liste taşımamak için tekilleştiriyoruz.
+  // LLM aynı productId'yi birden çok kez döndürebiliyor.
   const accepted = [
     ...new Set((sel.acceptedProductIds ?? []).filter((id) => validIds.has(id))),
   ]
@@ -167,11 +169,7 @@ export function buildMatchResult({
       : undefined) ??
     accepted[0] ??
     null
-  // LLM yalnızca adetli/rawName boyut farklarını (ör. "2 yumurta" → 10'lu
-  // viyol) güvenilir işaretler. Sepet onayında ölçülebilir boyut ayrı
-  // quantity/unit alanında gelir; kg/l farklarını sizeFit deterministik
-  // olarak yakalar (gramajla istenip adetle satılan ürün, ±%10'dan fazla
-  // sapan paket boyutu).
+  // Adetli boyut farkını LLM, kg/l farkını sizeFit işaretler.
   const llmSizeMismatch = selection?.sizeMismatch ?? false
   const fitOf = (h: Candidate) =>
     sizeFit(item.quantity, item.unit, h, llmSizeMismatch)

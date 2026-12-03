@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { describe, test } from "node:test"
 
 import type { MarketAllocation } from "@/lib/ai/schemas"
+import { getMarketDisplayName } from "@/lib/markets/registry"
 import { consolidateDepots } from "./depot-consolidation"
 import { depotStops, type GeoPoint } from "./trip"
 
@@ -60,6 +61,20 @@ describe("consolidateDepots", () => {
       out.map((a) => a.depotName),
       ["cok", "cok", "cok"]
     )
+  })
+
+  test("Hakmar Express ulusal kümede: şubelere dağılan kalemler tek durakta toplanır", () => {
+    const hakmar = getMarketDisplayName("hakmar")
+    assert.equal(hakmar, "Hakmar Express")
+    const out = consolidateDepots(
+      [row(hakmar, "uzak", 3), row(hakmar, "yakin", 1), row("Migros", "m", 2)],
+      HOME
+    )
+    assert.deepEqual(
+      out.map((a) => a.depotName),
+      ["yakin", "yakin", "m"]
+    )
+    assert.equal(depotStops(out)?.length, 2)
   })
 
   test("fiyatı şubeye göre değişen marketlere dokunulmaz", () => {

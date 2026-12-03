@@ -2,7 +2,7 @@ import "server-only"
 import { and, asc, eq, isNotNull } from "drizzle-orm"
 import { db, baskets, basketItems, conversations } from "@/lib/db"
 import { isUuid } from "@/lib/utils"
-import { isProductId } from "@/lib/marketfiyati/product-id"
+import { isProductId } from "@/lib/products/types"
 import type { MatchResult, OptimizationSummary } from "@/lib/ai/schemas"
 
 // Server-only data access. These take an already-authenticated userId from the

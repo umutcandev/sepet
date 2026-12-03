@@ -1,4 +1,4 @@
-import { COVER_SIZE, coverUrl, type CoverSource } from "@/lib/blog/cover"
+import { COVER_SIZE, coverUrl } from "@/lib/blog/cover"
 import type { Post } from "@/lib/blog"
 import { cn } from "@/lib/utils"
 
@@ -10,7 +10,7 @@ export function PostCover({
   priority = false,
   className,
 }: {
-  post: CoverSource & Pick<Post, "permalink">
+  post: Pick<Post, "permalink" | "coverVersion">
   /** Yazı başlığındaki kapak sayfanın en büyük görseli: hemen yüklensin. */
   priority?: boolean
   className?: string

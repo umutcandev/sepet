@@ -60,7 +60,7 @@ async function getQuotaContext(
 
 export type ReserveResult =
   | { ok: true; used: number; limit: number | null; period: string }
-  | { ok: false; limit: number; resetAt: Date }
+  | { ok: false; limit: number; resetAt: Date; plan: Plan }
 
 /**
  * Atomik "limitin altındaysa rezerve et". Kontrol + artırma tek bir
@@ -107,7 +107,7 @@ export async function reserveQuota(
   const row = rows[0]
   if (!row) {
     // Sınırsız planda buraya düşülmez (WHERE yok → her zaman döner).
-    return { ok: false, limit: limit ?? 0, resetAt }
+    return { ok: false, limit: limit ?? 0, resetAt, plan }
   }
   // period: refund'ın AYNI kovayı hedeflemesi için çağırana geri verilir.
   return { ok: true, used: row.used, limit, period }

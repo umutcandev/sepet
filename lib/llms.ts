@@ -50,7 +50,7 @@ export function buildLlmsTxt(posts: LlmsPost[]): string {
     `> ${SITE_DESCRIPTION} Türkiye'deki zincir marketlerin güncel fiyatlarını tek bir yapay zekâ asistanı arkasında toplar. Arayüz ve içerik Türkçedir, fiyatlar yalnızca Türkiye pazarını kapsar.`,
     [
       `${SITE_NAME}, doğal dilde yazılmış bir alışveriş listesini ya da yüklenen bir market fişi / yemek fotoğrafını yapılandırılmış kalemlere çevirir, bu kalemleri gerçek market kataloglarıyla eşleştirir ve iki sonuç üretir: sepetin tamamını karşılayan **en ucuz tek market** ile kalemleri bölerek toplamı düşüren **en iyi iki market kombinasyonu**. Yüklenen fişler, aynı sepetin bugünkü en iyi fiyatıyla karşılaştırılarak ölçülebilir tasarruf çıkarır.`,
-      `Fiyat verisi marketfiyati.org.tr üzerinden alınır (TÜBİTAK ve Ticaret Bakanlığı kaynaklı). Sonuçlar kullanıcının konumuna göre yakındaki mağazalarla sınırlanır.`,
+      `Fiyat verisi kamuya açık kaynaklardan derlenir. Sonuçlar kullanıcının konumuna göre yakındaki mağazalarla sınırlanır.`,
     ].join("\n\n"),
 
     `## Ne zaman kullanılır\n\n${[

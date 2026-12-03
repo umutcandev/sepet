@@ -6,6 +6,7 @@ import {
   type OptimizationSummary,
 } from "@/lib/ai/schemas"
 import { clipText, stripSummary } from "@/lib/assistant/share-snapshot"
+import { isProductImageUrl } from "@/lib/kiler/image"
 import type {
   BasketRecordData,
   ReceiptRecordData,
@@ -13,11 +14,10 @@ import type {
 } from "./record-data"
 
 // Paylaşılan sepet/fiş kopyası: sohbet kopyası gibi izin listesi, idempotent,
-// hem paylaşırken hem okurken uygulanır. Şube adları ve ürün CDN'i dışındaki
-// görsel adresleri düşer (kayıt verisi istemciden gelir; yabancı adres sayfayı
-// açanın IP'sini sızdırırdı).
+// hem paylaşırken hem okurken uygulanır. Şube adları ve Kiler ürün görselleri
+// dışındaki görsel adresleri düşer (kayıt verisi istemciden gelir; yabancı
+// adres sayfayı açanın IP'sini sızdırırdı).
 
-const PRODUCT_IMAGE_PREFIX = "https://cdn.marketfiyati.org.tr/"
 const NAME_MAX = 200
 const SHORT_MAX = 100
 const ITEMS_MAX = 200
@@ -25,9 +25,7 @@ const IMAGES_MAX = 400
 export const RECORD_SNAPSHOT_MAX_BYTES = 500_000
 
 function productImage(url: string | null | undefined): string | null {
-  return typeof url === "string" && url.startsWith(PRODUCT_IMAGE_PREFIX)
-    ? url
-    : null
+  return isProductImageUrl(url) ? url : null
 }
 
 function stripRecordSummary(summary: OptimizationSummary): OptimizationSummary {

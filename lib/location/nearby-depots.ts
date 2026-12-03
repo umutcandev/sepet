@@ -4,21 +4,20 @@ import * as React from "react"
 
 import type { NearbyDepot } from "@/app/api/location/nearest/route"
 
-// marketfiyati resmi sitesi yarıçapı 1–10 km arasında tutuyor; daha geniş
-// değerler hem alakasız sonuç hem yavaş sorgu getiriyor.
+// Kiler yarıçapı 1–10 km arasında tutar; daha geniş değerler hem alakasız
+// sonuç hem yavaş sorgu getiriyor.
 export const DISTANCE_OPTIONS = [1, 3, 5, 10] as const
 // Konumu ilk kez seçen kullanıcının yarıçapı (konum modalıyla aynı).
 export const DEFAULT_DISTANCE = 10
 
 // Prompt menüsü her açılışta aynı bölgeyi tekrar sormasın diye sayfa ömrü
-// boyunca tutulan istemci cache'i. Sunucu zaten Redis'te tutuyor; bu yalnız ağ
+// boyunca tutulan istemci cache'i. Liste Kiler'de zaten cache'li; bu yalnız ağ
 // turunu keser. Çözülen listeler ayrıca senkron okunur ki kaydetme sonrası
 // (cache'te olan) yeni yarıçapa geçerken bir karelik iskelet görünmesin.
 const pending = new Map<string, Promise<NearbyDepot[]>>()
 const resolved = new Map<string, NearbyDepot[]>()
 
-// Sunucu cache anahtarıyla aynı hassasiyet (≈1 km); pin aynı mahallede kaldıkça
-// aynı liste döner.
+// ≈1 km hassasiyet; pin aynı mahallede kaldıkça aynı liste döner.
 function depotKey(lat: number, lng: number, distance: number) {
   return `${lat.toFixed(2)}:${lng.toFixed(2)}:${distance}`
 }

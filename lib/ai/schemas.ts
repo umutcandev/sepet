@@ -17,7 +17,7 @@ export const ParsedItemSchema = z.object({
       "Bu ürün için market arama API'sine gönderilecek normalize Türkçe sorgu. Marka, birim ve miktar bilgisi içermez. Ör. 'beyaz peynir', 'toz deterjan', 'uht süt'.",
     ),
   // Aramaya GİRMEYEN tercih: "konserve olmasın", "cam şişe olsun". Arama
-  // sorgusuna yazılsa marketfiyati kelimeleri AND'lediği için sonuç sıfıra
+  // sorgusuna yazılsa ürün araması kelimeleri AND'lediği için sonuç sıfıra
   // düşerdi; bu yüzden yalnızca eşleştirme modeline ayrı satır olarak gider.
   // Sonradan eklendi: eski taslaklarda ve fiş kalemlerinde yok.
   note: z

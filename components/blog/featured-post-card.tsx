@@ -5,7 +5,7 @@ import { Squircle } from "@/components/ui/squircle"
 import type { Post } from "@/lib/blog"
 import { formatAuthorNames } from "@/lib/blog/authors"
 import { getCategory } from "@/lib/blog/categories"
-import { formatPostDateShort } from "@/lib/blog/format"
+import { formatPostDateDayMonth } from "@/lib/blog/format"
 
 // Öne çıkan kart (Vercel blog öne çıkan kartı esinli): kart yüzeyi, tarih +
 // kategori, büyük başlık, altta açıklama + yazar. Index'in üst sırasında.
@@ -35,7 +35,7 @@ export function FeaturedPostCard({ post }: { post: Post }) {
       >
         <div className="flex items-center gap-2 text-sm">
           <time dateTime={post.publishedAt} className="text-foreground">
-            {formatPostDateShort(post.publishedAt)}
+            {formatPostDateDayMonth(post.publishedAt)}
           </time>
           <span className="text-muted-foreground">{category.label}</span>
         </div>

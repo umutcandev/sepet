@@ -14,7 +14,6 @@ import { AssistantPrompt } from "@/components/assistant/assistant-prompt"
 import { HOME_ENTER } from "@/lib/motion"
 import { useRequireAuth } from "@/lib/hooks/use-require-auth"
 import { useRequireLocation } from "@/lib/hooks/use-require-location"
-import { useCurrentUser } from "@/components/providers/session-provider"
 
 const CHIPS = [
   "Fiş veya yemek fotoğrafımı analiz et",
@@ -89,34 +88,6 @@ export function HomeHero() {
   useFrozenViewportHeight()
   const guard = useRequireAuth()
   const locationGuard = useRequireLocation()
-  // displayUser: çözümlenmiş kullanıcı ya da localStorage snapshot'ı — isim
-  // /api/me beklenmeden hidrasyonla birlikte gelir, başlık geç swap yapmaz.
-  const { displayUser } = useCurrentUser()
-
-  const firstName = displayUser?.name
-    ? displayUser.name.trim().split(/\s+/)[0]
-    : ""
-
-  // İsim ilk boyamada YOK: snapshot hidrasyon güvenli okunuyor (session-provider,
-  // useSyncExternalStore) ve ilk istemci render'ında sunucu değerini (null)
-  // döndürüyor. Adı geldiği anda uygulamak, daha yeni girmiş olan başlığı aynı
-  // yerde ikinci kez anime ediyordu: "Market fişine göz atalım mı?" → hemen
-  // "Can, market fişine göz atalım mı?". Bunun yerine ad rotasyon sınırında
-  // devralınır — ekrandaki cümle olduğu gibi kalır, ad sıradaki geçişle gelir.
-  const [activeFirstName, setActiveFirstName] = React.useState(firstName)
-  const firstNameRef = React.useRef(firstName)
-
-  React.useEffect(() => {
-    firstNameRef.current = firstName
-  }, [firstName])
-
-  const headings = React.useMemo(() => {
-    if (!activeFirstName) return ROTATING_HEADINGS
-    return ROTATING_HEADINGS.map((heading) => {
-      const lowerFirst = heading.charAt(0).toLowerCase() + heading.slice(1)
-      return `${activeFirstName}, ${lowerFirst}`
-    })
-  }, [activeFirstName])
 
   const [input, setInput] = React.useState("")
   const [headingIndex, setHeadingIndex] = React.useState(0)
@@ -125,12 +96,8 @@ export function HomeHero() {
   React.useEffect(() => {
     let intervalId: ReturnType<typeof setInterval> | undefined
 
-    // Ad ve index birlikte ilerler: ikisi tek geçişte değişsin, ad kendi başına
-    // araya girip fazladan bir animasyon tetiklemesin.
-    const advance = () => {
-      setActiveFirstName(firstNameRef.current)
+    const advance = () =>
       setHeadingIndex((prev) => (prev + 1) % ROTATING_HEADINGS.length)
-    }
 
     const timeoutId = setTimeout(() => {
       advance()
@@ -198,6 +165,7 @@ export function HomeHero() {
       <link rel="preload" as="image" href="/market-logos/bim.webp" />
       <link rel="preload" as="image" href="/market-logos/tarim-kredi.webp" />
       <link rel="preload" as="image" href="/market-logos/carrefoursa.webp" />
+      <link rel="preload" as="image" href="/market-logos/hakmar-express.webp" />
       <div className="relative flex min-h-[calc(var(--hero-vh,100svh)-4rem)] flex-col items-center justify-center overflow-hidden px-4 pb-16 md:min-h-[var(--hero-vh,100svh)]">
         {/* ZEMİN BURADA DEĞİL. Hero'nun arkasındaki Warp shader'ı app-shell'de,
             header ile <main>'in ALTINDA duran bir katman (HomeHeroBackdrop).
@@ -253,11 +221,8 @@ export function HomeHero() {
                   değerleri o tavanların hemen üstünde duruyor. */}
               <h1 className="relative flex min-h-[2.2em] items-center justify-center cn-font-display text-4xl font-normal sm:min-h-[1.2em] xl:text-5xl">
                 <AnimatePresence mode="wait" initial={false}>
-                  {/* Anahtar index değil metnin kendisi. Ad artık yalnızca
-                    rotasyonla birlikte değiştiği için metin de tam o anda
-                    değişir; anahtar ikisini tek geçişte toplar. */}
                   <motion.span
-                    key={headings[headingIndex]}
+                    key={ROTATING_HEADINGS[headingIndex]}
                     initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
                     animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                     exit={{ opacity: 0, y: -12, filter: "blur(6px)" }}
@@ -267,7 +232,7 @@ export function HomeHero() {
                     // sarkan bir alt satır kalmasın.
                     className="inline-block text-balance"
                   >
-                    {headings[headingIndex]}
+                    {ROTATING_HEADINGS[headingIndex]}
                   </motion.span>
                 </AnimatePresence>
               </h1>

@@ -7,6 +7,7 @@ import {
   A101Wordmark,
   BimWordmark,
   CarrefourMark,
+  HakmarMark,
   MigrosMark,
   SokWordmark,
   TarimKrediWordmark,
@@ -99,6 +100,7 @@ const MARKETS = [
   "sok",
   "carrefoursa",
   "tarim-kredi",
+  "hakmar-express",
 ] as const
 type Market = (typeof MARKETS)[number]
 const MARKET_LOGOS: Record<
@@ -111,6 +113,7 @@ const MARKET_LOGOS: Record<
   sok: { Logo: SokWordmark, ratio: 1.503 },
   carrefoursa: { Logo: CarrefourMark, ratio: 1.513 },
   "tarim-kredi": { Logo: TarimKrediWordmark, ratio: 3.937 },
+  "hakmar-express": { Logo: HakmarMark, ratio: 5.25 },
 }
 // Baloncuk tanımları r=50'de çizilir, kullanımda ölçeklenir.
 const UNIT_R = 50
@@ -159,7 +162,7 @@ const BUBBLES = (() => {
     seed = (seed * 16807) % 2147483647
     return seed / 2147483647
   }
-  const bubbles: { x: number; y: number; r: number; market: Market }[] = []
+  const bubbles: { x: number; y: number; r: number; market?: Market }[] = []
   const ATTEMPTS = 3000
   const GAP = 6
   const PAD = 4
@@ -180,7 +183,6 @@ const BUBBLES = (() => {
       x: Math.round(x * 10) / 10,
       y: Math.round(y * 10) / 10,
       r: Math.floor(r * 10) / 10,
-      market: MARKETS[Math.floor(rand() * MARKETS.length)],
     })
 
   // Önce büyükler yerleşir, boşlukları küçükler doldurur.
@@ -212,7 +214,21 @@ const BUBBLES = (() => {
       if (r >= 12) push(x, y, r)
     }
   }
-  return bubbles
+
+  // Marketler görünürlük sırasıyla dağıtılır: her logo görünen alanda yer alır.
+  const FOCUS = { x: ART_W - 160, y: 50 }
+  const visibility = (b: (typeof bubbles)[number]) => {
+    const cut = b.x + b.r > ART_W - 2 || b.y - b.r < 2 || b.y + b.r > ART_H - 2
+    if (cut) return -Infinity
+    return 2 * b.r - Math.hypot(b.x - FOCUS.x, b.y - FOCUS.y)
+  }
+  const order = bubbles
+    .map((b, i) => ({ i, score: visibility(b) }))
+    .sort((a, b) => b.score - a.score)
+  order.forEach(({ i }, k) => {
+    bubbles[i].market = MARKETS[k % MARKETS.length]
+  })
+  return bubbles.map((b) => ({ ...b, market: b.market! }))
 })()
 
 function BubblesArt() {

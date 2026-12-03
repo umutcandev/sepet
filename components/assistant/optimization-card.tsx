@@ -1,7 +1,6 @@
 "use client"
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react"
-import Image from "next/image"
 import {
   AnimatePresence,
   motion,
@@ -41,6 +40,7 @@ import {
 } from "@/components/assistant/discount-info"
 import { COMPACT_BADGE } from "@/components/assistant/compact-badge"
 import { NoImageLabel } from "@/components/no-image-label"
+import { ProductImage } from "@/components/product-image"
 import { EASE_OUT_EXPO } from "@/lib/motion"
 import type { MarketAllocation, OptimizationSummary } from "@/lib/ai/schemas"
 import { depotStops } from "@/lib/geo/trip"
@@ -84,25 +84,15 @@ export type ProductImageFallback = Record<string, string>
 export type EditAllocation = (entry: MarketAllocation) => void
 
 export function AllocationThumb({ url }: { url: string | null }) {
-  // Market CDN'i görsele 404 dönebiliyor (bkz. record-item-list Thumb); kırık
-  // resim ikonu yerine kutu yer-tutucuya düşer.
-  const [failed, setFailed] = useState(false)
   return (
-    <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
-      {url && !failed ? (
-        <Image
-          src={url}
-          // Ürün adı hemen yanında yazıyor; görsel dekoratif.
-          alt=""
-          width={40}
-          height={40}
-          className="size-10 object-contain"
-          unoptimized
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <NoImageLabel />
-      )}
+    <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+      <ProductImage
+        url={url}
+        width={40}
+        height={40}
+        className="size-10 object-contain"
+        fallback={<NoImageLabel />}
+      />
     </div>
   )
 }

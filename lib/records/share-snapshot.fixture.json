@@ -37,7 +37,7 @@
             "lineTotal": 70,
             "sizeMismatch": false,
             "depotName": null,
-            "imageUrl": "https://cdn.marketfiyati.org.tr/p1.jpg",
+            "imageUrl": "https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp",
             "itemIndex": 0
           }
         ]
@@ -66,7 +66,7 @@
       "totalItems": 2
     },
     "itemImages": {
-      "P1": "https://cdn.marketfiyati.org.tr/p1.jpg"
+      "P1": "https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp"
     }
   },
   "receipt": {
@@ -85,7 +85,7 @@
         "searchQuery": "süt",
         "matchedName": "Süt 1 L",
         "matchedBrand": "Marka",
-        "matchedImageUrl": "https://cdn.marketfiyati.org.tr/p1.jpg",
+        "matchedImageUrl": "https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp",
         "matchedProductId": "P1",
         "matched": true,
         "bestMarket": "A101",
