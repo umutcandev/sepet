@@ -23,6 +23,8 @@ import {
 } from "@/components/ai-elements/prompt-input"
 import { AssistantPrompt } from "./assistant-prompt"
 import { Button } from "@/components/ui/button"
+import { SettingsDialog } from "@/components/settings/settings-dialog"
+import { SUBSCRIPTIONS_OPEN } from "@/lib/billing"
 import { useRequireAuth } from "@/lib/hooks/use-require-auth"
 import { useRequireLocation } from "@/lib/hooks/use-require-location"
 import { useCurrentUser } from "@/components/providers/session-provider"
@@ -986,6 +988,7 @@ export function AssistantChat({
                     <QuotaExceededCard
                       metric={quota.metric}
                       resetAt={quota.resetAt}
+                      plan={quota.plan}
                     />
                   )
                 }
@@ -1039,15 +1042,20 @@ function capitalizeTr(s: string): string {
 // → burada parse edip dostça bir Pro kartı gösteririz.
 function parseQuotaError(
   error: Error,
-): { metric: string; resetAt: string | null } | null {
+): { metric: string; resetAt: string | null; plan: string | null } | null {
   try {
     const data = JSON.parse(error.message) as {
       error?: string
       metric?: string
       resetAt?: string
+      plan?: string
     }
     if (data?.error === "quota_exceeded") {
-      return { metric: data.metric ?? "", resetAt: data.resetAt ?? null }
+      return {
+        metric: data.metric ?? "",
+        resetAt: data.resetAt ?? null,
+        plan: data.plan ?? null,
+      }
     }
   } catch {
     // gövde JSON değil → kota hatası değil
@@ -1058,10 +1066,15 @@ function parseQuotaError(
 function QuotaExceededCard({
   metric,
   resetAt,
+  plan,
 }: {
   metric: string
   resetAt: string | null
+  plan: string | null
 }) {
+  // Pro'da da aylık sınır var; yükseltme önerisi yalnız ücretsiz planda.
+  const canUpgrade = SUBSCRIPTIONS_OPEN && plan !== "pro"
+  const [settingsOpen, setSettingsOpen] = React.useState(false)
   const metricLabel =
     metric === "imageAnalyses" ? "görsel analizi" : "metin mesajı"
   const resetLabel = resetAt
@@ -1081,9 +1094,31 @@ function QuotaExceededCard({
           <span className="text-sm text-muted-foreground">
             {resetLabel
               ? `Kotan ${resetLabel} tarihinde yenilenecek.`
-              : "Kotan gelecek ay yenilenecek."}{" "}
-            Daha fazlasına ihtiyacın varsa Pro yakında.
+              : "Kotan gelecek ay yenilenecek."}
+            {plan === "pro"
+              ? null
+              : canUpgrade
+                ? " Daha fazlasına ihtiyacın varsa Pro'ya geçebilirsin."
+                : " Daha fazlasına ihtiyacın varsa Pro yakında."}
           </span>
+          {canUpgrade ? (
+            <>
+              <Button
+                variant="default"
+                size="sm"
+                className="mt-2 self-start"
+                onClick={() => setSettingsOpen(true)}
+              >
+                Pro&apos;ya Geç
+              </Button>
+              {/* Ayarlar → Abonelik: aylık/yıllık seçimi ve ödeme oradan. */}
+              <SettingsDialog
+                open={settingsOpen}
+                onOpenChange={setSettingsOpen}
+                initialTab="abonelik"
+              />
+            </>
+          ) : null}
         </div>
       </CardContent>
     </Card>

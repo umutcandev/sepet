@@ -411,6 +411,9 @@ export async function POST(req: Request) {
         error: "quota_exceeded",
         metric: meteredMetric,
         resetAt: reservation.resetAt.toISOString(),
+        // Pro'da da aylık sınır var; istemci yükseltme düğmesini yalnız
+        // ücretsiz planda gösterir.
+        plan: reservation.plan,
       },
       { status: 402 }, // Payment Required → istemci Pro CTA kartını gösterir
     )
