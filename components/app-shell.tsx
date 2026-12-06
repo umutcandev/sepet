@@ -23,6 +23,11 @@ import { AssistantHeaderActions } from "@/components/assistant/assistant-header-
 import { ConversationTitleEditor } from "@/components/assistant/conversation-title-editor"
 import { ShareConversationButton } from "@/components/assistant/share-conversation-dialog"
 import { preloadShareIndex } from "@/lib/share/share-index"
+import {
+  NEW_CONVERSATION_PATH,
+  hardNavigateToNewConversation,
+  needsHardNavigation,
+} from "@/lib/assistant/new-conversation"
 import { HomeHeroBackdrop } from "@/components/home/hero-shader"
 import type { BlogNavItem } from "@/components/blog/blog-posts-group"
 import { Button } from "@/components/ui/button"
@@ -113,43 +118,38 @@ function SidebarToggleButton() {
   )
 }
 
-function NewConversationButton() {
+function NewConversationButton({ compact = false }: { compact?: boolean }) {
   // Drift case: assistant-chat URL'yi history.replaceState ile /asistan/[id]'ye
   // günceller ama Next içsel olarak hâlâ /asistan segment'inde olduğunu sanır.
   // Link href="/asistan" tıklaması aynı segment'e düşer → AssistantChat remount
   // olmaz, useChat client state'i (mesajlar, conversationId) korunur.
   // /asistan/* altındaki her durumda tam reload ile fresh mount sağlıyoruz.
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (
-      typeof window !== "undefined" &&
-      window.location.pathname.startsWith("/asistan/")
-    ) {
+    if (needsHardNavigation()) {
       e.preventDefault()
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- fresh mount kasıtlı; router.push aynı segment'e düşüp remount etmez (yukarıdaki drift notu).
-      window.location.assign("/asistan")
+      hardNavigateToNewConversation()
     }
   }
 
-  return (
-    <>
-      <Button variant="default" asChild size="sm" className="hidden md:inline-flex">
-        <Link href="/asistan" onClick={handleClick}>
-          <RiAddLine className="size-3.5" />
-          Yeni Sohbet
-        </Link>
-      </Button>
-      <Button
-        variant="default"
-        asChild
-        size="icon-sm"
-        className="md:hidden"
-        aria-label="Yeni Sohbet"
-      >
-        <Link href="/asistan" onClick={handleClick}>
-          <RiAddLine className="size-4" />
-        </Link>
-      </Button>
-    </>
+  return compact ? (
+    <Button
+      variant="default"
+      asChild
+      size="icon-sm"
+      className="md:hidden"
+      aria-label="Yeni Sohbet"
+    >
+      <Link href={NEW_CONVERSATION_PATH} onClick={handleClick}>
+        <RiAddLine className="size-4" />
+      </Link>
+    </Button>
+  ) : (
+    <Button variant="default" asChild size="sm" className="hidden md:inline-flex">
+      <Link href={NEW_CONVERSATION_PATH} onClick={handleClick}>
+        <RiAddLine className="size-3.5" />
+        Yeni Sohbet
+      </Link>
+    </Button>
   )
 }
 
@@ -466,7 +466,12 @@ export function AppShell({ blogPosts, children }: Props) {
               ref={setHeaderSlot}
               className="cn-scrollbar-thin pointer-events-none absolute inset-0 overflow-hidden [scrollbar-gutter:stable]"
             />
-            <div className="flex shrink-0 items-center gap-2 px-4">
+            <div
+              className={cn(
+                "flex shrink-0 items-center gap-2 px-4",
+                isAssistantRoute && "max-md:pr-0"
+              )}
+            >
               <SidebarToggleButton />
               <Separator
                 orientation="vertical"
@@ -538,7 +543,12 @@ export function AppShell({ blogPosts, children }: Props) {
                 </BrandContextMenu>
               )}
             </div>
-            <div className="flex min-w-0 flex-1 items-center justify-center">
+            <div
+              className={cn(
+                "flex min-w-0 flex-1 items-center justify-center",
+                isAssistantRoute && "max-md:justify-start"
+              )}
+            >
               {isAssistantRoute ? (
                 loading && !title ? (
                   <Skeleton className="h-4 w-40 rounded-md" />
@@ -567,7 +577,8 @@ export function AppShell({ blogPosts, children }: Props) {
                 ) : null
               ) : null}
             </div>
-            <div className="flex shrink-0 items-center justify-end gap-1 px-4">
+            <div className="flex shrink-0 items-center justify-end gap-2 px-4">
+              {isAssistantRoute ? <NewConversationButton compact /> : null}
               {/* İki varyant da her zaman render edilir; hangisinin görüneceğine
                 ilk boyamada <html data-session> ipucu üzerinden CSS karar verir
                 (globals.css), oturum çözümlenince ipucu gerçekle senkronlanır.
