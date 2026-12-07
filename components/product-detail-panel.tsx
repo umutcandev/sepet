@@ -29,18 +29,24 @@ import type { ProductDetail } from "@/lib/products/types"
 
 type Props = {
   productId: string
+  /** Elde zaten varsa (arama sonuç havuzu) istek atılmaz. */
+  initial?: ProductDetail
 }
 
-export function ProductDetailPanel({ productId }: Props) {
-  const [detail, setDetail] = React.useState<ProductDetail | null>(null)
-  const [loading, setLoading] = React.useState(true)
+export function ProductDetailPanel({ productId, initial }: Props) {
+  const seeded = initial?.productId === productId ? initial : null
+  const [fetched, setFetched] = React.useState<ProductDetail | null>(null)
+  const [fetching, setFetching] = React.useState(!seeded)
   const [error, setError] = React.useState<string | null>(null)
+  const detail = seeded ?? fetched
+  const loading = !seeded && fetching
 
   React.useEffect(() => {
+    if (seeded) return
     let active = true
     // Data fetch on productId change: reset loading/error before issuing request.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoading(true)
+    setFetching(true)
     setError(null)
     fetch(`/api/products/${encodeURIComponent(productId)}`)
       .then(async (res) => {
@@ -54,19 +60,19 @@ export function ProductDetailPanel({ productId }: Props) {
       })
       .then((data) => {
         if (!active) return
-        setDetail(data.detail)
+        setFetched(data.detail)
       })
       .catch((err: Error) => {
         if (!active) return
         setError(err.message)
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (active) setFetching(false)
       })
     return () => {
       active = false
     }
-  }, [productId])
+  }, [productId, seeded])
 
   if (loading) return <DetailSkeleton />
 
@@ -85,16 +91,13 @@ export function ProductDetailPanel({ productId }: Props) {
 
   const min = detail.minPrice ?? 0
   const max = detail.maxPrice ?? 0
-  // "en ucuz" yalnızca gerçekten en düşük fiyatlı market(ler)e takılır. Tüm
-  // marketler aynı fiyattaysa (min === max) "en ucuz" anlamsızdır → hiç gösterme.
-  const hasCheapest = min < max
   const subtitle =
     [detail.brand, detail.category].filter(Boolean).join(" · ") || null
 
   return (
     <>
       <ResponsiveDialogHeader>
-        <div className="flex items-start gap-3 pr-6 text-left">
+        <div className="flex items-center gap-3 pr-6 text-left">
           <DetailThumb url={detail.imageUrl} />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="space-y-0.5">
@@ -141,14 +144,6 @@ export function ProductDetailPanel({ productId }: Props) {
                               depotName={m.depotName}
                               market={m.market}
                             />
-                            {hasCheapest && m.price === min && (
-                              <Badge
-                                variant="success"
-                                className="h-4 shrink-0 px-1.5 text-[0.625rem] font-medium tracking-tight"
-                              >
-                                en ucuz
-                              </Badge>
-                            )}
                           </div>
                           {m.priceModifiedAt && (
                             <div className="truncate text-[0.625rem] text-muted-foreground/70">
@@ -166,11 +161,6 @@ export function ProductDetailPanel({ productId }: Props) {
                               {formatTL(m.price)}
                             </Badge>
                           </div>
-                          {m.unitPrice && (
-                            <div className="mt-0.5 truncate text-[0.625rem] text-muted-foreground/70">
-                              {m.unitPrice}
-                            </div>
-                          )}
                         </TableCell>
                       </TableRow>
                     )

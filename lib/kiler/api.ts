@@ -70,8 +70,9 @@ function toHit(p: KilerProductHit): ProductHit {
     name: p.name,
     brand: p.brand,
     category: p.category,
+    // `missing`: görsel hiç üretilmeyecek, istemci boşuna denemesin.
     imageUrl:
-      p.imageId && IMAGE_ID_RE.test(p.imageId)
+      p.imageId && IMAGE_ID_RE.test(p.imageId) && p.imageStatus !== "missing"
         ? productImageUrl(p.imageId)
         : null,
     averagePrice: p.averagePrice,
@@ -118,63 +119,36 @@ async function orNotFound<T>(request: Promise<T>): Promise<T | null> {
   }
 }
 
+/** Görsel kimliği olup henüz üretilmemiş ürünler: `requestProductImages` ister. */
+const pendingImages = (items: KilerProductHit[]) =>
+  items
+    .filter((p) => p.imageId !== null && p.imageStatus === "pending")
+    .map((p) => p.productId)
+
 const chunks = <T>(xs: T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(xs.length / size) }, (_, i) =>
     xs.slice(i * size, (i + 1) * size)
   )
 
-export async function searchProducts(
-  query: string,
-  loc: LocationContext,
-  opts: { page?: number } = {}
-): Promise<{
-  hits: ProductHit[]
-  cached: boolean
-  total: number | null
-  page: number
-  hasMore: boolean
-}> {
-  const q = clampQuery(query)
-  const page = opts.page ?? 0
-  if (q.length < 2) {
-    return { hits: [], cached: false, total: 0, page, hasMore: false }
-  }
-  const body: SearchRequest = {
-    location: kilerLocation(loc),
-    q,
-    page,
-    pageSize: PAGE_SIZE,
-  }
-  const r = await kilerJson(
-    "POST",
-    "/v1/products/search",
-    body,
-    SearchResponseSchema,
-    {
-      deadlineMs: SINGLE_MS,
-    }
-  )
-  return {
-    hits: r.items.map(toHit),
-    cached: r.cached,
-    total: r.total,
-    page: r.page,
-    hasMore: r.hasMore,
-  }
-}
-
 export async function searchProductDetails(
   query: string,
   loc: LocationContext,
-  opts: { pages?: number } = {}
-): Promise<{ details: ProductDetail[]; cached: boolean }> {
+  opts: { pages?: number; pageSize?: number } = {}
+): Promise<{
+  details: ProductDetail[]
+  cached: boolean
+  total: number | null
+  pendingImageIds: string[]
+}> {
   const q = clampQuery(query)
-  if (q.length < 2) return { details: [], cached: false }
+  if (q.length < 2) {
+    return { details: [], cached: false, total: 0, pendingImageIds: [] }
+  }
   const body: SearchRequest = {
     location: kilerLocation(loc),
     q,
     pages: opts.pages ?? 1,
-    pageSize: PAGE_SIZE,
+    pageSize: opts.pageSize ?? PAGE_SIZE,
     detail: true,
   }
   const r = await kilerJson(
@@ -186,9 +160,17 @@ export async function searchProductDetails(
       deadlineMs: SINGLE_MS,
     }
   )
+  // Çok sayfalı cevapta aynı ürün iki sayfaya düşebilir; ilki kalır.
+  const seen = new Set<string>()
   return {
-    details: r.items.flatMap((p) => ("markets" in p ? [toDetail(p)] : [])),
+    details: r.items.flatMap((p) =>
+      "markets" in p && !seen.has(p.productId) && seen.add(p.productId)
+        ? [toDetail(p)]
+        : []
+    ),
     cached: r.cached,
+    total: r.total,
+    pendingImageIds: pendingImages(r.items),
   }
 }
 
