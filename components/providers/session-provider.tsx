@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth/session-snapshot"
 import { signOutAction } from "@/lib/actions/auth"
 import { assistantConversations } from "@/lib/stores/assistant-conversations"
+import { recentSearches } from "@/lib/stores/recent-searches"
 
 type SessionContextValue = {
   /** Otoriter oturum: /api/me çözümlenene kadar null. Davranış kapıları
@@ -107,6 +108,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setFailed(false)
     sessionSnapshot.set(null)
     assistantConversations.reset()
+    // Ortak cihazda bir sonraki kullanıcı öncekinin aramalarını görmesin.
+    recentSearches.clear()
   }, [])
 
   // Oturum içi profil mutasyonları (ad/avatar) sonrası kullanıcıyı tazeler.
