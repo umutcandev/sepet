@@ -57,14 +57,18 @@ export const PullToNewChat = React.memo(function PullToNewChat({
   disabled?: boolean
   onTrigger: () => void
 }) {
-  const { scrollRef } = useStickToBottomContext()
+  const { scrollRef, contentRef } = useStickToBottomContext()
   const reducedMotion = useReducedMotion()
   const pull = useMotionValue(0)
   const progress = useTransform(pull, [0, THRESHOLD], [0, 1], { clamp: true })
   const [armed, setArmed] = React.useState(false)
   const [committing, setCommitting] = React.useState(false)
 
-  const indicatorY = useTransform(pull, (v) => Math.max(0, THRESHOLD - v))
+  const restGapRef = React.useRef(0)
+  const indicatorY = useTransform(
+    pull,
+    (v) => (THRESHOLD - v - restGapRef.current) / 2
+  )
   const indicatorOpacity = useTransform(progress, [0.15, 0.6], [0, 1])
   const ringOpacity = useTransform(progress, [0, 0.05], [0, 1])
 
@@ -188,6 +192,13 @@ export const PullToNewChat = React.memo(function PullToNewChat({
       if (!committingRef.current && pull.get() > 0) settle()
     }
   }, [scrollRef, pull, disabled])
+
+  React.useEffect(() => {
+    const content = contentRef.current
+    if (!content) return
+    restGapRef.current =
+      parseFloat(getComputedStyle(content).paddingBottom) || 0
+  }, [contentRef])
 
   React.useEffect(() => {
     const el = scrollRef.current
