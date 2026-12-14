@@ -2,10 +2,8 @@
 
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
-import { RiMapPin2Line } from "@remixicon/react"
 
 import { BarcodeScannerDialog } from "@/components/barcode-scanner-dialog"
-import { ProductDetailPanel } from "@/components/product-detail-panel"
 import { SearchField } from "@/components/product-search/search-field"
 import { SearchIdle } from "@/components/product-search/search-idle"
 import {
@@ -13,11 +11,7 @@ import {
   type ResultsState,
 } from "@/components/product-search/search-results"
 import { useCurrentUser } from "@/components/providers/session-provider"
-import { Button } from "@/components/ui/button"
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-} from "@/components/ui/responsive-dialog"
+import { useFrozenViewportHeight } from "@/lib/hooks/use-frozen-viewport-height"
 import { useRequireAuth } from "@/lib/hooks/use-require-auth"
 import { useRequireLocation } from "@/lib/hooks/use-require-location"
 import type { ProductDetail } from "@/lib/products/types"
@@ -25,6 +19,7 @@ import { useUserLocation } from "@/lib/stores/location"
 import { locationDialog } from "@/lib/stores/location-dialog"
 import { loginDialog } from "@/lib/stores/login-dialog"
 import { recentSearches } from "@/lib/stores/recent-searches"
+import { searchBackdrop } from "@/lib/stores/search-backdrop"
 
 const MAX_QUERY_LENGTH = 100
 
@@ -52,7 +47,13 @@ function cachePool(key: string, items: ProductDetail[]) {
 }
 
 /** Gönderilen sorgu URL'de (`?q=`) durur: geri tuşu boş ekrana döner, arama paylaşılabilir. */
-export function ProductSearchPage({ initialQuery = "" }: { initialQuery?: string }) {
+export function ProductSearchPage({
+  initialQuery = "",
+  idleFooter,
+}: {
+  initialQuery?: string
+  idleFooter?: React.ReactNode
+}) {
   const submitted = clampQuery(useSearchParams().get("q"))
   const hasQuery = submitted.length >= 2
 
@@ -62,14 +63,12 @@ export function ProductSearchPage({ initialQuery = "" }: { initialQuery?: string
   })
   if (draft.for !== submitted) setDraft({ for: submitted, value: submitted })
 
-  const [selected, setSelected] = React.useState<{
-    id: string
-    initial?: ProductDetail
-  } | null>(null)
   const [scannerOpen, setScannerOpen] = React.useState(false)
   const [retry, setRetry] = React.useState(0)
   const [fetched, setFetched] = React.useState<Fetched | null>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
+  // Sayfa düzeyinde: zemin sonuç ekranında da aynı boyda kalsın.
+  useFrozenViewportHeight()
 
   const guard = useRequireAuth()
   const locationGuard = useRequireLocation()
@@ -174,9 +173,6 @@ export function ProductSearchPage({ initialQuery = "" }: { initialQuery?: string
   const items = cachedPool ?? (current && "items" in current ? current.items : null)
 
   const openScanner = guard(locationGuard(() => setScannerOpen(true)))
-  const openProduct = guard((id: string, initial?: ProductDetail) =>
-    setSelected({ id, initial: initial ?? items?.find((p) => p.productId === id) })
-  )
 
   const state: ResultsState =
     gate === "auth"
@@ -193,13 +189,20 @@ export function ProductSearchPage({ initialQuery = "" }: { initialQuery?: string
               }
             : { kind: "loading" }
 
+  const backdropMode = !hasQuery ? "idle" : state.kind === "loading" ? "loading" : "settled"
+  React.useEffect(() => searchBackdrop.setMode(backdropMode), [backdropMode])
+  React.useEffect(() => () => searchBackdrop.setMode("idle"), [])
+
   const field = (variant: "hero" | "toolbar") => (
     <SearchField
       variant={variant}
       value={draft.for === submitted ? draft.value : submitted}
-      onValueChange={(value) => setDraft({ for: submitted, value })}
+      onValueChange={(value) => {
+        setDraft({ for: submitted, value })
+        searchBackdrop.stir()
+      }}
       onSubmit={search}
-      onPickProduct={(p) => openProduct(p.productId, p)}
+      onPickProduct={(p) => search(p.name)}
       onScan={openScanner}
       suggestionsEnabled={isAuthenticated && hasLocation}
       inputRef={inputRef}
@@ -213,12 +216,11 @@ export function ProductSearchPage({ initialQuery = "" }: { initialQuery?: string
   return (
     <>
       {hasQuery ? (
-        <div className="@container/search mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6">
+        // md:pt-22: masaüstünde header akış dışında (ana sayfadaki gibi).
+        <div className="@container/search mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 md:pt-22">
           <header className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-4">
-              <h1 className="text-2xl font-medium tracking-tight text-balance">
-                Ürün Ara
-              </h1>
+            <div className="flex items-baseline justify-between gap-4">
+              <h1 className="shrink-0 text-2xl font-medium tracking-tight">Ürün Ara</h1>
               <LocationButton />
             </div>
             <p className="text-sm text-muted-foreground">
@@ -229,29 +231,14 @@ export function ProductSearchPage({ initialQuery = "" }: { initialQuery?: string
             query={submitted}
             state={state}
             field={field("toolbar")}
-            onSelect={(id) => openProduct(id)}
           />
         </div>
       ) : (
-        <SearchIdle field={field("hero")} onSearch={search} />
+        <>
+          <SearchIdle field={field("hero")} onSearch={search} />
+          {idleFooter}
+        </>
       )}
-
-      <ResponsiveDialog
-        open={selected !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null)
-        }}
-      >
-        <ResponsiveDialogContent>
-          {selected && (
-            <ProductDetailPanel
-              key={selected.id}
-              productId={selected.id}
-              initial={selected.initial}
-            />
-          )}
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
 
       <BarcodeScannerDialog
         open={scannerOpen}
@@ -271,14 +258,16 @@ function LocationButton() {
   const label = location ? location.label || "Haritadan" : "Konum seç"
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="min-w-0 max-w-48"
+    <button
+      type="button"
       onClick={guard(() => locationDialog.open())}
+      // Uzun adres: üst sınırda üç noktayla kesilir, tamamı ipucunda.
+      title={label}
+      aria-label={location ? `Konum: ${label}. Değiştir` : "Konum seç"}
+      className="min-w-0 max-w-[min(18rem,55%)] rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
     >
-      <RiMapPin2Line className="text-muted-foreground" />
-      <span className="truncate">{label}</span>
-    </Button>
+      {/* Çizgi metnin tam boyunda: text-decoration noktalı çizgide kısa kesiliyordu. */}
+      <span className="block truncate border-b border-dotted border-current pb-px">{label}</span>
+    </button>
   )
 }

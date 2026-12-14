@@ -1,12 +1,12 @@
 "use client"
 
 import * as React from "react"
+import { RiCloseLine, RiHistoryLine } from "@remixicon/react"
 
 import { HeroAvatarBadge } from "@/components/hero-market-badge"
 import { AnimateEnter } from "@/components/motion/animate-enter"
 import { PressFx } from "@/components/motion/press-fx"
 import { Button } from "@/components/ui/button"
-import { useFrozenViewportHeight } from "@/lib/hooks/use-frozen-viewport-height"
 import { HOME_PROMPT_CHIPS } from "@/lib/home-hero"
 import { HOME_ENTER } from "@/lib/motion"
 import { recentSearches, useRecentSearches } from "@/lib/stores/recent-searches"
@@ -44,8 +44,8 @@ const BADGE_PRODUCTS = [
  * olsun diye arama alanından sonra görünmez bir kopya taşır: prompt (110px) ile
  * arama alanı (56px) farkı + ana sayfanın çip satırı (her genişlikte kendi boyu).
  * Gerçek çipler bu kopyanın üstüne `absolute` biner; yerleşime katılmadıkları
- * için son aramalar yüklenince başlık kaymaz. `md:pb-32`: ana sayfada masaüstü
- * header'ı akış dışında, burada akışta (64px); fark yarıya bölünür.
+ * için son aramalar yüklenince başlık kaymaz. Masaüstünde header burada da
+ * akış dışında, yükseklik sınıfları hero'nunkiyle aynı.
  */
 export function SearchIdle({
   field,
@@ -54,11 +54,11 @@ export function SearchIdle({
   field: React.ReactNode
   onSearch: (query: string) => void
 }) {
-  useFrozenViewportHeight()
   const recent = useRecentSearches()
+  const chips = mergeChips(recent)
 
   return (
-    <div className="flex min-h-[calc(var(--hero-vh,100svh)-4rem)] flex-col items-center justify-center px-4 pb-16 md:pb-32">
+    <div className="flex min-h-[calc(var(--hero-vh,100svh)-4rem)] flex-col items-center justify-center px-4 pb-16 md:min-h-[var(--hero-vh,100svh)]">
       <div className="flex w-full max-w-2xl flex-col items-center gap-6 sm:max-w-3xl lg:max-w-5xl lg:gap-8 xl:max-w-6xl">
         <div className="flex w-full flex-col items-center gap-3 text-center">
           <AnimateEnter delay={HOME_ENTER.heroBadge}>
@@ -75,10 +75,10 @@ export function SearchIdle({
             </h1>
           </AnimateEnter>
         </div>
-        {/* z-20: öneri listesi alttaki bölümlerin animasyon katmanının üstünde kalsın. */}
+        {/* z-40: öneri listesi çiplerin (z-30) ve alttaki kart bölümünün (z-20) üstünde kalsın. */}
         <AnimateEnter
           delay={HOME_ENTER.heroPrompt}
-          className="relative z-20 w-full max-w-3xl"
+          className="relative z-40 w-full max-w-3xl"
         >
           {field}
         </AnimateEnter>
@@ -89,31 +89,15 @@ export function SearchIdle({
           </div>
           <AnimateEnter
             delay={HOME_ENTER.heroChips}
-            className="absolute inset-x-0 top-0 flex flex-col gap-8 pb-16"
+            // z-30: çipler alttaki kart bölümünün saydam rampasının üstünde kalsın.
+            className="absolute inset-x-0 top-0 z-30 flex flex-col gap-8 pb-16"
           >
-            {/* Ana sayfadaki hazır prompt çipleri gibi: başlıksız, ortalı. */}
+            {/* Son aramalar ikonlu ve başta, toplam sabit. */}
             <ChipList
-              items={POPULAR_SEARCHES}
+              items={chips}
               onSearch={onSearch}
               className="mx-auto max-w-2xl"
             />
-            {recent.length > 0 ? (
-              <ChipGroup
-                title="Son aramaların"
-                items={recent}
-                onSearch={onSearch}
-                action={
-                  <Button
-                    variant="link-muted"
-                    size="inline"
-                    className="text-xs"
-                    onClick={() => recentSearches.clear()}
-                  >
-                    Temizle
-                  </Button>
-                }
-              />
-            ) : null}
           </AnimateEnter>
         </div>
       </div>
@@ -121,29 +105,19 @@ export function SearchIdle({
   )
 }
 
-function ChipGroup({
-  title,
-  items,
-  onSearch,
-  action,
-}: {
-  title: string
-  items: readonly string[]
-  onSearch: (query: string) => void
-  action?: React.ReactNode
-}) {
-  const id = React.useId()
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
-        <h2 id={id} className="text-xs font-medium text-muted-foreground">
-          {title}
-        </h2>
-        {action}
-      </div>
-      <ChipList items={items} onSearch={onSearch} />
-    </section>
-  )
+const MAX_CHIPS = POPULAR_SEARCHES.length
+const MAX_RECENT = 4
+
+type Chip = { query: string; recent: boolean }
+
+function mergeChips(recent: readonly string[]): Chip[] {
+  const head = recent.slice(0, MAX_RECENT)
+  const seen = new Set(head.map((q) => q.toLocaleLowerCase("tr")))
+  const rest = POPULAR_SEARCHES.filter((q) => !seen.has(q.toLocaleLowerCase("tr")))
+  return [
+    ...head.map((query) => ({ query, recent: true })),
+    ...rest.map((query) => ({ query, recent: false })),
+  ].slice(0, MAX_CHIPS)
 }
 
 function ChipList({
@@ -151,21 +125,47 @@ function ChipList({
   onSearch,
   className,
 }: {
-  items: readonly string[]
+  items: readonly (string | Chip)[]
   onSearch?: (query: string) => void
   className?: string
 }) {
   return (
     <ul className={cn("flex flex-wrap justify-center gap-2", className)}>
-      {items.map((q) => (
-        <li key={q}>
-          <PressFx>
-            <Button variant="chip" size="sm" onClick={() => onSearch?.(q)}>
-              {q}
-            </Button>
-          </PressFx>
-        </li>
-      ))}
+      {items.map((item) => {
+        const { query, recent } = typeof item === "string" ? { query: item, recent: false } : item
+        return (
+          <li key={query} className="group/chip">
+            {/* Silme düğmesi PressFx'in içinde: çip kalkınca onunla birlikte kalkar. */}
+            <PressFx className="relative">
+              <Button
+                variant="chip"
+                size="sm"
+                onClick={() => onSearch?.(query)}
+                // Dokunmatikte çarpı hep açık; metni örtmesin diye yer ayrılır.
+                className={recent ? "pointer-coarse:pe-8" : undefined}
+              >
+                {recent ? (
+                  <RiHistoryLine aria-label="Son arama" className="text-muted-foreground" />
+                ) : null}
+                {query}
+              </Button>
+              {recent ? (
+                // Çarpı metnin üstüne biner; solundaki hafif rampa metni altına soldurur.
+                <div className="pointer-events-none absolute inset-y-px end-px flex items-center rounded-e-[min(var(--radius-md),12px)] bg-(--control) pe-1 opacity-0 transition-opacity group-focus-within/chip:opacity-100 group-hover/chip:opacity-100 pointer-coarse:opacity-100 before:absolute before:inset-y-0 before:end-full before:w-3 before:bg-linear-to-l before:from-(--control) before:to-transparent">
+                  <button
+                    type="button"
+                    aria-label={`"${query}" aramasını sil`}
+                    onClick={() => recentSearches.remove(query)}
+                    className="pointer-events-auto grid size-5 place-items-center rounded-md bg-foreground/8 text-muted-foreground transition-colors outline-none hover:bg-foreground/14 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                  >
+                    <RiCloseLine className="size-3" />
+                  </button>
+                </div>
+              ) : null}
+            </PressFx>
+          </li>
+        )
+      })}
     </ul>
   )
 }

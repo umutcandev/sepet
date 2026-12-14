@@ -51,12 +51,10 @@ export function SearchResults({
   query,
   state,
   field,
-  onSelect,
 }: {
   query: string
   state: ResultsState
   field: React.ReactNode
-  onSelect: (productId: string) => void
 }) {
   // Yeni sorguda filtreler sıfırlanır; sayfa boyu tercih olarak kalır.
   const [view, setView] = React.useState({
@@ -178,11 +176,7 @@ export function SearchResults({
           <CardContent>
             <ul className="divide-y">
               {rows.map((p) => (
-                <ProductRow
-                  key={p.productId}
-                  product={p}
-                  onSelect={() => onSelect(p.productId)}
-                />
+                <ProductRow key={p.productId} product={p} />
               ))}
             </ul>
           </CardContent>
@@ -278,23 +272,14 @@ function ColumnHeader() {
   )
 }
 
-function ProductRow({
-  product,
-  onSelect,
-}: {
-  product: ProductDetail
-  onSelect: () => void
-}) {
+function ProductRow({ product }: { product: ProductDetail }) {
   const subtitle = [product.brand, product.category].filter(Boolean).join(" · ")
   const min = product.markets[0]?.price ?? 0
-  const max = product.markets[product.markets.length - 1]?.price ?? 0
 
   return (
     <li
       className={cn(
-        "relative grid grid-cols-1 items-center gap-x-4 gap-y-2.5 bg-(--fade-bg) px-4 py-3 transition-colors",
-        "[--fade-bg:var(--color-card)] hover:[--fade-bg:color-mix(in_oklab,var(--color-muted)_35%,var(--color-card))]",
-        "has-[button:focus-visible]:outline-2 has-[button:focus-visible]:-outline-offset-2 has-[button:focus-visible]:outline-ring",
+        "relative grid grid-cols-1 items-center gap-x-4 gap-y-2.5 bg-(--fade-bg) px-4 py-3 [--fade-bg:var(--color-card)]",
         COLS
       )}
     >
@@ -313,13 +298,7 @@ function ProductRow({
           />
         </div>
         <div className="min-w-0">
-          <button
-            type="button"
-            onClick={onSelect}
-            className="block w-full truncate text-left text-sm font-medium outline-none after:absolute after:inset-0"
-          >
-            {product.name}
-          </button>
+          <p className="truncate text-sm font-medium">{product.name}</p>
           {subtitle ? (
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           ) : null}
@@ -333,7 +312,6 @@ function ProductRow({
 
       {product.markets.length > 0 ? (
         <ScrollFadeX
-          onClick={onSelect}
           className="z-10 -mx-4 @2xl/search:col-start-2 @2xl/search:row-start-1 @2xl/search:mx-0"
           viewportClassName="px-4 @2xl/search:px-0"
           viewportTabIndex={-1}
@@ -342,7 +320,7 @@ function ProductRow({
             {product.markets.map((m) => (
               <li key={m.market}>
                 <Badge
-                  variant={priceTier(m.price, min, max)}
+                  variant={priceTier(m.price, min)}
                   className="h-6 gap-1.5 rounded-full ps-0.5 pe-2.5 tabular-nums"
                 >
                   {/* Logonun alt'ı yerine tek ad: yedek baş harfte de doğru okunur. */}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Squircle } from "@/components/ui/squircle"
 import Image from "next/image"
 import Link from "next/link"
@@ -102,8 +103,8 @@ const MARKETS = [
   "tarim-kredi",
   "hakmar-express",
 ] as const
-type Market = (typeof MARKETS)[number]
-const MARKET_LOGOS: Record<
+export type Market = (typeof MARKETS)[number]
+export const MARKET_LOGOS: Record<
   Market,
   { Logo: typeof BimWordmark; ratio: number; scale?: number }
 > = {
@@ -116,11 +117,11 @@ const MARKET_LOGOS: Record<
   "hakmar-express": { Logo: HakmarMark, ratio: 5.25 },
 }
 // Baloncuk tanımları r=50'de çizilir, kullanımda ölçeklenir.
-const UNIT_R = 50
+export const UNIT_R = 50
 // Logolar eşit mürekkep alanında; geniş olanlar daireye sığacak kadar küçülür.
 const LOGO_AREA = 2400
 const LOGO_FIT = 0.84
-const logoSize = (ratio: number, scale = 1) => {
+export const logoSize = (ratio: number, scale = 1) => {
   const h =
     scale *
     Math.min(
@@ -326,16 +327,17 @@ function BubblesArt() {
 
 /* ── Kartlar ──────────────────────────────────────────────────────────────── */
 
-const FEATURES = [
+const FEATURES: Feature[] = [
   {
     title: "Tarifini yaz",
-    description: "Yemeğini yaz, tarifini listele ya da fişini yükle.",
+    description: "Yemeğin adını, tarifini ya da fişini gönder.",
     art: <ChatArt />,
-    textWidth: "@md:max-w-[13rem]",
+    // Mobilde de üst sınır: geniş telefonda metin tek satıra yayılmasın.
+    textWidth: "max-w-[16rem] @md:max-w-[13rem]",
   },
   {
     title: "Sepetini oluştur",
-    description: "Doğru ürünü eşleştir, en hesaplı sepetini oluştur.",
+    description: "Asistan doğru ürünleri bulur, en hesaplı sepeti hazırlar.",
     art: <BubblesArt />,
     textWidth: "@md:max-w-[17rem]",
   },
@@ -343,31 +345,66 @@ const FEATURES = [
 
 export function HomeFeaturesSection() {
   return (
-    <div className="@container/features mx-auto w-full max-w-5xl px-4 pt-10 text-foreground md:pt-14">
+    <FeaturesSection
+      title="Asistanla Tanışın"
+      action={{ label: "Asistanı dene", href: "/asistan" }}
+      features={FEATURES}
+    />
+  )
+}
+
+export type Feature = {
+  title: string
+  description: string
+  art: ReactNode
+  textWidth: string
+}
+
+// Ürün Ara da aynı kabuğu kullanıyor (search-features-section.tsx).
+export function FeaturesSection({
+  title,
+  action,
+  features,
+  className,
+}: {
+  title: string
+  action?: { label: string; href: string }
+  features: Feature[]
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        "@container/features mx-auto w-full max-w-5xl px-4 pt-10 text-foreground md:pt-14",
+        className
+      )}
+    >
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 className="text-2xl font-medium tracking-tight text-balance text-foreground">
-          Asistanla Tanışın
+          {title}
         </h2>
-        <PressFx className="shrink-0">
-          <Button
-            variant="default"
-            asChild
-            size="sm"
-            className="group shrink-0"
-          >
-            <Link href="/asistan">
-              Asistanı dene
-              <RiArrowRightLine
-                className="transition-transform group-hover:translate-x-0.5"
-                aria-hidden
-              />
-            </Link>
-          </Button>
-        </PressFx>
+        {action ? (
+          <PressFx className="shrink-0">
+            <Button
+              variant="default"
+              asChild
+              size="sm"
+              className="group shrink-0"
+            >
+              <Link href={action.href}>
+                {action.label}
+                <RiArrowRightLine
+                  className="transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
+            </Button>
+          </PressFx>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-3 @4xl/features:grid-cols-2">
-        {FEATURES.map((feature) => (
+        {features.map((feature) => (
           <div key={feature.title} className="@container">
             <Squircle
               as="article"

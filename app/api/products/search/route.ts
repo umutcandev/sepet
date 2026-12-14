@@ -8,6 +8,7 @@ import {
 } from "@/lib/kiler/api"
 import { routeStatusOf } from "@/lib/kiler/client"
 import { getUserLocationContext } from "@/lib/auth/location"
+import { addRecentSearches } from "@/lib/recent-searches"
 
 export const runtime = "nodejs"
 
@@ -47,6 +48,11 @@ export async function GET(request: Request) {
     // Üretilmemiş görseller istenmezse hiç oluşmaz; istemci 404'te pes ederdi.
     if (pendingImageIds.length > 0) {
       after(() => requestProductImages(pendingImageIds))
+    }
+    // Son aramalar yalnız sonuç dönen sonuç sayfası aramasında yazılır (öneri listesi `size` taşır).
+    if (size === null && details.length > 0 && session.user.id) {
+      const userId = session.user.id
+      after(() => addRecentSearches(userId, [q]).catch((err) => console.error("[recent-searches] add failed", err)))
     }
     return NextResponse.json({
       items: details,

@@ -1,5 +1,11 @@
 import Image from "next/image"
 import Link from "next/link"
+import {
+  RiGithubFill,
+  RiInstagramLine,
+  RiLinkedinBoxFill,
+  RiTwitterXFill,
+} from "@remixicon/react"
 
 import { HackathonBadge } from "@/components/hackathon-badge"
 import { FooterAssistantLinks, FooterLink } from "@/components/site-footer-link"
@@ -30,10 +36,10 @@ const legalLinks = [
 ]
 
 const socials = [
-  { label: "X", href: SITE_X },
-  { label: "Instagram", href: INSTAGRAM_URL },
-  { label: "LinkedIn", href: LINKEDIN_URL },
-  { label: "GitHub", href: GITHUB_ORG_URL },
+  { label: "X", href: SITE_X, icon: RiTwitterXFill },
+  { label: "Instagram", href: INSTAGRAM_URL, icon: RiInstagramLine },
+  { label: "LinkedIn", href: LINKEDIN_URL, icon: RiLinkedinBoxFill },
+  { label: "GitHub", href: GITHUB_ORG_URL, icon: RiGithubFill },
 ]
 
 const assistantPrompt = `Sepet (${absoluteUrl("/")}) nedir, ne işe yarar, nasıl çalışır ve fiyatı ne kadar? Önce ${absoluteUrl("/llms.txt")} adresini, fiyatlar için de ana sayfayı oku ve bana özetle.`
@@ -58,7 +64,6 @@ function FooterColumn({
   )
 }
 
-// Sütun bağlantısı: liste öğesi kabuğu burada, hover alt çizgisi FooterLink'te.
 function FooterListLink({
   href,
   external,
@@ -110,10 +115,12 @@ export function SiteFooter({ className }: { className?: string }) {
               <HackathonBadge />
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Alışveriş listeni yaz, marketlerdeki en uygun fiyatları
-              karşılaştır ve en ucuz sepeti saniyeler içinde oluştur.
+              Listeni yaz, marketleri karşılaştır, en ucuzunu bul.
             </p>
-            <FooterAssistantLinks prompt={assistantPrompt} />
+            {/* md+: link sütunlarının son satırıyla aynı hizaya iner. */}
+            <div className="mt-6 md:mt-auto">
+              <FooterAssistantLinks prompt={assistantPrompt} />
+            </div>
           </div>
 
           {/* Bağlantı sütunları — mobilde iki, sm'de dört. md'de marka sütunu
@@ -164,47 +171,28 @@ export function SiteFooter({ className }: { className?: string }) {
           </div>
         </div>
 
-        {/* Mobil (grid): sosyal + tema üst satırda, telif altta.
-            md+ (flex): telif, sosyal, sağda durum + tema. */}
-        <div className="mt-10 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-5 sm:mt-14 md:flex md:gap-6">
-          <p className="col-span-2 row-start-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+        {/* Mobil: sosyal + tema üstte, telif altta. md+: telif solda, sağda sosyal + tema. */}
+        <div className="mt-10 flex flex-col-reverse gap-5 sm:mt-14 md:flex-row md:items-center md:justify-between">
+          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
             © {year} Sepet. Tüm hakları saklıdır.
           </p>
-          {/* lang="en": tr uppercase "LinkedIn"i "LİNKEDİN" yapıyordu. */}
-          <nav
-            aria-label="Sosyal medya"
-            lang="en"
-            className="row-start-1 flex items-center gap-5 font-medium tracking-wider uppercase"
-          >
-            {socials.map(({ label, href }) => (
-              <FooterLink
-                key={label}
-                href={href}
-                external
-                className="relative text-xs after:absolute after:-inset-x-2.5 after:-inset-y-3"
-              >
-                {label}
-              </FooterLink>
-            ))}
-          </nav>
-          <div className="row-start-1 flex items-center gap-2 md:ml-auto">
-            {/* Mobilde gizli: Destek sütunundaki "Sistem Durumu" ile aynı yer. */}
-            <Button
-              asChild
-              variant="outline"
-              size="xs"
-              className="hidden gap-1.5 text-muted-foreground hover:text-foreground md:inline-flex"
-            >
-              <a href={STATUS_URL} target="_blank" rel="noopener noreferrer">
-                {/* Canlı sinyali: sabit nokta + üzerinde dışa açılan halka.
-                    motion-safe, hareket azaltma tercihinde nokta sabit kalır. */}
-                <span aria-hidden className="relative flex size-1.5 shrink-0">
-                  <span className="absolute inset-0 rounded-full bg-emerald-500 opacity-75 motion-safe:animate-ping" />
-                  <span className="relative size-1.5 rounded-full bg-emerald-500" />
-                </span>
-                Sistem Durumu
-              </a>
-            </Button>
+          <div className="flex items-center justify-between gap-3 md:justify-end">
+            <nav aria-label="Sosyal medya" className="flex items-center gap-1">
+              {socials.map(({ label, href, icon: Icon }) => (
+                <Button
+                  key={label}
+                  asChild
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={label}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    <Icon className="size-4" />
+                  </a>
+                </Button>
+              ))}
+            </nav>
             <ThemeSwitcher variant="icon" />
           </div>
         </div>

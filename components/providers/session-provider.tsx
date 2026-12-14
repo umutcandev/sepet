@@ -108,8 +108,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setFailed(false)
     sessionSnapshot.set(null)
     assistantConversations.reset()
-    // Ortak cihazda bir sonraki kullanıcı öncekinin aramalarını görmesin.
-    recentSearches.clear()
+    // Yalnız ekrandaki liste sıfırlanır; hesaptaki aramalar silinmez.
+    recentSearches.sync(null)
   }, [])
 
   // Oturum içi profil mutasyonları (ad/avatar) sonrası kullanıcıyı tazeler.

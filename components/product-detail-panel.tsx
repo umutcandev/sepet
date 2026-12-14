@@ -90,7 +90,6 @@ export function ProductDetailPanel({ productId, initial }: Props) {
   }
 
   const min = detail.minPrice ?? 0
-  const max = detail.maxPrice ?? 0
   const subtitle =
     [detail.brand, detail.category].filter(Boolean).join(" · ") || null
 
@@ -125,7 +124,7 @@ export function ProductDetailPanel({ productId, initial }: Props) {
               <Table className="table-fixed">
                 <TableBody>
                   {detail.markets.map((m, idx) => {
-                    const tier = priceTier(m.price, min, max)
+                    const tier = priceTier(m.price, min)
                     return (
                       <TableRow
                         key={`${m.market}-${idx}`}

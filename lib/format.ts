@@ -98,22 +98,18 @@ export function formatRelative(iso: string): string {
 }
 
 /**
- * Splits a price into a 3-tier band relative to the cheapest/priciest market
- * for the same product. Used to tint price badges green/amber/red dynamically.
- * - ≤33% of the range → success (en ucuza yakın)
- * - ≤66% of the range → warning (ortalama)
- * - >66% → destructive (pahalı)
+ * Fiyat rozetinin rengi, aynı ürünün en ucuz fiyatına göre yüzde farktan.
+ * Aralığı üçe bölmek iki markette %0,5'lik farkı bile kırmızı yapıyordu.
+ * - ≤%5 → success (en ucuz ya da ona çok yakın)
+ * - ≤%15 → warning (belirgin pahalı)
+ * - >%15 → destructive (açıkça pahalı)
  */
 export type PriceTier = "success" | "warning" | "destructive"
 
-export function priceTier(
-  price: number,
-  min: number,
-  max: number,
-): PriceTier {
-  if (max <= min) return "success"
-  const ratio = (price - min) / (max - min)
-  if (ratio <= 1 / 3) return "success"
-  if (ratio <= 2 / 3) return "warning"
+export function priceTier(price: number, min: number): PriceTier {
+  if (min <= 0) return "success"
+  const over = (price - min) / min
+  if (over <= 0.05) return "success"
+  if (over <= 0.15) return "warning"
   return "destructive"
 }

@@ -29,7 +29,7 @@ import {
   needsHardNavigation,
 } from "@/lib/assistant/new-conversation"
 import { HomeHeroBackdrop } from "@/components/home/hero-shader"
-import type { BlogNavItem } from "@/components/blog/blog-posts-group"
+import { SearchBackdrop } from "@/components/product-search/search-backdrop"
 import { Button } from "@/components/ui/button"
 import { BrandContextMenu } from "@/components/brand/brand-context-menu"
 import { Separator } from "@/components/ui/separator"
@@ -44,9 +44,9 @@ import {
 import { useCurrentUser } from "@/components/providers/session-provider"
 import { loginDialog } from "@/lib/stores/login-dialog"
 import { useAssistantTitle } from "@/lib/stores/assistant-title"
+import { useSearchBackdropMode } from "@/lib/stores/search-backdrop"
 
 type Props = {
-  blogPosts?: BlogNavItem[]
   children: React.ReactNode
 }
 
@@ -153,7 +153,7 @@ function NewConversationButton({ compact = false }: { compact?: boolean }) {
   )
 }
 
-export function AppShell({ blogPosts, children }: Props) {
+export function AppShell({ children }: Props) {
   const pathname = usePathname()
   const { title, loading, conversationId } = useAssistantTitle()
   const [editingTitle, setEditingTitle] = React.useState(false)
@@ -179,6 +179,10 @@ export function AppShell({ blogPosts, children }: Props) {
   }, [userId])
   const isAssistantRoute = pathname?.startsWith("/asistan") ?? false
   const isHome = pathname === "/"
+  const isSearch = pathname === "/urun-ara"
+  // Shader zemini header'ın arkasından geçen rotalar: header saydam, kaydırınca dolar.
+  const heroRoute = isHome || isSearch
+  const searchMode = useSearchBackdropMode()
   const isBlog = isBlogPath(pathname)
   // Mobilde belge mi kayıyor (bkz. DESKTOP_QUERY notu). Rota sunucuda da belli,
   // sınıflar hidrasyonda değişmez.
@@ -290,11 +294,13 @@ export function AppShell({ blogPosts, children }: Props) {
   }, [themeDark, logoSwap])
 
   React.useEffect(() => {
-    if (!isHome) {
+    if (!heroRoute) {
       darkness.set(0)
       heroOpaqueTop.set(Number.POSITIVE_INFINITY)
       return
     }
+    darkness.set(0)
+    heroOpaqueTop.set(Number.POSITIVE_INFINITY)
     const root = scrollRef.current
     const header = headerRef.current
     if (!root || !header) return
@@ -321,7 +327,8 @@ export function AppShell({ blogPosts, children }: Props) {
          şeridini zaten sticky header'ın kendi rengi dolduruyor. */
       // Yalnız değişince yazılır: aynı değeri her karede yazmak bile stili
       // geçersiz kılar.
-      const end = !desktop.matches && scrolled > HOME_HEADER_SOLID_RANGE
+      // Footer bandı yalnız ana sayfada ve Ürün Ara boş ekranında var (sonuç ekranında yok).
+      const end = (isHome || opaque !== null) && !desktop.matches && scrolled > HOME_HEADER_SOLID_RANGE
       if (end !== (html.dataset.canvas === "home-end")) {
         if (end) html.dataset.canvas = "home-end"
         else delete html.dataset.canvas
@@ -362,7 +369,8 @@ export function AppShell({ blogPosts, children }: Props) {
       resizeObserver.disconnect()
       delete html.dataset.canvas
     }
-  }, [isHome, darkness, headerSolid, heroOpaqueTop])
+    // searchMode: Ürün Ara'da nişanlar yalnız boş ekranda var, durum değişince yeniden aranır.
+  }, [heroRoute, isHome, pathname, searchMode, darkness, headerSolid, heroOpaqueTop])
 
   return (
     <SidebarProvider
@@ -384,7 +392,7 @@ export function AppShell({ blogPosts, children }: Props) {
       >
         İçeriğe atla
       </a>
-      <AppSidebar blogPosts={blogPosts} />
+      <AppSidebar />
       <SidebarInset
         // `overflow-hidden` mobilde belgenin içeriğini keser ve sticky
         // header'ın kaydırma kabını değiştirirdi; yalnız iç kaydırmada.
@@ -414,6 +422,8 @@ export function AppShell({ blogPosts, children }: Props) {
             çubuğunun arkasında da çiziyor (sabit bir katmanı çizmezdi). */}
         {isHome ? (
           <HomeHeroBackdrop covered={heroCovered} offscreen={heroOffscreen} />
+        ) : isSearch ? (
+          <SearchBackdrop covered={heroCovered} offscreen={heroOffscreen} />
         ) : null}
         {/* Zemin rengi DIŞ sarmalayıcıda: `dark` sınıfı --home-base'i de gece
             değerine kilitlerdi, oysa bu renk gerçek temaya bağlı olmalı. `dark`
@@ -429,15 +439,15 @@ export function AppShell({ blogPosts, children }: Props) {
         <motion.div
           ref={headerRef}
           style={
-            isHome
+            heroRoute
               ? ({ "--header-bg": headerBg } as React.CSSProperties)
               : undefined
           }
           className={cn(
             "relative z-10 shrink-0",
             docScroll && "max-md:sticky max-md:top-0 max-md:z-20",
-            !isHome && "bg-background",
-            isHome && "max-md:bg-(--header-bg)",
+            !heroRoute && "bg-background",
+            heroRoute && "max-md:bg-(--header-bg)",
             /* PC'DE ANA SAYFADA HEADER AKIŞTAN ÇIKIYOR: yer kaplamıyor, zemin
                katmanları kapalı (aşağıda `md:hidden`), yani tamamen saydam —
                arkasındaki shader kesintisiz akıyor ve içerik altından geçiyor.
@@ -445,7 +455,7 @@ export function AppShell({ blogPosts, children }: Props) {
                anahtarı ve avatar `md:hidden`), o da kendi zeminini taşıyor.
                z-20 <main>'in z-10'unun üstünde ama sheet/dialog katmanının
                altında. Mobilde akışta kalıyor: dokunma hedefleri ve logo orada. */
-            isHome && "md:absolute md:inset-x-0 md:top-0 md:z-20"
+            heroRoute && "md:absolute md:inset-x-0 md:top-0 md:z-20"
           )}
         >
           <motion.header
@@ -646,7 +656,7 @@ export function AppShell({ blogPosts, children }: Props) {
               geçişi kaldırır; -mb ile yer kaplamaz, scroll'da üstte sabit kalır.
               z-30: blog bölümü hero'nun üstünde kalmak için z-20 taşıyor; aynı
               seviyede olsaydı DOM'da sonra geldiği için fade'in üstüne binerdi. */}
-          {isHome ? (
+          {heroRoute ? (
             // Rampa artık gradient'in RENK DURAKLARINDA değil, kabın
             // maskesinde. Eskiden iki yarı saydam gradient çapraz sönümleniyordu
             // ve rampanın ortasında bileşik alfa `d + (1-d)²` oluyordu: iki uçta

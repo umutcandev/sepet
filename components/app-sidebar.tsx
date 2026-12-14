@@ -11,7 +11,6 @@ import {
   RiReceiptLine,
   RiSearchLine,
   RiShoppingBasketLine,
-  RiSparklingLine,
 } from "@remixicon/react"
 
 import { NavGuest } from "@/components/nav-guest"
@@ -22,10 +21,6 @@ import { SepetWordmark } from "@/components/brand/sepet-wordmark"
 import { Button } from "@/components/ui/button"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { AssistantConversationsGroup } from "@/components/assistant/assistant-conversations-group"
-import {
-  BlogPostsGroup,
-  type BlogNavItem,
-} from "@/components/blog/blog-posts-group"
 import {
   Sidebar,
   SidebarContent,
@@ -74,16 +69,9 @@ const nav: NavItem[] = [
     url: "/fis-gecmisi",
     icon: RiReceiptLine,
   },
-  {
-    title: "Asistan",
-    url: "/asistan",
-    icon: RiSparklingLine,
-  },
 ]
 
-type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
-  blogPosts?: BlogNavItem[]
-}
+type AppSidebarProps = React.ComponentProps<typeof Sidebar>
 
 /**
  * Başlıktaki marka yuvası: GÖRSEL katman sabit, ETKİLEŞİM katmanı duruma göre
@@ -217,7 +205,7 @@ function SidebarPanelToggle() {
   )
 }
 
-export function AppSidebar({ blogPosts, ...props }: AppSidebarProps) {
+export function AppSidebar(props: AppSidebarProps) {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
   // Görüntü için displayUser (çözümlenmiş kullanıcı ya da localStorage
@@ -297,10 +285,7 @@ export function AppSidebar({ blogPosts, ...props }: AppSidebarProps) {
             <SidebarMenu>
               {nav.map((item) => {
                 const Icon = item.icon
-                const isAssistant = item.url === "/asistan"
-                const isActive = isAssistant
-                  ? pathname === "/asistan"
-                  : pathname === item.url
+                const isActive = pathname === item.url
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
@@ -336,8 +321,6 @@ export function AppSidebar({ blogPosts, ...props }: AppSidebarProps) {
           // hidrasyondan önceki ilk render için (boş).
           <AssistantConversationsGroup conversations={[]} />
         ) : null}
-
-        <BlogPostsGroup posts={blogPosts ?? []} />
       </SidebarContent>
 
       <SidebarFooter>
