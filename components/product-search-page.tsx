@@ -131,6 +131,13 @@ export function ProductSearchPage({
     inputRef.current?.focus({ preventScroll: true })
   }, [hasQuery])
 
+  // autoFocus yerine: mobilde açılışta klavye fırlamasın, sayfa alana kaymasın.
+  React.useEffect(() => {
+    if (hasQuery || window.matchMedia("(pointer: coarse)").matches) return
+    inputRef.current?.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız ilk açılışta
+  }, [])
+
   // Kapıdaki sorgu için modal bir kez açılır; kaydedilince arama kendiliğinden koşar.
   const promptedRef = React.useRef<string | null>(null)
   React.useEffect(() => {
@@ -206,7 +213,6 @@ export function ProductSearchPage({
       onScan={openScanner}
       suggestionsEnabled={isAuthenticated && hasLocation}
       inputRef={inputRef}
-      autoFocus={variant === "hero"}
       className={
         variant === "toolbar" ? "@2xl/search:w-full @2xl/search:max-w-lg" : undefined
       }

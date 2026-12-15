@@ -49,7 +49,6 @@ type Props = {
   suggestionsEnabled: boolean
   variant: "hero" | "toolbar"
   inputRef?: React.Ref<HTMLInputElement>
-  autoFocus?: boolean
   className?: string
 }
 
@@ -62,7 +61,6 @@ export function SearchField({
   suggestionsEnabled,
   variant,
   inputRef,
-  autoFocus,
   className,
 }: Props) {
   const listId = React.useId()
@@ -189,7 +187,7 @@ export function SearchField({
           value={value}
           onChange={(e) => {
             onValueChange(e.target.value)
-            // autoFocus'ta focus olayı kaçabiliyor; yazan alan zaten odakta.
+            // Programatik odakta focus olayı kaçabiliyor; yazan alan zaten odakta.
             setFocused(true)
             setTyped(true)
             setActive(-1)
@@ -198,7 +196,6 @@ export function SearchField({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder="Barkod, ürün adı ya da marka"
-          autoFocus={autoFocus}
           autoComplete="off"
           spellCheck={false}
           maxLength={100}
