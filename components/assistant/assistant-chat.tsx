@@ -22,6 +22,8 @@ import {
   type PromptInputMessage,
 } from "@/components/ai-elements/prompt-input"
 import { AssistantPrompt } from "./assistant-prompt"
+import { PullToNewChat } from "./pull-to-new-chat"
+import { hardNavigateToNewConversation } from "@/lib/assistant/new-conversation"
 import { Button } from "@/components/ui/button"
 import { SettingsDialog } from "@/components/settings/settings-dialog"
 import { SUBSCRIPTIONS_OPEN } from "@/lib/billing"
@@ -285,6 +287,7 @@ export function AssistantChat({
     },
   })
   const [input, setInput] = React.useState(initialInput ?? "")
+  const [attachmentCount, setAttachmentCount] = React.useState(0)
   const sentSeedRef = React.useRef(false)
 
   // Ana sayfadan gelen seed'i synchronously oku ki ilk render'da hemen
@@ -1017,6 +1020,15 @@ export function AssistantChat({
               })()}
           </ConversationContent>
           <ConversationScrollButton />
+          <PullToNewChat
+            disabled={
+              isBusy ||
+              showSeedOptimistic ||
+              input.trim() !== "" ||
+              attachmentCount > 0
+            }
+            onTrigger={hardNavigateToNewConversation}
+          />
         </Conversation>
       )}
 
@@ -1027,6 +1039,7 @@ export function AssistantChat({
         className="mx-auto w-full max-w-3xl"
         status={showSeedOptimistic ? "submitted" : status}
         onStop={stop}
+        onAttachmentsChange={setAttachmentCount}
       />
     </div>
   )

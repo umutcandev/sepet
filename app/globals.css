@@ -1370,6 +1370,23 @@
   );
 }
 
+/* Ürün Ara harita kartında konumdan şubelere akan kesik yaylar. */
+@keyframes map-arc-dash {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+/* Ürün Ara market logosu şeridi: liste iki kez dizili, yarısı kadar sağa kayınca dikişsiz döner. */
+@keyframes logo-loop-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
 /* Fiyat tablosunda Pro başlığının vurgusu (home-pricing-section.tsx). Kendi
    katmanında durur: maske <th> üzerinde olsaydı "Pro" yazısını da soldururdu.
    Tepeden inen sıcak yıkama + ince köşegen tarama; ikisi de --primary'den

@@ -697,6 +697,24 @@ export const recordShares = pgTable(
 )
 
 // ─── Kullanım sayaçları: hesap + ay bazında aylık kotalar ───
+// Ürün Ara son aramaları: hesaba bağlı, kullanıcı başına en yeni 8 satır tutulur
+// (bkz. lib/recent-searches.ts). `queryKey` küçük harfli anahtar: "Süt" ile "süt" tek satır.
+export const recentSearches = pgTable(
+  "recent_search",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    queryKey: text("queryKey").notNull(),
+    query: text("query").notNull(),
+    searchedAt: timestamp("searchedAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.queryKey] }),
+    index("recent_search_user_time_idx").on(t.userId, t.searchedAt),
+  ],
+)
+
 //
 // Periyot anahtarı "YYYY-MM" olduğu için yeni ay geldiğinde upsert yeni satıra
 // (0'dan) yazar — cron'a gerek yoktan lazy reset. Kota kontrolü + artırma tek

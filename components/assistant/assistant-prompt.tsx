@@ -50,6 +50,7 @@ interface AssistantPromptProps {
   // Footer'ın altında, kartın içinde açılan duyuru şeridi. Verildiğinde footer
   // aşağı doğru "açılarak" bu içeriği gösterir; null/undefined ise kapanır.
   announcement?: React.ReactNode
+  onAttachmentsChange?: (count: number) => void
 }
 
 // Upload-on-attach: bir görsel input alanına paste edildiği ya da + ile
@@ -110,6 +111,7 @@ export function AssistantPrompt({
   submitIcon,
   submitLabel,
   announcement,
+  onAttachmentsChange,
 }: AssistantPromptProps) {
   const [uploads, setUploads] = React.useState<Record<string, UploadState>>({})
   // Submit callback render dışında çalışır; en güncel upload haritasına ref
@@ -186,6 +188,9 @@ export function AssistantPrompt({
         )}
       >
         <UploadManager setUploads={setUploads} startUpload={startUpload} />
+        {onAttachmentsChange ? (
+          <AttachmentCountReporter onChange={onAttachmentsChange} />
+        ) : null}
         <AttachmentHeader />
         <PromptInputBody>
           <PromptInputTextarea
@@ -260,6 +265,18 @@ export function AssistantPrompt({
       </PromptInput>
     </UploadsContext.Provider>
   )
+}
+
+function AttachmentCountReporter({
+  onChange,
+}: {
+  onChange: (count: number) => void
+}) {
+  const count = usePromptInputAttachments().files.length
+  React.useEffect(() => {
+    onChange(count)
+  }, [count, onChange])
+  return null
 }
 
 /**

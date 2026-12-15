@@ -448,7 +448,7 @@ function SharePanel({
   return (
     // Drawer'ın yüksekliği ekranın %80'iyle sınırlı; küçük telefonda içerik
     // kendi içinde kayar. Masaüstünde gövde `contents`, sınıf etkisiz.
-    <ResponsiveDialogBody className="overflow-y-auto">
+    <ResponsiveDialogBody className="-mt-2 overflow-y-auto pt-2">
       <div className="grid gap-4" aria-busy={!ready}>
         <SharePreview
           title={title}

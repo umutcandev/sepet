@@ -11,15 +11,11 @@ import { PressFx } from "@/components/motion/press-fx"
 import { type PromptInputMessage } from "@/components/ai-elements/prompt-input"
 import { AssistantPrompt } from "@/components/assistant/assistant-prompt"
 
+import { HOME_PROMPT_CHIPS } from "@/lib/home-hero"
 import { HOME_ENTER } from "@/lib/motion"
+import { useFrozenViewportHeight } from "@/lib/hooks/use-frozen-viewport-height"
 import { useRequireAuth } from "@/lib/hooks/use-require-auth"
 import { useRequireLocation } from "@/lib/hooks/use-require-location"
-
-const CHIPS = [
-  "Fiş veya yemek fotoğrafımı analiz et",
-  "Nohutlu pilav yapmak istiyorum",
-  "Limonata için malzemeler",
-]
 
 const ROTATING_HEADINGS = [
   "Liste yapalım mı?",
@@ -31,57 +27,6 @@ const ROTATING_HEADINGS = [
 
 const ASSISTANT_SEED_KEY = "assistant:seed"
 const ASSISTANT_FILE_KEY = "assistant:file"
-
-/**
- * Hero yüksekliğini `100svh`e değil, BİR KEZ ölçülen bir değere bağlar.
- *
- * Kök layout `interactiveWidget: "resizes-content"` kullanıyor (mobil login
- * dialogunda odaklanan input klavyenin altında kalmasın diye). Bunun yan
- * etkisi: klavye açılınca LAYOUT viewport küçülüyor ve `svh` dâhil bütün
- * viewport birimleri yeniden hesaplanıyor. Ana sayfada hero 809px'ten 336px'e
- * çöküyor, altındaki logo şeridi prompt'un dibine tırmanıyordu (ölçüldü).
- *
- * `--hero-vh` yalnız GENİŞLİK değiştiğinde (döndürme, pencere boyutlandırma)
- * tazelenir; yalnız yüksekliğin değiştiği resize = klavye demektir, yok sayılır.
- * JS çalışmazsa Tailwind sınıfındaki `100svh` fallback'i devrededir.
- *
- * Ölçü `innerHeight` değil, `100svh`: mobilde belge kayıyor ve iOS Safari 26'da
- * içerik alttaki yüzen araç çubuğunun arkasına da uzanıyor. `innerHeight` o
- * alanı kapsarsa hero'nun dibi (logo şeridi) açılışta çubuğun altında kalırdı;
- * `svh` çubuklar açıkken görünen yükseklik. Diğer tarayıcılarda ikisi aynı.
- */
-function measureSmallViewport() {
-  const probe = document.createElement("div")
-  probe.style.cssText =
-    "position:absolute;top:0;height:100svh;width:0;visibility:hidden"
-  document.body.appendChild(probe)
-  const height = probe.getBoundingClientRect().height
-  probe.remove()
-  return height || window.innerHeight
-}
-
-function useFrozenViewportHeight() {
-  React.useEffect(() => {
-    const root = document.documentElement
-    const apply = () =>
-      root.style.setProperty("--hero-vh", `${measureSmallViewport()}px`)
-
-    let lastWidth = window.innerWidth
-    apply()
-
-    const onResize = () => {
-      if (window.innerWidth === lastWidth) return
-      lastWidth = window.innerWidth
-      apply()
-    }
-
-    window.addEventListener("resize", onResize)
-    return () => {
-      window.removeEventListener("resize", onResize)
-      root.style.removeProperty("--hero-vh")
-    }
-  }, [])
-}
 
 export function HomeHero() {
   const router = useRouter()
@@ -259,7 +204,7 @@ export function HomeHero() {
             className="w-full max-w-2xl"
           >
             <div className="flex flex-wrap justify-center gap-2">
-              {CHIPS.map((chip) => (
+              {HOME_PROMPT_CHIPS.map((chip) => (
                 <PressFx key={chip}>
                   <Button
                     type="button"

@@ -17,7 +17,6 @@ import { ThemeProvider } from "@/components/providers/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { SESSION_HINT_SCRIPT } from "@/lib/auth/session-snapshot"
-import { getLatestPosts } from "@/lib/blog"
 import { cooperDisplay, geistMono, interSans } from "@/lib/fonts"
 import { cn } from "@/lib/utils"
 
@@ -78,20 +77,12 @@ export const metadata: Metadata = {
 // Kök layout kasıtlı olarak `auth()`/cookie okumaz: böylece paylaşımlı rotalar
 // (ana sayfa, blog, yasal sayfalar) statik/ISR olarak CDN'de cache'lenebilir.
 // Kullanıcıya özel durum (avatar, konum, sohbet listesi) SessionProvider
-// tarafından mount sonrası `/api/me`'den çekilir. blogPosts velite'tan gelir
-// (statik içerik, cookie yok).
+// tarafından mount sonrası `/api/me`'den çekilir.
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // Sidebar "Blog Gönderileri" grubu için son 2 yazı (başlık + link + yazar).
-  // Sınır burada, bileşende değil: kesilen yazılar hiç serialize edilmiyor.
-  const blogPosts = getLatestPosts(2).map((post) => ({
-    title: post.title,
-    permalink: post.permalink,
-    authors: post.authors,
-  }))
   return (
     <html
       lang="tr"
@@ -115,7 +106,7 @@ export default function RootLayout({
         >
           <TooltipProvider>
             <SessionProvider>
-              <AppShell blogPosts={blogPosts}>{children}</AppShell>
+              <AppShell>{children}</AppShell>
               {/* useSearchParams okur → statik prerender'ın CSR bailout
                   vermemesi için Suspense sınırı (görünür fallback yok). */}
               <Suspense fallback={null}>

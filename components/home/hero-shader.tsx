@@ -55,7 +55,7 @@ const DARK = {
    context + derleme) ilk boyamadan geç bittiği için hero eskiden o boşlukta düz
    --background kalıyordu. Temayı `dark:` varyantı seçiyor, palet tek kaynak.
    Saydam uç `transparent` değil `…00`: düz transparent saydam SİYAH. */
-function staticBackdrop([base, mid, accent]: readonly string[]) {
+export function staticBackdrop([base, mid, accent]: readonly string[]) {
   return [
     `radial-gradient(78% 62% at 82% 16%, ${accent} 0%, ${accent}00 62%)`,
     `radial-gradient(92% 78% at 16% 74%, ${mid} 0%, ${mid}00 70%)`,
@@ -66,7 +66,7 @@ function staticBackdrop([base, mid, accent]: readonly string[]) {
 const LIGHT_BACKDROP = staticBackdrop(LIGHT.colors)
 const DARK_BACKDROP = staticBackdrop(DARK.colors)
 
-const HANDOFF_MS = 600
+export const HANDOFF_MS = 600
 
 // maxPixelCount = alan × cap². Telefonda native 3x ~2.96M fragment demekti;
 // 1.5 ile ~0.74M. Sinyal `pointer: coarse` (pil/tile GPU), genişlik değil.
@@ -74,10 +74,10 @@ const RENDER_SCALE_CAP_COARSE = 1.5
 const RENDER_SCALE_CAP_FINE = 1.25
 const ABSOLUTE_MAX_PIXEL_COUNT = 1920 * 1080 * 2
 // Kütüphane varsayılanı 2: 1x ekranı iki katı çözünürlükte çizer.
-const MIN_PIXEL_RATIO = 1
+export const MIN_PIXEL_RATIO = 1
 
 // Fullscreen dörtgen: kenar yok (MSAA gereksiz), derinlik/stencil kullanılmıyor.
-const WEBGL_CONTEXT = {
+export const WEBGL_CONTEXT = {
   antialias: false,
   depth: false,
   stencil: false,
