@@ -1,5 +1,6 @@
 import "server-only"
 import { createHash } from "node:crypto"
+import { after } from "next/server"
 import type { Ratelimit } from "@upstash/ratelimit"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
@@ -9,6 +10,7 @@ import { redis } from "@/lib/redis"
 import type { Scope } from "@/lib/oauth/config"
 import type { AccessContext } from "@/lib/oauth/tokens"
 import type { ServiceCtx } from "@/lib/services/context"
+import { getLocationContextForUser } from "@/lib/services/location"
 import { PLAN_FEATURES, type Plan } from "@/lib/usage/limits"
 import { getUserPlan, refundQuota, reserveQuota } from "@/lib/usage/usage"
 import {
@@ -31,7 +33,12 @@ export type McpContext = {
   plan: Plan | null
 }
 
-export type ToolOutput = { data: Record<string, unknown>; text: string }
+export type ToolOutput = {
+  data: Record<string, unknown>
+  text: string
+  /** Kısmi servis hatası: tekrar önbelleğine yazılmaz. */
+  noCache?: boolean
+}
 
 type LimitClass = "catalog" | "read" | "write" | "location" | "metered"
 
@@ -52,6 +59,10 @@ export type ToolDef<S extends z.ZodObject = z.ZodObject> = {
   pro?: boolean
   /** Aylık mcpLookups kotasından 1 birim düşer. */
   metered?: boolean
+  /** Tekrar anahtarına giren girdi (varsayılan: tamamı). */
+  idemInput?: (input: z.output<S>) => unknown
+  /** Önbellekten dönen sonuç da dahil, çıktıyı isteğe göre biçimler. */
+  present?: (data: Record<string, unknown>, input: z.output<S>) => Record<string, unknown>
   run: (input: z.output<S>, ctx: McpContext) => Promise<ToolOutput>
 }
 
@@ -102,8 +113,12 @@ async function breakerHit(): Promise<void> {
   }
 }
 
-function idemKey(userId: string, tool: string, input: unknown): string {
-  const h = createHash("sha256").update(`${userId}|${tool}|${JSON.stringify(input)}`).digest("hex")
+// Kayıtlı konum da anahtarda: konum değişince aynı liste yeniden fiyatlanır.
+async function idemKey(userId: string, tool: string, input: unknown): Promise<string> {
+  const loc = await getLocationContextForUser(userId).catch(() => null)
+  const h = createHash("sha256")
+    .update(`${userId}|${tool}|${JSON.stringify(input)}|${JSON.stringify(loc)}`)
+    .digest("hex")
   return `mcp:idem:${h}`
 }
 
@@ -115,19 +130,22 @@ function logCall(
   errorCode: string | null,
   costUnits: number,
 ) {
-  void db
-    .insert(mcpCallLogs)
-    .values({
-      userId: ctx.svc.userId,
-      grantId: ctx.access.grantId,
-      clientName: ctx.access.clientName,
-      tool,
-      status,
-      errorCode,
-      costUnits,
-      durationMs: Date.now() - started,
-    })
-    .catch((err) => logError("[mcp] call log failed", err))
+  const durationMs = Date.now() - started
+  after(() =>
+    db
+      .insert(mcpCallLogs)
+      .values({
+        userId: ctx.svc.userId,
+        grantId: ctx.access.grantId,
+        clientName: ctx.access.clientName,
+        tool,
+        status,
+        errorCode,
+        costUnits,
+        durationMs,
+      })
+      .catch((err) => logError("[mcp] call log failed", err)),
+  )
 }
 
 function success(out: ToolOutput): ToolResult {
@@ -135,7 +153,14 @@ function success(out: ToolOutput): ToolResult {
   if (json.length > MAX_OUTPUT_CHARS) {
     console.warn(`[mcp] büyük yanıt: ${json.length} karakter`)
   }
-  return { content: [{ type: "text", text: out.text }], structuredContent: out.data }
+  // structuredContent okumayan istemciler kimlikleri (fiyatlama_id, onay_kodu…) metinden alır.
+  return {
+    content: [
+      { type: "text", text: out.text },
+      { type: "text", text: json },
+    ],
+    structuredContent: out.data,
+  }
 }
 
 export async function runTool<S extends z.ZodObject>(
@@ -148,6 +173,9 @@ export async function runTool<S extends z.ZodObject>(
   const userId = ctx.svc.userId
   let reservedPeriod: string | null = null
   let cost = 0
+  let inflight: string | null = null
+  const present = (out: ToolOutput): ToolOutput =>
+    def.present ? { ...out, data: def.present(out.data, input) } : out
 
   try {
     if (def.pro) {
@@ -163,15 +191,24 @@ export async function runTool<S extends z.ZodObject>(
 
     let idem: string | null = null
     if (def.metered) {
-      idem = idemKey(userId, def.name, input)
+      idem = await idemKey(userId, def.name, def.idemInput ? def.idemInput(input) : input)
       const cached = await redis.get<ToolOutput>(idem).catch(() => null)
       if (cached) {
         logCall(ctx, def.name, "ok", started, null, 0)
-        return success({
-          ...cached,
-          data: { ...cached.data, onceki_sonuc: true },
-        })
+        const out = present(cached)
+        return success({ ...out, data: { ...out.data, onceki_sonuc: true } })
       }
+      // Süren çağrının yeniden denemesi ikinci kez ücretlenmesin.
+      const lock = `${idem}:run`
+      const got = await redis.set(lock, 1, { nx: true, ex: 150 }).catch(() => "OK")
+      if (!got) {
+        throw new McpToolError(
+          "hiz_limiti",
+          "Aynı istek hâlâ işleniyor. 30 saniye sonra aynı isteği tekrar gönder; sonuç hazırsa hak düşmeden döner.",
+          { tekrar_deneme_saniye: 30 },
+        )
+      }
+      inflight = lock
     }
 
     const wait = await rateLimited(def.limit, userId)
@@ -209,19 +246,19 @@ export async function runTool<S extends z.ZodObject>(
       }
       reservedPeriod = res.period
       cost = 1
+      // İade edilse de LLM çalışmış olabilir; tavan rezervasyonda sayılır.
+      void breakerHit()
     }
 
     const out = await def.run(input, ctx)
 
-    if (def.metered) {
-      void breakerHit()
-      if (idem) await redis.set(idem, out, { ex: IDEM_TTL_S }).catch(() => {})
-    }
+    if (idem && !out.noCache) await redis.set(idem, out, { ex: IDEM_TTL_S }).catch(() => {})
     logCall(ctx, def.name, "ok", started, null, cost)
-    return success(out)
+    return success(present(out))
   } catch (err) {
     const known = err instanceof McpToolError
-    if (reservedPeriod && (!known || err.refund)) {
+    // İstemcinin iptal ettiği çağrı iade edilmez (bitmeden iptal ederek kota atlatılmasın).
+    if (reservedPeriod && !ctx.signal.aborted && (!known || err.refund)) {
       await refundQuota(userId, "mcpLookups", reservedPeriod).catch(() => {})
       cost = 0
     }
@@ -234,6 +271,8 @@ export async function runTool<S extends z.ZodObject>(
         )
     logCall(ctx, def.name, "error", started, toolErr.code, cost)
     return errorResult(toolErr)
+  } finally {
+    if (inflight) await redis.del(inflight).catch(() => {})
   }
 }
 

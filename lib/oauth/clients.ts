@@ -6,6 +6,7 @@ import { z } from "zod"
 import { db, oauthClients, type OAuthClientKind } from "@/lib/db"
 import { redis } from "@/lib/redis"
 import { hashSecret, safeEqual } from "@/lib/auth/codes"
+import { oauthCimdFetchLimiter } from "@/lib/security/rate-limit"
 import { fetchPublicJson } from "./safe-fetch"
 import { parseRedirectUri } from "./redirect"
 
@@ -43,6 +44,7 @@ function verifiedHostOf(redirectUris: string[]): string | null {
 }
 
 const CIMD_TTL_S = 24 * 60 * 60
+const CIMD_NEGATIVE_TTL_S = 5 * 60
 
 const metadataSchema = z.object({
   client_id: z.string().optional(),
@@ -85,20 +87,28 @@ export function isCimdClientId(clientId: string): boolean {
 
 async function resolveCimd(clientId: string): Promise<ResolvedClient | null> {
   const cacheKey = `oauth:cimd:${hashSecret(clientId)}`
-  const cached = await redis.get<ResolvedClient>(cacheKey).catch(() => null)
+  const cached = await redis.get<ResolvedClient | "invalid">(cacheKey).catch(() => null)
+  if (cached === "invalid") return null
   if (cached) return cached
+
+  const { success } = await oauthCimdFetchLimiter.limit(new URL(clientId).hostname)
+  if (!success) return null
+  const invalid = async () => {
+    await redis.set(cacheKey, "invalid", { ex: CIMD_NEGATIVE_TTL_S }).catch(() => {})
+    return null
+  }
 
   let doc: unknown
   try {
     doc = await fetchPublicJson(clientId)
   } catch (err) {
     console.warn("[oauth] CIMD fetch failed", (err as Error).message)
-    return null
+    return invalid()
   }
   const parsed = metadataSchema.safeParse(doc)
-  if (!parsed.success || parsed.data.client_id !== clientId) return null
+  if (!parsed.success || parsed.data.client_id !== clientId) return invalid()
   const redirectUris = parsed.data.redirect_uris.filter((r) => parseRedirectUri(r))
-  if (redirectUris.length === 0) return null
+  if (redirectUris.length === 0) return invalid()
 
   const verifiedHost = verifiedHostOf(redirectUris)
   const client: ResolvedClient = {

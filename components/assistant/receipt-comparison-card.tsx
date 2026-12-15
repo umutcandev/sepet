@@ -69,7 +69,7 @@ export function ReceiptComparisonCard({
 
   // Görselsiz fiş (MCP'den) sohbet kaydından kaydedilir.
   const fromConversation =
-    !receiptContext.imageR2Key && !!conversationId && !!toolCallId
+    !receiptContext.imageUrl && !!conversationId && !!toolCallId
   const canSave = !!receiptContext.imageR2Key || fromConversation
   const isStale = !!comparison.staleness?.isStale
 

@@ -3,6 +3,8 @@ import { and, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm"
 
 import { db, mcpCallLogs, oauthGrants, oauthTokens } from "@/lib/db"
 import { redis } from "@/lib/redis"
+import { getQuotaContext } from "@/lib/usage/usage"
+import { periodStartOf } from "@/lib/usage/period"
 import { MAX_ACTIVE_GRANTS, type Scope } from "./config"
 
 export type RevokeReason =
@@ -12,6 +14,7 @@ export type RevokeReason =
   | "password_reset"
   | "sessions_revoked"
   | "refresh_reuse"
+  | "expired"
 
 export const ACCESS_CACHE_PREFIX = "oauth:at:"
 
@@ -107,7 +110,7 @@ export type ConnectedApp = {
   scopes: string[]
   createdAt: string
   lastUsedAt: string | null
-  /** Bu ayki kotalı (fiyat) çağrı sayısı. */
+  /** Geçerli kota dönemindeki kotalı (fiyat) çağrı sayısı. */
   monthlyLookups: number
 }
 
@@ -119,16 +122,16 @@ export async function listConnectedApps(userId: string): Promise<ConnectedApp[]>
     .orderBy(desc(oauthGrants.createdAt))
   if (rows.length === 0) return []
 
-  const monthStart = new Date()
-  monthStart.setUTCDate(1)
-  monthStart.setUTCHours(0, 0, 0, 0)
+  // Kota penceresiyle aynı aralık: Pro'da yenileme günü, free'de takvim ayı.
+  const { key } = await getQuotaContext(userId)
+  const windowStart = periodStartOf(key)
   const usage = await db
     .select({
       grantId: mcpCallLogs.grantId,
       units: sql<number>`coalesce(sum(${mcpCallLogs.costUnits}), 0)::int`,
     })
     .from(mcpCallLogs)
-    .where(and(eq(mcpCallLogs.userId, userId), gte(mcpCallLogs.createdAt, monthStart)))
+    .where(and(eq(mcpCallLogs.userId, userId), gte(mcpCallLogs.createdAt, windowStart)))
     .groupBy(mcpCallLogs.grantId)
   const byGrant = new Map(usage.map((u) => [u.grantId, u.units]))
 

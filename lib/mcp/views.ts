@@ -90,6 +90,21 @@ export function summaryView(s: OptimizationSummary, detail: Detail) {
   }
 }
 
+const without = (o: unknown, key: string) =>
+  o && typeof o === "object" ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== key)) : o
+
+/** "tam" fiyatlama çıktısını "ozet"e indirir (önbellek her zaman tam tutar). */
+export function toOzet(data: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...data,
+    en_ucuz_tek_market: without(data.en_ucuz_tek_market, "dagilim"),
+    en_iyi_iki_market: without(data.en_iyi_iki_market, "dagilim"),
+    kalemler: Array.isArray(data.kalemler)
+      ? data.kalemler.map((k) => without(k, "market_fiyatlari"))
+      : data.kalemler,
+  }
+}
+
 export function productView(p: ProductDetail, maxMarkets = 7) {
   const markets = [...p.markets].sort((a, b) => a.price - b.price).slice(0, maxMarkets)
   return {
@@ -117,7 +132,9 @@ export function comparisonView(c: ReceiptComparison) {
     bugun_en_iyi_toplam: round2(c.totalBestAmount),
     tasarruf_tl: round2(c.staleness?.isStale ? 0 : c.totalSavingsTL),
     fis_eski: c.staleness?.isStale ?? false,
-    fis_yasi: c.staleness?.ageLabel ?? null,
+    fis_yasi_gun: c.staleness?.ageDays ?? null,
+    // ageLabel en az "~1 hafta" der; yalnız bayat fişin uyarısı için anlamlı.
+    fis_yasi: c.staleness?.isStale ? c.staleness.ageLabel : null,
     kalemler: c.items.map((it, i) => ({
       sira: i + 1,
       ad: it.rawName,

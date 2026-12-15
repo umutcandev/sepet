@@ -84,7 +84,7 @@ const FALLBACK_TEXT =
   "Ne almak ya da pişirmek istediğini söylersen hemen bakarım. Örneğin: 2 ekmek, 1 lt süt, 500 g beyaz peynir."
 
 const MODEL_BUSY_TEXT =
-  "Yapay zeka servisi şu an yoğun (geçici bir durum). Birkaç dakika sonra tekrar dener misin?"
+  "Yapay zekâ servisi şu an yoğun (geçici bir durum). Birkaç dakika sonra tekrar dener misin?"
 
 /**
  * Kota iadesi alan hata mı. İptal almaz (bkz. refundReservation). Model

@@ -31,7 +31,7 @@ type Step = {
 
 const ONBOARDING_STEPS: Step[] = [
   {
-    title: "Yapay zeka ile sepetini oluştur",
+    title: "Yapay zekâ ile sepetini oluştur",
     description:
       "Alışveriş listeni yaz, Sepet listeni kalemlere dönüştürür ve gerçek market kataloglarıyla eşler. Tarif veya yemek adı yazarsan malzeme listesini de çıkarabilir.",
     video: "/onboarding/1-dogal-dil.mp4",
@@ -39,7 +39,7 @@ const ONBOARDING_STEPS: Step[] = [
   {
     title: "Fişini fotoğrafla, analiz edelim",
     description:
-      "Market fişinin fotoğrafını yükle; yapay zeka market adını, tarihi ve tüm kalemleri çıkarır. Ödediğin tutar, aynı sepetin bugünkü en iyi fiyatıyla karşılaştırılır.",
+      "Market fişinin fotoğrafını yükle; yapay zekâ market adını, tarihi ve tüm kalemleri çıkarır. Ödediğin tutar, aynı sepetin bugünkü en iyi fiyatıyla karşılaştırılır.",
     video: "/onboarding/2-fis-okuma.mp4",
   },
   {

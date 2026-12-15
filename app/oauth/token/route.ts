@@ -8,6 +8,7 @@ import { issueTokens, rotateRefreshToken } from "@/lib/oauth/tokens"
 import { db, oauthGrants, users } from "@/lib/db"
 import { and, eq, isNull } from "drizzle-orm"
 import { oauthTokenLimiter } from "@/lib/security/rate-limit"
+import { hashSecret } from "@/lib/auth/codes"
 
 export const runtime = "nodejs"
 
@@ -27,7 +28,9 @@ export async function POST(req: Request) {
     }
   }
 
-  const { success } = await oauthTokenLimiter.limit(`client:${clientId}`)
+  // Halka açık client_id'yi tüm kullanıcılar paylaşır; limit sunulan kimlik bilgisine göre.
+  const credential = params.code ?? params.refresh_token ?? ""
+  const { success } = await oauthTokenLimiter.limit(`cred:${hashSecret(`${clientId}|${credential}`)}`)
   if (!success) return oauthError("slow_down", "Çok fazla istek.", 429)
 
   if (params.resource && params.resource.replace(/\/+$/, "") !== MCP_RESOURCE) {
@@ -66,6 +69,7 @@ export async function POST(req: Request) {
   if (params.grant_type === "refresh_token") {
     const res = await rotateRefreshToken(params.refresh_token ?? "", clientId)
     if (!res.ok) return oauthError("invalid_grant", "Yenileme token'ı geçersiz.")
+    void touchClient(clientId)
     return oauthJson(res.tokens)
   }
 

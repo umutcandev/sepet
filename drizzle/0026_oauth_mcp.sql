@@ -30,7 +30,7 @@ DO $$ BEGIN
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;--> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "oauth_grant_user_idx" ON "oauth_grant" USING btree ("userId","createdAt" DESC);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "oauth_grant_user_idx" ON "oauth_grant" USING btree ("userId","createdAt" DESC NULLS LAST);--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "oauth_grant_user_client_idx" ON "oauth_grant" USING btree ("userId","clientId");--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "oauth_token" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -49,6 +49,7 @@ EXCEPTION
 END $$;--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "oauth_token_hash_idx" ON "oauth_token" USING btree ("tokenHash");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "oauth_token_grant_idx" ON "oauth_token" USING btree ("grantId");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "oauth_token_family_idx" ON "oauth_token" USING btree ("familyId");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "oauth_token_expires_idx" ON "oauth_token" USING btree ("expiresAt");--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "mcp_call_log" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -67,5 +68,5 @@ DO $$ BEGIN
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;--> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "mcp_call_log_user_idx" ON "mcp_call_log" USING btree ("userId","createdAt" DESC);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "mcp_call_log_user_idx" ON "mcp_call_log" USING btree ("userId","createdAt" DESC NULLS LAST);--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "mcp_call_log_created_idx" ON "mcp_call_log" USING btree ("createdAt");

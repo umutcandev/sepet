@@ -49,7 +49,7 @@ export function TermsContent() {
       <section className="space-y-2">
         <h2 className="font-medium text-foreground">1. Hizmet Hakkında</h2>
         <p>
-          Sepet, market ürünlerinin fiyatlarını karşılaştırmana ve yapay zeka
+          Sepet, market ürünlerinin fiyatlarını karşılaştırmana ve yapay zekâ
           destekli alışveriş listeleri oluşturmana yardımcı olan bir
           platformdur. Hizmeti kullanarak bu şartları kabul etmiş olursun.
         </p>
@@ -68,7 +68,7 @@ export function TermsContent() {
         </h2>
         <p>
           Hizmeti yasalara aykırı amaçlarla, sistemi kötüye kullanacak ya da
-          diğer kullanıcıları rahatsız edecek şekilde kullanamazsın. Yapay zeka
+          diğer kullanıcıları rahatsız edecek şekilde kullanamazsın. Yapay zekâ
           çıktılarının ticari kararlarda tek başına kullanılmasını önermiyoruz.
         </p>
       </section>
@@ -163,25 +163,25 @@ export function PrivacyContent() {
         </h2>
         <p>
           Verilerini hesabını tanımlayıp korumak, yakınındaki market fiyatlarını
-          getirmek, yapay zeka asistanını çalıştırmak ve hizmeti geliştirmek
+          getirmek, yapay zekâ asistanını çalıştırmak ve hizmeti geliştirmek
           için kullanırız. Verilerini satmayız, reklam ya da analiz amacıyla
           takip yapmayız.
         </p>
       </section>
       <section className="space-y-2">
-        <h2 className="font-medium text-foreground">3. Yapay Zeka İşleme</h2>
+        <h2 className="font-medium text-foreground">3. Yapay Zekâ İşleme</h2>
         <p>
           Asistana yazdığın mesajları, yüklediğin fotoğrafları ve sesli
-          kayıtlarını yanıt üretmek için yapay zeka sağlayıcılarına iletiriz.
+          kayıtlarını yanıt üretmek için yapay zekâ sağlayıcılarına iletiriz.
           Ürün eşleştirmeyi ve görsel analizini Anthropic&apos;in Claude modeli
           yapar. Sesli girişi Vercel AI Gateway üzerinden Google&apos;ın Gemini
           modeli yazıya çevirir. Claude&apos;a ulaşılamadığında yedek olarak
           yine Gemini kullanılır. Bu sağlayıcılar API üzerinden gelen verileri
-          kendi modellerini eğitmek için kullanmaz. Yapay zeka hata yapabilir,
+          kendi modellerini eğitmek için kullanmaz. Yapay zekâ hata yapabilir,
           bu yüzden ürün eşleşmelerini ve fiyatları kontrol etmeni öneririz.
         </p>
         <p>
-          Sepet hesabını MCP destekleyen bir yapay zeka uygulamasına (ChatGPT,
+          Sepet hesabını MCP destekleyen bir yapay zekâ uygulamasına (ChatGPT,
           Claude, OpenCode gibi) bağlarsan, o uygulama senin isteğinle
           hesabındaki verilere (fiyatlar, sepetler, fişler, sohbetler ve
           bağlantıda izin verdiğin diğer bilgiler) erişir. Bu veriler, seçtiğin
@@ -197,8 +197,8 @@ export function PrivacyContent() {
           >
             Ayarlar › Uygulamalar
           </Link>{" "}
-          bölümünden kaldırabilirsin. Şifren
-          sıfırlandığında ya da hesabını sildiğinde bağlantılar kendiliğinden
+          bölümünden kaldırabilirsin. Şifreni değiştirdiğinde ya da
+          sıfırladığında veya hesabını sildiğinde bağlantılar kendiliğinden
           kapanır.
         </p>
       </section>
@@ -275,7 +275,7 @@ export function PrivacyContent() {
             sonra silinir.
           </li>
           <li>
-            Bağlı yapay zeka uygulamalarının araç çağrılarına ait kayıtlar
+            Bağlı yapay zekâ uygulamalarının araç çağrılarına ait kayıtlar
             (hangi aracın ne zaman çağrıldığı, içerik olmadan) 90 gün sonra
             silinir. Kaldırılan bağlantıların kayıtları da 90 gün sonra silinir.
           </li>
@@ -379,7 +379,7 @@ export function DistanceSalesContent() {
           ile sınırlıdır ve sayaçları her ayın ilk günü (UTC) sıfırlanır.
         </p>
         <p>
-          Pro planı ayrıca bağlı yapay zeka uygulamaları (MCP) üzerinden aylık{" "}
+          Pro planı ayrıca bağlı yapay zekâ uygulamaları (MCP) üzerinden aylık{" "}
           {limitText(planLimit("pro", "mcpLookups"))} fiyat sorgusu (liste
           fiyatlama ya da fiş karşılaştırma) içerir. Bu hak, asistan
           mesajlarından ayrı sayılır ve onları azaltmaz. Ücretsiz planda bağlı
@@ -487,7 +487,7 @@ export function DistanceSalesContent() {
       <section className="space-y-2">
         <h2 className="font-medium text-foreground">9. Sorumluluk</h2>
         <p>
-          Sepet, fiyat karşılaştırma ve yapay zeka destekli alışveriş
+          Sepet, fiyat karşılaştırma ve yapay zekâ destekli alışveriş
           özellikleri sunar; market fiyatları üçüncü taraf kaynaklardan derlenir
           ve nihai fiyat ilgili satıcının kasasında belirlenir. Hizmet “olduğu
           gibi” sunulur. Bu sözleşmenin Kullanım Şartları ve Gizlilik Politikası

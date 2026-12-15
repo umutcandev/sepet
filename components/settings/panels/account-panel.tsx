@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -28,6 +29,7 @@ export function AccountPanel() {
   const { clearClientSession } = useCurrentUser()
   const [signingOut, setSigningOut] = React.useState(false)
   const [askApps, setAskApps] = React.useState(false)
+  const [includeApps, setIncludeApps] = React.useState(false)
 
   const signOutEverywhere = (includeApps: boolean) => {
     setSigningOut(true)
@@ -90,30 +92,36 @@ export function AccountPanel() {
         <SessionsTable />
       </SettingGroup>
 
-      <AlertDialog open={askApps} onOpenChange={(o) => !signingOut && setAskApps(o)}>
+      <AlertDialog
+        open={askApps}
+        onOpenChange={(o) => !signingOut && setAskApps(o)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Bağlı uygulamalar da kesilsin mi?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Tüm cihazlardan çıkış yapılsın mı?
+            </AlertDialogTitle>
             <AlertDialogDescription>
               Bağladığın yapay zekâ uygulamaları oturumlardan ayrı çalışır.
               İstersen onların erişimini de şimdi kaldırabilirsin.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="sm:flex-col-reverse sm:justify-start">
-            <AlertDialogCancel disabled={signingOut}>Vazgeç</AlertDialogCancel>
-            <Button
-              variant="outline"
+          <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+            Bağlı uygulamaların erişimini de kaldır
+            <Checkbox
+              checked={includeApps}
               disabled={signingOut}
-              onClick={() => signOutEverywhere(false)}
-            >
-              Yalnız oturumları kapat
-            </Button>
+              onCheckedChange={(v) => setIncludeApps(v === true)}
+            />
+          </label>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={signingOut}>Vazgeç</AlertDialogCancel>
             <Button
               variant="destructive"
               disabled={signingOut}
-              onClick={() => signOutEverywhere(true)}
+              onClick={() => signOutEverywhere(includeApps)}
             >
-              Uygulamaları da kes
+              Çıkış yap
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

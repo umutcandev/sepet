@@ -18,8 +18,8 @@ import { Button } from "@/components/ui/button"
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker"
 import { cn } from "@/lib/utils"
 
-/** Paylaşılan fişte görsel gizliyken görselin yeri. */
-export function ReceiptImageOmitted() {
+/** Görselin yeri: paylaşımda gizlendiyse ya da fiş görselsiz kaydedildiyse. */
+export function ReceiptImageOmitted({ reason = "hidden" }: { reason?: "hidden" | "none" }) {
   return (
     <Card>
       <CardHeader>
@@ -30,7 +30,11 @@ export function ReceiptImageOmitted() {
           <MarkerIcon>
             <RiImageLine />
           </MarkerIcon>
-          <MarkerContent>Fiş görseli gizlilik için paylaşılmadı</MarkerContent>
+          <MarkerContent>
+            {reason === "none"
+              ? "Bu fiş görselsiz kaydedildi"
+              : "Fiş görseli gizlilik için paylaşılmadı"}
+          </MarkerContent>
         </Marker>
       </CardContent>
     </Card>

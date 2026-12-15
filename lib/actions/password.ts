@@ -233,7 +233,7 @@ async function applyReset(
       .where(
         and(eq(userSessions.userId, userId), isNull(userSessions.revokedAt)),
       )
-    // Şifre sıfırlandı: yapay zekâ uygulamalarına verilen izinler de düşer.
+    // Şifre sıfırlandı: bağlı uygulamalara verilen izinler de düşer.
     await revokeGrants(userId, "all", "password_reset")
   }
   if (firstProof) {
@@ -297,7 +297,9 @@ export async function getSecurityStateAction(): Promise<{
 export async function changePasswordAction(input: {
   currentPassword: string
   newPassword: string
-}): Promise<{ ok: true; passkeys: number } | { ok: false; error: string }> {
+}): Promise<
+  { ok: true; passkeys: number; appsRevoked: number } | { ok: false; error: string }
+> {
   const session = await auth()
   if (!session?.user?.id) return { ok: false, error: "Oturum bulunamadı." }
   const uid = session.user.id
@@ -340,9 +342,11 @@ export async function changePasswordAction(input: {
     .where(and(...conditions))
   // Değişiklikten önce istenmiş bir sıfırlama bağlantısı hâlâ geçerli olmasın.
   await db.delete(passwordReset).where(eq(passwordReset.userId, uid))
+  // Hesap ele geçirilmiş olabilir: saldırganın bağladığı uygulama da düşsün.
+  const appsRevoked = await revokeGrants(uid, "all", "password_reset")
 
   if (u.email) void sendMail({ to: u.email, ...passwordChangedEmail() })
-  return { ok: true, passkeys: await countPasskeys(uid) }
+  return { ok: true, passkeys: await countPasskeys(uid), appsRevoked }
 }
 
 // Şifresiz sosyal giriş hesabı (passwordHash IS NULL) için şifre belirleme bağlantısı iste.

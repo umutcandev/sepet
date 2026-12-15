@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/blog/json-ld"
 import { siteGraphLd } from "@/lib/blog/jsonld"
 import { LoginDialogHost } from "@/components/auth/login-dialog-host"
 import { SettingsLinkHost } from "@/components/settings/settings-link-host"
+import { ConsentDialogHost } from "@/components/mcp/consent-dialog-host"
 import { LocationHost } from "@/components/location/location-host"
 import { OnboardingHost } from "@/components/onboarding/onboarding-host"
 import { PasskeyPromptHost } from "@/components/passkeys/passkey-prompt"
@@ -113,6 +114,7 @@ export default function RootLayout({
               <Suspense fallback={null}>
                 <LoginDialogHost />
                 <SettingsLinkHost />
+                <ConsentDialogHost />
               </Suspense>
               <OnboardingHost />
               <PasskeyPromptHost />

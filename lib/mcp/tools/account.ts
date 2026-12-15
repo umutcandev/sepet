@@ -10,7 +10,7 @@ import { getLocationContextForUser } from "@/lib/services/location"
 import { METRIC_NOUNS } from "@/lib/usage/limits"
 import { confirmStep } from "../confirm"
 import { McpToolError, PLANS_URL } from "../errors"
-import { idSchema, webUrl } from "../helpers"
+import { decodeCursor, encodeCursor, idSchema, sayfaSchema, webUrl } from "../helpers"
 import { defineTool } from "../tool"
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
@@ -154,13 +154,14 @@ export const oturumlariListele = defineTool({
   name: "oturumlari_listele",
   title: "Oturumlar",
   description: "Kullanıcının açık cihaz oturumlarını (cihaz, konum, son görülme) listeler.",
-  input: z.object({}).strict(),
+  input: z.object({ sayfa: sayfaSchema }).strict(),
   annotations: READ,
   scope: "account.read",
   limit: "read",
-  run: async (_input, ctx) => {
+  run: async (input, ctx) => {
     const rows = await listSessions(ctx.svc)
-    const oturumlar = rows.slice(0, 20).map((r) => ({
+    const offset = decodeCursor(input.sayfa)
+    const oturumlar = rows.slice(offset, offset + 20).map((r) => ({
       oturum_id: r.id,
       cihaz: r.deviceLabel,
       konum: r.locationLabel,
@@ -168,7 +169,11 @@ export const oturumlariListele = defineTool({
       son_gorulme: r.lastSeenAt,
     }))
     return {
-      data: { oturumlar, toplam: rows.length },
+      data: {
+        oturumlar,
+        toplam: rows.length,
+        sonraki_sayfa: offset + 20 < rows.length ? encodeCursor(offset + 20) : null,
+      },
       text: `${rows.length} açık oturum var.`,
     }
   },

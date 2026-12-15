@@ -7,6 +7,7 @@ import { getProduct, getProductByBarcode, searchProductDetails } from "@/lib/kil
 import { isBarcode, isProductId } from "@/lib/products/types"
 import { MAX_APPROVAL_ITEMS } from "@/lib/assistant/approval-limits"
 import { getBasket } from "@/lib/services/baskets"
+import { ownedConversationId } from "@/lib/data/conversations"
 import { getBasketContext } from "@/lib/services/conversation-records"
 import { updateBasketItemSelection } from "@/lib/services/basket-selection"
 import {
@@ -29,7 +30,7 @@ import {
 } from "../helpers"
 import { recordPricing, recordReceipt } from "../record"
 import { defineTool, type McpContext } from "../tool"
-import { comparisonView, matchView, productView, summaryView } from "../views"
+import { comparisonView, matchView, productView, summaryView, toOzet } from "../views"
 
 // Araç süresi istemci zaman aşımlarının (Claude 240 sn) altında kalsın.
 const TURN_BUDGET_MS = 105_000
@@ -43,8 +44,14 @@ function aiOptions(ctx: McpContext) {
   return { signal: ctx.signal, deadline: Date.now() + TURN_BUDGET_MS }
 }
 
+const isServiceFailure = (s: string) => s === "api_error" || s === "api_quota"
+
 function allFailed(statuses: string[]): boolean {
-  return statuses.length > 0 && statuses.every((s) => s === "api_error" || s === "api_quota")
+  return statuses.length > 0 && statuses.every(isServiceFailure)
+}
+
+function anyFailed(statuses: string[]): boolean {
+  return statuses.some(isServiceFailure)
 }
 
 function pricingRecord(id: string) {
@@ -85,12 +92,19 @@ export const urunAra = defineTool({
       .filter((d) => d.markets.length > 0)
       .slice(0, adet)
       .map((d) => productView(d, 5))
+    const cheapest = urunler.reduce<(typeof urunler)[number] | undefined>(
+      (best, u) =>
+        u.en_dusuk_fiyat != null && (best?.en_dusuk_fiyat == null || u.en_dusuk_fiyat < best.en_dusuk_fiyat)
+          ? u
+          : best,
+      undefined,
+    )
     return {
       data: { sorgu: input.sorgu, urunler, sonuc_sayisi: urunler.length },
       text:
         urunler.length === 0
           ? `"${input.sorgu}" için yakındaki marketlerde ürün bulunamadı.`
-          : `"${input.sorgu}" için ${urunler.length} ürün bulundu. En ucuz: ${urunler[0].ad} (${urunler[0].marketler[0]?.market ?? "?"}, ${urunler[0].en_dusuk_fiyat} TL).`,
+          : `"${input.sorgu}" için ${urunler.length} ürün bulundu.${cheapest ? ` En ucuz: ${cheapest.ad} (${cheapest.marketler[0]?.market ?? "?"}, ${cheapest.en_dusuk_fiyat} TL).` : ""}`,
     }
   },
 })
@@ -179,9 +193,27 @@ export const listeFiyatla = defineTool({
   limit: "metered",
   pro: true,
   metered: true,
+  idemInput: ({ ayrinti: _a, kalemler, ...rest }) => ({
+    ...rest,
+    kalemler: kalemler?.map((k) => ({
+      ad: k.ad.toLocaleLowerCase("tr"),
+      miktar: k.miktar,
+      birim: normalizeUnit(k.birim),
+      arama_terimi: searchTermFor(k.ad, k.arama_terimi),
+      not: k.not?.trim() || null,
+    })),
+  }),
+  present: (data, input) => (input.ayrinti === "tam" ? data : toOzet(data)),
   run: async (input, ctx) => {
     if (!input.kalemler === !input.sepet_id) {
       throw new McpToolError("gecersiz_girdi", "kalemler ya da sepet_id alanlarından yalnız birini ver.")
+    }
+    // prices izni kullanıcı verisine erişim vermez; rızada kapatılan izin burada da geçerli.
+    if (input.sepet_id && !ctx.access.scopes.includes("data.read")) {
+      throw new McpToolError("gecersiz_girdi", "Bu bağlantının kayıtlı sepetleri okuma izni yok; listeyi kalemler olarak ver.")
+    }
+    if (input.sohbet_id && !ctx.access.scopes.includes("data.write")) {
+      throw new McpToolError("gecersiz_girdi", "Bu bağlantının sohbetlere yazma izni yok; sohbet_id vermeden çağır.")
     }
     let items: ListItem[]
     if (input.sepet_id) {
@@ -204,6 +236,10 @@ export const listeFiyatla = defineTool({
       }))
     }
 
+    // Ucuz ön koşullar LLM eşleştirmesinden önce: aksi halde hata iadesiyle kota atlatılır.
+    if (input.sohbet_id && !(await ownedConversationId(input.sohbet_id, ctx.svc.userId))) {
+      throw new McpToolError("bulunamadi", "Bu sohbet bulunamadı.")
+    }
     const loc = await resolveLocation(ctx.svc.userId, input.konum)
     const parsedItems = listToParsedItems(items)
     const result = await priceShoppingList(ctx.svc, parsedItems, { loc, ai: aiOptions(ctx) })
@@ -223,20 +259,21 @@ export const listeFiyatla = defineTool({
       text: result.text,
     })
 
-    const detail = input.ayrinti ?? "ozet"
-    const kalemler = result.matches.map((m, i) => matchView(m, i, detail))
+    // Hep tam üretilir; ozet, present ile kırpılır.
+    const kalemler = result.matches.map((m, i) => matchView(m, i, "tam"))
     const eslesmeyen = kalemler.filter((k) => k.durum !== "eslesti")
     return {
       data: {
         fiyatlama_id: rec.recordId,
         sohbet_id: rec.conversationId,
         web_adresi: rec.url,
-        ...summaryView(result.summary, detail),
+        ...summaryView(result.summary, "tam"),
         kalemler,
         eslesmeyenler: eslesmeyen.map((k) => ({ sira: k.sira, ad: k.ad, oneri: k.oneri ?? null })),
         fiyat_zamani: new Date().toISOString(),
       },
       text: `${result.text}\n\nAyrıntılı görünüm: ${rec.url}`,
+      noCache: anyFailed(result.matches.map((m) => m.lookupStatus)),
     }
   },
 })
@@ -272,8 +309,8 @@ export const kalemAlternatifleri = defineTool({
     const query = match.selection?.poolQuery ?? searchAlias(match.searchQuery) ?? match.searchQuery
     const { hits } = await searchCandidatePool(query, loc)
     const current = new Set(match.selection?.userAcceptedProductIds ?? match.selection?.aiAcceptedProductIds ?? [])
+    // Kiler'in alaka sırası korunur: fiyata göre sıralamak "yumurta"da çikolata yumurtayı başa alır.
     const alternatifler = hits
-      .sort((a, b) => (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity))
       .slice(0, input.adet ?? 10)
       .map((h) => ({ ...productView(h, 3), secili: current.has(h.productId) || undefined }))
     return {
@@ -308,12 +345,17 @@ export const kalemUrununuDegistir = defineTool({
   run: async (input, ctx) => {
     const ref = pricingRecord(input.fiyatlama_id)
     const loc = await resolveLocation(ctx.svc.userId, input.konum)
-    const res = await updateBasketItemSelection(ctx.svc, loc, {
-      conversationId: ref.conversationId,
-      toolCallId: ref.toolCallId,
-      itemIndex: input.kalem_sirasi - 1,
-      productIds: input.urun_idleri,
-    })
+    const res = await updateBasketItemSelection(
+      ctx.svc,
+      loc,
+      {
+        conversationId: ref.conversationId,
+        toolCallId: ref.toolCallId,
+        itemIndex: input.kalem_sirasi - 1,
+        productIds: input.urun_idleri,
+      },
+      { updateSavedBasket: ctx.access.scopes.includes("data.write") },
+    )
     if (!res.ok) {
       const map = {
         invalid: ["gecersiz_girdi", "Girdi geçersiz; kalem sırasını ve urun_idleri'ni kontrol et."],
@@ -375,7 +417,10 @@ export const fisKarsilastir = defineTool({
   pro: true,
   metered: true,
   run: async (input, ctx) => {
-    const date = input.alis_tarihi ? new Date(input.alis_tarihi) : null
+    // Fişlerdeki GG.AA.YYYY biçimi de kabul edilir; okunamazsa bayatlık kontrolü yapılamaz.
+    const dmy = input.alis_tarihi?.trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/)
+    const iso = dmy ? `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}` : input.alis_tarihi
+    const date = iso ? new Date(iso) : null
     const purchaseDate =
       date && Number.isFinite(date.getTime()) && date.getTime() <= Date.now() + 86_400_000
         ? date.toISOString()
@@ -397,6 +442,9 @@ export const fisKarsilastir = defineTool({
       if (diff > 0.05) {
         uyarilar.push("Fiş toplamı ile kalemler uyuşmuyor, okunamayan satır olabilir.")
       }
+    }
+    if (input.alis_tarihi && !purchaseDate) {
+      uyarilar.push("Alış tarihi okunamadı; fişin eski olup olmadığı kontrol edilemedi.")
     }
 
     const loc = await resolveLocation(ctx.svc.userId, input.konum)
@@ -439,6 +487,7 @@ export const fisKarsilastir = defineTool({
         uyarilar,
       },
       text: [result.text, ...uyarilar, `Ayrıntılı görünüm: ${rec.url}`].join("\n\n"),
+      noCache: anyFailed(result.matches.map((m) => m.lookupStatus)),
     }
   },
 })

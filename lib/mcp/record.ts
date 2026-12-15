@@ -2,6 +2,7 @@ import "server-only"
 import { nanoid } from "nanoid"
 
 import { redis } from "@/lib/redis"
+import { withUserLock } from "@/lib/security/user-lock"
 import type {
   MatchResult,
   OptimizationSummary,
@@ -84,6 +85,14 @@ export async function recordPricing(
     text: string
   },
 ): Promise<RecordedPricing> {
+  return withUserLock(ctx.userId, "mcp-record", () => writePricing(ctx, grantId, opts))
+}
+
+async function writePricing(
+  ctx: ServiceCtx,
+  grantId: string,
+  opts: Parameters<typeof recordPricing>[2],
+): Promise<RecordedPricing> {
   const client = ctx.clientName ?? "MCP"
   const conv = await targetConversation(
     ctx,
@@ -146,6 +155,14 @@ export async function recordReceipt(
     comparison: ReceiptComparison
     text: string
   },
+): Promise<RecordedPricing> {
+  return withUserLock(ctx.userId, "mcp-record", () => writeReceipt(ctx, grantId, opts))
+}
+
+async function writeReceipt(
+  ctx: ServiceCtx,
+  grantId: string,
+  opts: Parameters<typeof recordReceipt>[2],
 ): Promise<RecordedPricing> {
   const client = ctx.clientName ?? "MCP"
   const r = opts.receipt

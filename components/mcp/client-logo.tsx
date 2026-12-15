@@ -1,6 +1,6 @@
 import * as React from "react"
 import Image from "next/image"
-import { RiPlugLine, RiSettings3Line } from "@remixicon/react"
+import { RiPlugLine } from "@remixicon/react"
 
 import {
   brandBySlug,
@@ -9,8 +9,6 @@ import {
   type ClientBrand,
 } from "@/lib/mcp/client-brands"
 import { cn } from "@/lib/utils"
-
-const FALLBACK = { plug: RiPlugLine, settings: RiSettings3Line }
 
 function resolve(
   name?: string | null,
@@ -26,18 +24,17 @@ function resolve(
 export function ClientLogo({
   name,
   slug,
-  fallback = "settings",
   className,
 }: {
   name?: string | null
   slug?: string | null
-  fallback?: keyof typeof FALLBACK
   className?: string
 }) {
   const brand = resolve(name, slug)
   if (!brand) {
-    const Icon = FALLBACK[fallback]
-    return <Icon aria-hidden className={cn("size-4 shrink-0", className)} />
+    return (
+      <RiPlugLine aria-hidden className={cn("size-4 shrink-0", className)} />
+    )
   }
   const url = `/client-logos/${brand.slug}${brand.mono ? "" : "-color"}.svg`
   return (
@@ -72,12 +69,13 @@ export function ClientBrandTile({
   className?: string
 }) {
   const brand = brandBySlug(slug)
+  // İç ikon karoya oranla: className ile boyut değişse de oran korunur.
   const frame =
     "flex size-14 shrink-0 items-center justify-center rounded-[18.25%] smooth-shadow-ring-xs"
   if (!brand) {
     return (
       <span className={cn(frame, "bg-muted/60", className)}>
-        <RiSettings3Line aria-hidden className="size-6 text-muted-foreground" />
+        <RiPlugLine aria-hidden className="size-[43%] text-muted-foreground" />
       </span>
     )
   }
@@ -91,12 +89,12 @@ export function ClientBrandTile({
           width={30}
           height={30}
           unoptimized
-          className="size-7.5 object-contain"
+          className="size-[54%] object-contain"
         />
       ) : (
         <span
           aria-hidden
-          className="inline-block size-7"
+          className="inline-block size-1/2"
           style={{
             backgroundColor: tile.fg.color,
             ...maskStyle(

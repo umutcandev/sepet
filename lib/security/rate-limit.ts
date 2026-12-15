@@ -305,6 +305,14 @@ export const oauthAuthorizeLimiter = new Ratelimit({
   analytics: true,
 })
 
+// Önbellekte olmayan CIMD belgesi getirmeleri, hedef host başına.
+export const oauthCimdFetchLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(10, "1 m"),
+  prefix: "rl:oauth:cimd",
+  analytics: true,
+})
+
 export const oauthTokenLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(30, "1 m"),

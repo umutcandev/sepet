@@ -11,6 +11,22 @@ import { resolveClient } from "@/lib/oauth/clients"
 import { upsertGrant } from "@/lib/oauth/grants"
 import { buildRedirect } from "@/lib/oauth/redirect"
 import { deleteAuthRequest, getAuthRequest, issueAuthCode } from "@/lib/oauth/requests"
+import { loadConsentView, type ConsentView } from "@/lib/oauth/consent-view"
+
+const viewSchema = z.object({
+  istek: z.string().max(64).optional(),
+  hata: z.string().max(40).optional(),
+})
+
+/** Ana sayfadaki rıza dialog'u için durum (oturum sunucuda okunur). */
+export async function loadConsentViewAction(
+  input: z.input<typeof viewSchema>,
+): Promise<ConsentView> {
+  const session = await auth()
+  const parsed = viewSchema.safeParse(input)
+  if (!parsed.success) return { kind: "error", code: "suresi_doldu" }
+  return loadConsentView(parsed.data, session?.user?.id ?? null)
+}
 
 export type ConsentResult =
   | { ok: true; redirectTo: string }

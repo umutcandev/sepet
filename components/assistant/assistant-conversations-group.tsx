@@ -143,7 +143,7 @@ function ConversationStateIcon({
     ? { icon: <TypingDots />, label: "İşleniyor…" }
     : client
       ? {
-          icon: <ClientLogo name={client} fallback="plug" />,
+          icon: <ClientLogo name={client} />,
           label: `${client} üzerinden`,
         }
       : status === "completed"

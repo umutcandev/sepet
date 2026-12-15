@@ -50,11 +50,15 @@ const RETRYABLE: ReadonlySet<McpErrorCode> = new Set([
 ])
 
 export function errorResult(err: McpToolError): ToolResult {
+  const structuredContent = {
+    hata: { kod: err.code, ...err.extra, tekrar_dene: RETRYABLE.has(err.code) },
+  }
   return {
     isError: true,
-    content: [{ type: "text", text: err.message }],
-    structuredContent: {
-      hata: { kod: err.code, ...err.extra, tekrar_dene: RETRYABLE.has(err.code) },
-    },
+    content: [
+      { type: "text", text: err.message },
+      { type: "text", text: JSON.stringify(structuredContent) },
+    ],
+    structuredContent,
   }
 }

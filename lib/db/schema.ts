@@ -811,6 +811,7 @@ export const oauthTokens = pgTable(
   (t) => [
     uniqueIndex("oauth_token_hash_idx").on(t.tokenHash),
     index("oauth_token_grant_idx").on(t.grantId),
+    index("oauth_token_family_idx").on(t.familyId),
     index("oauth_token_expires_idx").on(t.expiresAt),
   ],
 )

@@ -65,9 +65,13 @@ const UNIT_ALIASES: Record<string, Unit> = {
 
 /** Zayıf modellerin enum dışı birimlerini hataya düşürmeden çevirir. */
 export function normalizeUnit(raw: string | undefined): Unit {
-  const key = (raw ?? "").trim().toLocaleLowerCase("tr").replace(/\.$/, "")
-  if ((UNIT_VALUES as readonly string[]).includes(key)) return key as Unit
-  return UNIT_ALIASES[key] ?? "adet"
+  // tr küçültme ASCII "I"yı "ı" yapar ("KILO" → "kılo"); ikisi de denenir.
+  const tr = (raw ?? "").trim().toLocaleLowerCase("tr").replace(/\.$/, "")
+  for (const key of [tr, tr.replace(/ı/g, "i")]) {
+    if ((UNIT_VALUES as readonly string[]).includes(key)) return key as Unit
+    if (UNIT_ALIASES[key]) return UNIT_ALIASES[key]
+  }
+  return "adet"
 }
 
 /** arama_terimi yoksa addan deterministik türetilir (marka/miktar atılır). */
@@ -116,7 +120,7 @@ export async function resolveLocation(
   if (!saved) {
     throw new McpToolError(
       "konum_gerekli",
-      "Kullanıcının kayıtlı konumu yok. Kullanıcıya adresini sor; konum_ayarla ile kaydet ya da bu sorgu için konum parametresi ver.",
+      "Kullanıcının kayıtlı konumu yok. Kullanıcıya adresini sor ve bu sorgu için konum parametresini ver; konum_ayarla aracın varsa kalıcı olarak da kaydedebilirsin.",
     )
   }
   return {

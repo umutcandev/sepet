@@ -70,7 +70,7 @@ function guardedLookup(
 
 export async function fetchPublicJson(rawUrl: string): Promise<unknown> {
   const url = new URL(rawUrl)
-  if (url.protocol !== "https:" || url.username || url.password) {
+  if (url.protocol !== "https:" || url.username || url.password || url.port) {
     throw new Error("insecure_url")
   }
   if (isIP(url.hostname.replace(/^\[|\]$/g, ""))) throw new Error("ip_literal")
@@ -109,6 +109,9 @@ export async function fetchPublicJson(rawUrl: string): Promise<unknown> {
         res.on("error", reject)
       },
     )
+    // `timeout` her veri parçasında sıfırlanır; yavaş akıtan sunucuya karşı toplam süre sınırı.
+    const deadline = setTimeout(() => req.destroy(new Error("timeout")), TIMEOUT_MS)
+    req.on("close", () => clearTimeout(deadline))
     req.on("timeout", () => req.destroy(new Error("timeout")))
     req.on("error", reject)
     req.end()

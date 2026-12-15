@@ -20,7 +20,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import type { ConnectedAppRow } from "@/lib/actions/connected-apps"
-import { ClientLogo } from "@/components/mcp/client-logo"
+import { ClientBrandTile } from "@/components/mcp/client-logo"
+import { brandForName } from "@/lib/mcp/client-brands"
 
 const dtFmt = new Intl.DateTimeFormat("tr-TR", {
   day: "numeric",
@@ -58,9 +59,10 @@ export function ConnectedAppsTable({
           >
             <TableCell>
               <span className="flex items-center gap-2.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
-                  <ClientLogo name={r.clientName} />
-                </span>
+                <ClientBrandTile
+                  slug={brandForName(r.clientName)?.slug ?? null}
+                  className="size-8"
+                />
                 <span className="flex flex-col">
                   <span className="font-medium">{r.clientName}</span>
                   <span className="text-xs text-muted-foreground">
@@ -86,7 +88,7 @@ export function ConnectedAppsTable({
                     aria-label={`${r.clientName} eylemleri`}
                     disabled={busyId === r.id}
                     hitArea
-                    className="sm:opacity-0 sm:group-hover:opacity-100 sm:aria-expanded:opacity-100"
+                    className="sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:aria-expanded:opacity-100"
                   >
                     <RiMoreLine />
                   </Button>
@@ -136,8 +138,13 @@ function AppsSkeleton() {
         {[0, 1].map((r) => (
           <TableRow key={r} className="table-zebra hover:bg-transparent">
             <TableCell>
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="mt-1 h-3 w-32" />
+              <span className="flex items-center gap-2.5">
+                <Skeleton className="size-8 shrink-0 rounded-lg" />
+                <span className="flex flex-col">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="mt-1 h-3 w-32" />
+                </span>
+              </span>
             </TableCell>
             <TableCell>
               <Skeleton className="h-4 w-14" />

@@ -84,9 +84,66 @@ function SettingsNavList({
     el.addEventListener("scroll", update, { passive: true })
     const ro = new ResizeObserver(update)
     ro.observe(el)
+
+    // Fareyle sürükleyerek kaydırma (dokunmatik zaten yerel kayar). 4 px'ten
+    // kısa hareket tıklamadır; sürükleme sonrası tıklama sekme seçmez.
+    let drag: { x: number; left: number; moved: boolean } | null = null
+    let suppressClick = false
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return
+      if (el.scrollWidth <= el.clientWidth) return
+      drag = { x: e.clientX, left: el.scrollLeft, moved: false }
+    }
+    const onMove = (e: PointerEvent) => {
+      if (!drag) return
+      const dx = e.clientX - drag.x
+      if (!drag.moved) {
+        if (Math.abs(dx) < 4) return
+        drag.moved = true
+        el.setPointerCapture(e.pointerId)
+        el.style.cursor = "grabbing"
+      }
+      el.scrollLeft = drag.left - dx
+    }
+    const onUp = (e: PointerEvent) => {
+      if (drag?.moved) {
+        suppressClick = true
+        window.setTimeout(() => (suppressClick = false), 0)
+        if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
+      }
+      drag = null
+      el.style.cursor = ""
+    }
+    const onClick = (e: MouseEvent) => {
+      if (!suppressClick) return
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    // Dikey tekerlek yatay kaydırır; trackpad'in yatay hareketi olduğu gibi kalır.
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+      const max = el.scrollWidth - el.clientWidth
+      const next = Math.max(0, Math.min(max, el.scrollLeft + e.deltaY))
+      if (next === el.scrollLeft) return
+      e.preventDefault()
+      el.scrollLeft = next
+    }
+    el.addEventListener("pointerdown", onDown)
+    el.addEventListener("pointermove", onMove)
+    el.addEventListener("pointerup", onUp)
+    el.addEventListener("pointercancel", onUp)
+    el.addEventListener("click", onClick, true)
+    el.addEventListener("wheel", onWheel, { passive: false })
+
     return () => {
       el.removeEventListener("scroll", update)
       ro.disconnect()
+      el.removeEventListener("pointerdown", onDown)
+      el.removeEventListener("pointermove", onMove)
+      el.removeEventListener("pointerup", onUp)
+      el.removeEventListener("pointercancel", onUp)
+      el.removeEventListener("click", onClick, true)
+      el.removeEventListener("wheel", onWheel)
     }
   }, [])
 
@@ -106,7 +163,7 @@ function SettingsNavList({
     <ul
       ref={listRef}
       style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK }}
-      className="relative flex min-w-0 flex-1 [scrollbar-width:none] gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+      className="relative flex min-w-0 flex-1 [scrollbar-width:none] gap-1 overflow-x-auto overscroll-x-contain select-none [&::-webkit-scrollbar]:hidden"
     >
       {NAV_ITEMS.map((item) => {
         const isActive = tab === item.key

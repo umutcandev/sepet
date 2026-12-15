@@ -12,6 +12,13 @@ import { defineTool } from "../tool"
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
 
+// Her adreste geçen kelimeler uyuşma sayılmaz ("Mahallesi" eşleşmesi gibi).
+const GENERIC_ADDRESS_WORDS = new Set([
+  "mahallesi", "mahalle", "mah", "merkez", "merkezi", "caddesi", "cadde", "cad",
+  "sokak", "sokagi", "sok", "bulvari", "bulvar", "koyu", "ilcesi", "ili", "sitesi",
+  "apartmani", "blok", "turkiye", "turkey", "yolu", "meydani", "kume", "evleri",
+])
+
 function fold(s: string | null | undefined): string {
   return (s ?? "")
     .toLocaleLowerCase("tr")
@@ -184,7 +191,8 @@ export const konumAyarla = defineTool({
       )
     }
     if (geo && !input.adres_uyusmazligini_onayla) {
-      const words = (t: string | null) => fold(t).split(" ").filter((w) => w.length > 2)
+      const words = (t: string | null) =>
+        fold(t).split(" ").filter((w) => w.length > 2 && !GENERIC_ADDRESS_WORDS.has(w))
       const resolved = new Set([geo.province, geo.district, geo.label].flatMap(words))
       const agrees = words(input.adres).some((w) => resolved.has(w))
       if (!agrees && resolved.size > 0) {
@@ -200,9 +208,14 @@ export const konumAyarla = defineTool({
     const radius = nearestRadius(input.yaricap_km)
     let depots = await nearbyDepots(lat, lng, radius)
     if (input.zincirler?.length) {
-      const wanted = new Set(
-        input.zincirler.map((z) => fold(MARKETS.find((m) => fold(m.name) === fold(z))?.name ?? z)),
-      )
+      const unknown = input.zincirler.filter((z) => !MARKETS.some((m) => fold(m.name) === fold(z)))
+      if (unknown.length > 0) {
+        throw new McpToolError(
+          "gecersiz_girdi",
+          `Tanınmayan zincir: ${unknown.join(", ")}. Geçerli adlar: ${MARKETS.map((m) => m.name).join(", ")}.`,
+        )
+      }
+      const wanted = new Set(input.zincirler.map(fold))
       depots = depots.filter((d) => wanted.has(fold(d.market)))
     }
     if (depots.length === 0) {

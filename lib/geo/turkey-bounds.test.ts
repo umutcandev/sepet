@@ -17,6 +17,9 @@ const INSIDE: Array<[string, number, number]> = [
   ["Sinop", 42.02, 35.15],
   ["Antakya", 36.2, 36.16],
   ["Bodrum", 37.035, 27.43],
+  ["Marmara Adası", 40.615, 27.62],
+  ["Avşa", 40.51, 27.5],
+  ["Büyükada", 40.858, 29.12],
 ]
 
 const OUTSIDE: Array<[string, number, number]> = [

@@ -1,5 +1,6 @@
 import "server-only"
 import { randomBytes, randomUUID } from "node:crypto"
+import { after } from "next/server"
 import { and, eq, gt, isNull, lt } from "drizzle-orm"
 
 import { db, oauthGrants, oauthTokens, users } from "@/lib/db"
@@ -20,6 +21,7 @@ import { ACCESS_CACHE_PREFIX, revokeGrants, touchGrant } from "./grants"
 const ACCESS_PREFIX = "sp_at_"
 const REFRESH_PREFIX = "sp_rt_"
 const CACHE_TTL_S = 60
+const REUSE_GRACE_MS = 30_000
 
 export type AccessContext = {
   userId: string
@@ -126,7 +128,7 @@ export async function verifyAccessToken(token: string): Promise<AccessContext | 
     expiresAt: Math.floor(row.expiresAt.getTime() / 1000),
   }
   await redis.set(cacheKey, ctx, { ex: CACHE_TTL_S }).catch(() => {})
-  void touchGrant(row.grantId)
+  after(() => touchGrant(row.grantId))
   return ctx
 }
 
@@ -158,11 +160,18 @@ export async function rotateRefreshToken(
     .returning({ grantId: oauthTokens.grantId, familyId: oauthTokens.familyId })
 
   if (!claimed) {
+    // Süresi dolmuş ya da az önce kullanılmış (ağ hatasıyla yeniden denenen) token çalıntı sayılmaz.
     const [reused] = await db
       .select({ grantId: oauthTokens.grantId, userId: oauthGrants.userId })
       .from(oauthTokens)
       .innerJoin(oauthGrants, eq(oauthGrants.id, oauthTokens.grantId))
-      .where(and(eq(oauthTokens.tokenHash, hash), eq(oauthTokens.kind, "refresh")))
+      .where(
+        and(
+          eq(oauthTokens.tokenHash, hash),
+          eq(oauthTokens.kind, "refresh"),
+          lt(oauthTokens.usedAt, new Date(Date.now() - REUSE_GRACE_MS)),
+        ),
+      )
       .limit(1)
     if (reused) {
       console.warn("[oauth] refresh token reuse, grant revoked", reused.grantId)
@@ -185,12 +194,22 @@ export async function rotateRefreshToken(
     return { ok: false, error: "invalid_grant" }
   }
 
-  const tokens = await issueTokens({
-    grantId: claimed.grantId,
-    scopes: grant.scopes as Scope[],
-    familyId: claimed.familyId,
-  })
-  return { ok: true, tokens }
+  try {
+    const tokens = await issueTokens({
+      grantId: claimed.grantId,
+      scopes: grant.scopes as Scope[],
+      familyId: claimed.familyId,
+    })
+    return { ok: true, tokens }
+  } catch (err) {
+    // Neon HTTP'de transaction yok: yeni token yazılamadıysa eskisi yeniden kullanılabilsin.
+    await db
+      .update(oauthTokens)
+      .set({ usedAt: null })
+      .where(eq(oauthTokens.tokenHash, hash))
+      .catch(() => {})
+    throw err
+  }
 }
 
 /** RFC 7009: bilinmeyen token da başarılı sayılır. */

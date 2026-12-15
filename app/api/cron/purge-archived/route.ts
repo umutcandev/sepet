@@ -15,6 +15,7 @@ import {
   mcpCallLogs,
   oauthClients,
   oauthGrants,
+  oauthTokens,
 } from "@/lib/db"
 import { deletePolarCustomer } from "@/lib/polar/account"
 import {
@@ -219,6 +220,20 @@ export async function GET(req: Request) {
           eq(oauthClients.kind, "dcr"),
           lt(oauthClients.createdAt, dcrCutoff),
           or(isNull(oauthClients.lastUsedAt), lt(oauthClients.lastUsedAt, dcrCutoff)),
+          sql`NOT EXISTS (SELECT 1 FROM ${oauthGrants} WHERE ${oauthGrants.clientId} = ${oauthClients.clientId} AND ${oauthGrants.revokedAt} IS NULL)`,
+        ),
+      )
+    // Canlı token'ı kalmamış ve 60 gündür kullanılmayan izin 10'luk sınırı doldurmasın.
+    const nowIso = new Date().toISOString()
+    const idleIso = new Date(Date.now() - 60 * DAY_MS).toISOString()
+    await db
+      .update(oauthGrants)
+      .set({ revokedAt: new Date(), revokedReason: "expired" })
+      .where(
+        and(
+          isNull(oauthGrants.revokedAt),
+          sql`coalesce(${oauthGrants.lastUsedAt}, ${oauthGrants.createdAt}) < ${idleIso}`,
+          sql`NOT EXISTS (SELECT 1 FROM ${oauthTokens} WHERE ${oauthTokens.grantId} = ${oauthGrants.id} AND ${oauthTokens.expiresAt} > ${nowIso})`,
         ),
       )
     await db.delete(oauthGrants).where(lt(oauthGrants.revokedAt, sessionCutoff))

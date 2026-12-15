@@ -11,9 +11,9 @@ import { oauthAuthorizeLimiter } from "@/lib/security/rate-limit"
 export const runtime = "nodejs"
 
 // İstemci ve redirect doğrulanmadan hata asla redirect_uri'ye gönderilmez;
-// rıza sayfamızda gösterilir.
+// ana sayfadaki bağlantı dialog'unda gösterilir.
 function consentError(code: string) {
-  return NextResponse.redirect(`${ISSUER}/baglanti/onay?hata=${code}`, 303)
+  return NextResponse.redirect(`${ISSUER}/?baglanti_hata=${code}`, 303)
 }
 
 export async function GET(req: Request) {
@@ -67,5 +67,5 @@ export async function GET(req: Request) {
     scopes: parseScopes(p.get("scope")),
     createdAt: Date.now(),
   })
-  return NextResponse.redirect(`${ISSUER}/baglanti/onay?istek=${id}`, 303)
+  return NextResponse.redirect(`${ISSUER}/?baglanti=${id}`, 303)
 }

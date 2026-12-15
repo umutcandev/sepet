@@ -61,6 +61,10 @@ export function AppsPanel() {
         <div className="pt-1">
           {data ? (
             <CopyField value={data.serverUrl} label="Adresi kopyala" />
+          ) : failed ? (
+            <p className="text-sm text-muted-foreground">
+              Bağlantı adresi yüklenemedi. Lütfen tekrar dene.
+            </p>
           ) : (
             <Skeleton className="h-9 w-full rounded-lg" />
           )}

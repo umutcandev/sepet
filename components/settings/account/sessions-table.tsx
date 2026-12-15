@@ -179,7 +179,7 @@ export function SessionsTable() {
                     disabled={busyId === r.id}
                     // Mobilde her zaman görünür; masaüstünde hover/açıkken belirir.
                     hitArea
-                    className="sm:opacity-0 sm:group-hover:opacity-100 sm:aria-expanded:opacity-100"
+                    className="sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:aria-expanded:opacity-100"
                   >
                     <RiMoreLine />
                   </Button>

@@ -67,6 +67,8 @@ export async function updateBasketItemSelection(
   ctx: ServiceCtx,
   loc: LocationContext,
   raw: SelectionInput,
+  /** false: kayıtlı sepete dokunma (yazma izni olmayan MCP bağlantısı). */
+  { updateSavedBasket = true }: { updateSavedBasket?: boolean } = {},
 ): Promise<UpdateSelectionResult> {
   const { userId } = ctx
   const parsed = selectionInputSchema.safeParse(raw)
@@ -173,18 +175,20 @@ export async function updateBasketItemSelection(
     // Mesaj yazıldıktan sonra kayıt düşerse kart doğrudur, kayıt eski kalır.
     let savedBasketId: string | null = null
     let savedBasketFailed = false
-    try {
-      savedBasketId = await updateSavedBasketSelection({
-        userId,
-        conversationId: input.conversationId,
-        toolCallId: input.toolCallId,
-        itemIndex: input.itemIndex,
-        match: updated,
-        summary,
-      })
-    } catch (err) {
-      logError("[basket-selection] saved basket update failed", err)
-      savedBasketFailed = true
+    if (updateSavedBasket) {
+      try {
+        savedBasketId = await updateSavedBasketSelection({
+          userId,
+          conversationId: input.conversationId,
+          toolCallId: input.toolCallId,
+          itemIndex: input.itemIndex,
+          match: updated,
+          summary,
+        })
+      } catch (err) {
+        logError("[basket-selection] saved basket update failed", err)
+        savedBasketFailed = true
+      }
     }
 
     console.log(

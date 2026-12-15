@@ -568,7 +568,8 @@ export const paylasimOlustur = defineTool({
       onay_kodu: onaySchema,
     })
     .strict(),
-  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  // Veriyi herkese açar: istemci ayrıca onay istesin diye yıkıcı işaretli.
+  annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   scope: "data.write",
   limit: "write",
   run: async (input, ctx) => {
@@ -624,6 +625,9 @@ export const paylasimiKaldir = defineTool({
   run: async (input, ctx) => {
     if (input.tumu) {
       const list = await listSharedLinks(ctx.svc)
+      if (list.failed.length > 0) {
+        throw new McpToolError("servis_kullanilamiyor", "Paylaşımlar şu an listelenemedi. Birazdan tekrar dene.")
+      }
       if (list.links.length === 0) return { data: { kaldirilan: 0 }, text: "Paylaşım bağlantısı yok." }
       const preview = await confirmStep(ctx, "paylasimi_kaldir:tumu", ["all"], input.onay_kodu, {
         action: `Kapatılacak ${list.links.length} paylaşım`,
@@ -638,7 +642,8 @@ export const paylasimiKaldir = defineTool({
       throw new McpToolError("gecersiz_girdi", "tur ve id ver ya da tumu: true kullan.")
     }
     const kind = KIND[input.tur]
-    const title = (await shareTitle(ctx.svc, kind, input.id)) ?? "Kayıt"
+    const title = await shareTitle(ctx.svc, kind, input.id)
+    if (!title) throw new McpToolError("bulunamadi", "Kayıt bulunamadı.")
     const preview = await confirmStep(ctx, `paylasimi_kaldir:${kind}`, [input.id], input.onay_kodu, {
       action: "Paylaşımı kapatılacak",
       items: [{ id: input.id, ad: title }],

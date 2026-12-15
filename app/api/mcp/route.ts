@@ -29,10 +29,8 @@ function originAllowed(req: Request): boolean {
 const accessByToken = new WeakMap<Request, AccessContext>()
 
 async function verify(req: Request, token?: string): Promise<AuthInfo | undefined> {
-  if (!token) return undefined
-  const access = await verifyAccessToken(token)
-  if (!access) return undefined
-  accessByToken.set(req, access)
+  const access = accessByToken.get(req)
+  if (!token || !access) return undefined
   return {
     token,
     clientId: access.clientId,
@@ -99,6 +97,17 @@ const authed = withMcpAuth(handle, verify, {
 async function entry(req: Request): Promise<Response> {
   if (!mcpEnabled()) return new Response("Not Found", { status: 404 })
   if (!originAllowed(req)) return jsonRpcError(403, "origin_not_allowed")
+  // DB/Redis kesintisi 401 olmasın: istemci gereksiz yere yeniden yetkilendirme başlatır.
+  const token = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1]
+  if (token) {
+    try {
+      const access = await verifyAccessToken(token)
+      if (access) accessByToken.set(req, access)
+    } catch (err) {
+      console.error("[mcp] token verification failed", err)
+      return jsonRpcError(503, "temporarily_unavailable", { "Retry-After": "5" })
+    }
+  }
   return authed(req)
 }
 

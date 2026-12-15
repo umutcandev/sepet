@@ -633,8 +633,8 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                             variant="secondary"
                             className="shrink-0 gap-1.5 pl-1.5 font-normal"
                           >
-                            <ClientLogo name={c.clientName} fallback="plug" className="size-3.5" />
-                            {c.clientName}
+                            <ClientLogo name={c.clientName} className="size-3.5" />
+                            <span className="max-sm:sr-only">{c.clientName}</span>
                           </Badge>
                         ) : null}
                         {c.starred ? (
@@ -662,8 +662,8 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                               variant="secondary"
                               className="shrink-0 gap-1.5 pl-1.5 font-normal"
                             >
-                              <ClientLogo name={c.clientName} fallback="plug" className="size-3.5" />
-                              {c.clientName}
+                              <ClientLogo name={c.clientName} className="size-3.5" />
+                              <span className="max-sm:sr-only">{c.clientName}</span>
                             </Badge>
                           ) : null}
                           {c.starred ? (

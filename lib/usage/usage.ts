@@ -47,7 +47,7 @@ function resolvePeriod(
 
 // reserveQuota'nın tek okuması: plan (limit için) + abonelik başlangıcı (pencere
 // için) aynı satırdan gelir, ekstra round-trip yok.
-async function getQuotaContext(
+export async function getQuotaContext(
   userId: string,
 ): Promise<{ plan: Plan; key: string; resetAt: Date }> {
   const [row] = await db

@@ -402,7 +402,8 @@ export function VoiceInput({
         />
         <span
           className={cn(
-            "px-1 text-xs",
+            // Sabit genişlik: rakamlar değiştikçe durdur butonu kaymasın.
+            "min-w-[5ch] px-1 text-center text-xs",
             warn ? "text-destructive" : "text-muted-foreground",
           )}
         >
