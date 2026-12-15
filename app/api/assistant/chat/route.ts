@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { revalidatePath } from "next/cache"
 import {
   APICallError,
   NoObjectGeneratedError,
@@ -23,11 +24,8 @@ import {
   generateChatTitle,
   parseShoppingList,
   analyzeImage,
-  lookupProducts,
-  suggestQueries,
   type LookupProgress,
 } from "@/lib/ai/tools"
-import { packageSizeOf } from "@/lib/ai/effective-cost"
 import {
   textStart,
   textDelta,
@@ -40,8 +38,7 @@ import {
   toolOutputError,
   dataPart,
 } from "@/lib/assistant/ui-chunks"
-import { computeOptimization } from "@/lib/ai/optimize"
-import { buildDraftText, buildSummaryText } from "@/lib/assistant/summary-text"
+import { buildDraftText } from "@/lib/assistant/summary-text"
 import {
   buildConversationContext,
   lastBasketItems,
@@ -49,10 +46,6 @@ import {
 } from "@/lib/assistant/conversation-context"
 import { collectUserSelections } from "@/lib/assistant/user-selections"
 import type { CarriedSelection } from "@/lib/ai/match-result"
-import {
-  buildReceiptComparisonText,
-  computeReceiptComparison,
-} from "@/lib/assistant/receipt-comparison"
 import {
   STOPPED_PART_TYPE,
   approvalKind,
@@ -62,7 +55,14 @@ import { isAbortError, logError } from "@/lib/ai/telemetry"
 import { getUserLocationContext } from "@/lib/auth/location"
 import type { LocationContext } from "@/lib/location/context"
 import type { BasketDraft, ImageAnalysis, ParsedItem } from "@/lib/ai/schemas"
-import { createConversation } from "@/lib/actions/conversations"
+import { webCtx } from "@/lib/services/context"
+import { createConversation, titleFromMessage } from "@/lib/services/conversations"
+import {
+  compareReceipt,
+  listToParsedItems,
+  priceShoppingList,
+  receiptToParsedItems,
+} from "@/lib/services/pricing"
 import {
   appendMessages,
   setConversationTitle,
@@ -424,9 +424,10 @@ export async function POST(req: Request) {
   // çağrılmadığı için rezerve edilen slotu iade et.
   if (!conversationId) {
     try {
-      const created = await createConversation({
-        firstUserMessage: lastUserMessage,
+      const created = await createConversation(webCtx(userId), {
+        title: titleFromMessage(lastUserMessage),
       })
+      revalidatePath("/asistan", "layout")
       conversationId = created.id
       createdTitle = created.title
       createdNewConversation = true
@@ -922,30 +923,22 @@ async function runAssistantTurn({
 
   if (mode.kind === "receiptApproval") {
     const p = mode.payload
-    const parsedItems: ParsedItem[] = p.items.map((it) => ({
-      name: it.rawName,
-      searchQuery: it.searchQuery,
-      // Fişte quantity adettir (karşılaştırma onu kullanır); eşleştirme aynı
-      // boyuttaki ürünü seçsin diye boyut satırın adından okunur.
-      ...(packageSizeOf(it.rawName) ?? { quantity: it.quantity, unit: it.unit }),
-    }))
+    const parsedItems = receiptToParsedItems(p.items)
 
     const lookupCallId = nanoid()
     writer.write(
       toolInputAvailable(lookupCallId, "lookupProducts", { items: parsedItems }),
     )
 
-    // lookupProducts iptalde patlamaz (eşleştirme LLM'i düşerse ilk adaya
-    // geri döner); durdurulduysa sonucu burada bırak.
-    const { matches } = await lookupProducts(
+    // lookupProducts iptalde patlamaz; durdurulduysa null döner.
+    const result = await compareReceipt(
+      webCtx(userId),
+      { items: p.items, purchaseDate: p.purchaseDate },
       parsedItems,
-      loc,
-      aiOpts,
-      undefined,
-      userId,
-      lookupProgress(writer, lookupCallId),
+      { loc, ai: aiOpts, onProgress: lookupProgress(writer, lookupCallId) },
     )
-    if (signal?.aborted) return STOPPED_TURN
+    if (!result) return STOPPED_TURN
+    const { matches, summary, comparison } = result
 
     writer.write(toolOutputAvailable(lookupCallId, { matches }))
 
@@ -953,16 +946,8 @@ async function runAssistantTurn({
     writer.write(
       toolInputAvailable(summarizeCallId, "summarizeOptimization", { matches }),
     )
-
-    const summary = computeOptimization(matches)
-
     writer.write(toolOutputAvailable(summarizeCallId, summary))
 
-    const comparison = computeReceiptComparison(
-      p.items,
-      matches,
-      p.purchaseDate ?? null,
-    )
     const compareCallId = nanoid()
     writer.write(toolInputAvailable(compareCallId, "receiptComparison", {}))
     writer.write(
@@ -981,41 +966,28 @@ async function runAssistantTurn({
       }),
     )
 
-    await emitText(writer, buildReceiptComparisonText(comparison))
+    await emitText(writer, result.text)
     return { awaiting: false }
   }
 
   if (mode.kind === "basketApproval") {
     const p = mode.payload
-    const parsedItems: ParsedItem[] = p.items.map((it) => ({
-      name: it.rawName,
-      searchQuery: it.searchQuery,
-      quantity: it.quantity,
-      unit: it.unit,
-      note: it.note?.trim() || null,
-    }))
+    const parsedItems = listToParsedItems(p.items)
 
     const lookupCallId = nanoid()
     writer.write(
       toolInputAvailable(lookupCallId, "lookupProducts", { items: parsedItems }),
     )
 
-    // Kullanıcının bu sohbette Sepet Özeti'nden elle seçtiği ürünler aynı
-    // kalem tekrar geçince yeniden asistana bırakılmaz (bkz. collectUserSelections).
-    const { matches: found } = await lookupProducts(
-      parsedItems,
+    // Kullanıcının elle seçtiği ürünler (carried) yeniden asistana bırakılmaz.
+    const result = await priceShoppingList(webCtx(userId), parsedItems, {
       loc,
-      aiOpts,
+      ai: aiOpts,
       carried,
-      userId,
-      lookupProgress(writer, lookupCallId),
-    )
-    if (signal?.aborted) return STOPPED_TURN // bkz. fiş onayındaki aynı kontrol
-
-    // Eşleşmeyen kalemlere "… mı demek istedin?" önerisi. Fiş turunda
-    // eşleşmeyenler karşılaştırma tablosunda kalıyor, orada öneri yok.
-    const matches = await suggestQueries(found, loc, aiOpts, userId)
-    if (signal?.aborted) return STOPPED_TURN
+      onProgress: lookupProgress(writer, lookupCallId),
+    })
+    if (!result) return STOPPED_TURN
+    const { matches, summary } = result
 
     writer.write(toolOutputAvailable(lookupCallId, { matches }))
 
@@ -1023,9 +995,6 @@ async function runAssistantTurn({
     writer.write(
       toolInputAvailable(summarizeCallId, "summarizeOptimization", { matches }),
     )
-
-    const summary = computeOptimization(matches)
-
     writer.write(toolOutputAvailable(summarizeCallId, summary))
 
     // Save kartı için tüm bağlamı tek bir tool-output'ta topla.
@@ -1035,7 +1004,7 @@ async function runAssistantTurn({
       toolOutputAvailable(contextCallId, { items: p.items, matches, summary }),
     )
 
-    await emitText(writer, buildSummaryText(summary, matches))
+    await emitText(writer, result.text)
     return { awaiting: false }
   }
 

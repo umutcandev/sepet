@@ -45,6 +45,10 @@ import { MarketLogo } from "@/components/market-logo"
 import { useLocationDialog } from "@/lib/stores/location-dialog"
 import { locationStore, useUserLocation } from "@/lib/stores/location"
 import { saveUserLocation } from "@/lib/actions/location"
+import {
+  OUTSIDE_TURKEY_MESSAGE,
+  isOutsideTurkeyError,
+} from "@/lib/location/context"
 import { reverseGeocode } from "@/lib/geocode"
 import { TR_PROVINCES, type Province } from "@/lib/location/tr-provinces"
 import { DISTANCE_OPTIONS } from "@/lib/location/nearby-depots"
@@ -287,7 +291,11 @@ export function LocationModal() {
         depotIds,
       })
       if (!res.ok) {
-        toast.error("Konum kaydedilemedi, lütfen tekrar dene.")
+        toast.error(
+          isOutsideTurkeyError(res.error)
+            ? OUTSIDE_TURKEY_MESSAGE
+            : "Konum kaydedilemedi, lütfen tekrar dene."
+        )
         return
       }
       locationStore.set({
@@ -377,7 +385,7 @@ export function LocationModal() {
                         >
                           <RiListCheck3 />
                         </Button>
-                        <span className="truncate pl-1 text-xs font-medium text-muted-foreground tabular-nums">
+                        <span className="truncate pl-1 text-xs font-medium text-muted-foreground">
                           {selected.size} seçili
                         </span>
                       </>
@@ -515,7 +523,7 @@ export function LocationModal() {
                             ) : null}
                           </span>
                           {d.distance != null ? (
-                            <span className="shrink-0 text-[0.6875rem] whitespace-nowrap text-muted-foreground tabular-nums">
+                            <span className="shrink-0 text-[0.6875rem] whitespace-nowrap text-muted-foreground">
                               {d.distance.toFixed(2)} km
                             </span>
                           ) : null}

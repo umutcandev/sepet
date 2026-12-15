@@ -16,6 +16,7 @@ import {
   transcribeDailyLimiter,
 } from "@/lib/security/rate-limit"
 import { applySecurityHeaders } from "@/lib/security/headers"
+import { ISSUER, MCP_HOST } from "@/lib/oauth/config"
 
 const { auth: withAuth } = NextAuth(authConfig)
 
@@ -122,6 +123,16 @@ const apiMiddleware = withAuth(async (req) => {
 // burada kalır). /api rotaları auth gerektiren hız-limiti sarmalayıcısına gider.
 export default async function proxy(req: NextRequest, ev: NextFetchEvent) {
   const path = routePath(req.nextUrl.pathname)
+  const host = req.headers.get("host")?.toLowerCase() ?? ""
+  if (host === MCP_HOST && MCP_HOST !== new URL(ISSUER).host) {
+    return mcpHostResponse(req, path)
+  }
+  // MCP Bearer kullanır: çerezli withAuth sarmalayıcısına (CSRF cookie) girmez.
+  if (path === "/api/mcp") return NextResponse.next()
+  // Yerelde kaynak `${ISSUER}/mcp`.
+  if (path === "/mcp" || path === "/mcp/") {
+    return NextResponse.rewrite(new URL("/api/mcp", req.url))
+  }
   if (path.startsWith("/api")) {
     // NextAuth `withAuth` sarmalayıcısı ikinci argümanı route-handler context'i
     // olarak tipler; middleware olarak çağrıldığında runtime NextFetchEvent
@@ -147,6 +158,22 @@ export default async function proxy(req: NextRequest, ev: NextFetchEvent) {
 }
 
 const TOKEN_PAGE_PATHS = new Set(["/sifre-sifirla", "/dogrula"])
+
+// mcp.trysepet.com yalnız MCP uçlarını sunar; web uygulaması bu host'ta yok
+// (çerez ve kopya içerik olmasın). Kök ana sayfaya yönlenir.
+function mcpHostResponse(req: NextRequest, path: string) {
+  if (path === "/mcp" || path === "/mcp/") {
+    return NextResponse.rewrite(new URL("/api/mcp", req.url))
+  }
+  if (
+    path.startsWith("/.well-known/oauth-protected-resource") ||
+    path === "/.well-known/oauth-authorization-server"
+  ) {
+    return NextResponse.next()
+  }
+  if (path === "/") return NextResponse.redirect(ISSUER, 308)
+  return new NextResponse("Not Found", { status: 404 })
+}
 
 const SHARE_PATH = "/paylasim/"
 // Sohbet görseli /paylasim/[token]/gorsel/[n], fiş görseli /paylasim/fis/[token]/gorsel.
@@ -204,6 +231,6 @@ function shareTooManyResponse(reset: number) {
 // (eklenmezse yalnızca proxy'den geçer; güvenli taraf).
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|(?:brand|github|market-logos|onboarding|static|blog/authors)/.*\\.(?:svg|png|jpg|jpeg|webp|ico|gif)$|blog/[^/]+/kapak\\.svg$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|(?:brand|github|market-logos|client-logos|onboarding|static|blog/authors)/.*\\.(?:svg|png|jpg|jpeg|webp|ico|gif)$|blog/[^/]+/kapak\\.svg$).*)",
   ],
 }

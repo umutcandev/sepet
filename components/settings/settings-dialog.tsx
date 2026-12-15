@@ -30,6 +30,7 @@ import {
 } from "./search-registry"
 import { GeneralPanel } from "./panels/general-panel"
 import { AccountPanel } from "./panels/account-panel"
+import { AppsPanel } from "./panels/apps-panel"
 import { UsagePanel } from "./panels/usage-panel"
 import { PrivacyPanel } from "./panels/privacy-panel"
 import { SubscriptionPanel } from "./panels/subscription-panel"
@@ -138,10 +139,13 @@ export function SettingsDialog({
   open,
   onOpenChange,
   initialTab = "genel",
+  initialTarget,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialTab?: TabKey
+  /** Açılışta vurgulanacak bölüm (data-search-target). */
+  initialTarget?: string
 }) {
   const [tab, setTab] = React.useState<TabKey>(initialTab)
   const [query, setQuery] = React.useState("")
@@ -284,6 +288,10 @@ export function SettingsDialog({
     },
     [onOpenChange, clearHighlight, searchWidth]
   )
+
+  React.useEffect(() => {
+    if (open && initialTarget) focusTarget(initialTarget)
+  }, [open, initialTarget, focusTarget])
 
   // Unmount'ta bekleyen vurgu timer'ını temizle.
   React.useEffect(() => () => clearHighlight(), [clearHighlight])
@@ -481,6 +489,7 @@ export function SettingsDialog({
               [
                 ["genel", <GeneralPanel key="genel" />],
                 ["hesap", <AccountPanel key="hesap" />],
+                ["uygulamalar", <AppsPanel key="uygulamalar" />],
                 ["gizlilik", <PrivacyPanel key="gizlilik" />],
                 ["abonelik", <SubscriptionPanel key="abonelik" />],
                 [

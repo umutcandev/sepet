@@ -128,7 +128,7 @@ export function VoiceConfirmButton({
       {loading ? <RiLoader4Line className="animate-spin" /> : <RiCheckLine />}
       <span>İlet</span>
       {elapsedLabel && !loading && (
-        <span className="ml-0.5 tabular-nums opacity-70">{elapsedLabel}</span>
+        <span className="ml-0.5 opacity-70">{elapsedLabel}</span>
       )}
     </Button>
   )

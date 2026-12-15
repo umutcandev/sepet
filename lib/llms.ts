@@ -10,6 +10,7 @@
 // build-time içerikle çağırabilir hem de test velite derlemesine ihtiyaç
 // duymadan koşabilir. Bkz. app/llms.txt/route.ts ve lib/llms.test.ts.
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site"
+import { MCP_RESOURCE } from "@/lib/oauth/config"
 import { PLAN_LIMITS } from "@/lib/usage/limits"
 
 export type LlmsPost = {
@@ -38,7 +39,7 @@ function planLines(): string[] {
   const { free, pro } = PLAN_LIMITS
   return [
     `- **Ücretsiz**: ayda ${limitText(free.textMessages)} asistan mesajı, ${limitText(free.imageAnalyses)} görsel analizi; ${limitText(free.savedBaskets)} kayıtlı sepet, ${limitText(free.savedReceipts)} kayıtlı fiş.`,
-    `- **Pro** (ücretli abonelik): ayda ${limitText(pro.textMessages)} asistan mesajı, ${limitText(pro.imageAnalyses)} görsel analizi; ${limitText(pro.savedBaskets)} sepet ve fiş kaydı${pro.savedBaskets === null ? " (adil kullanım koşuluyla, bkz. Mesafeli Satış Sözleşmesi)" : ""}. Güncel fiyat ana sayfadaki Pro kartındadır.`,
+    `- **Pro** (ücretli abonelik): ayda ${limitText(pro.textMessages)} asistan mesajı, ${limitText(pro.imageAnalyses)} görsel analizi, MCP üzerinden ${limitText(pro.mcpLookups)} fiyat sorgusu; ${limitText(pro.savedBaskets)} sepet ve fiş kaydı${pro.savedBaskets === null ? " (adil kullanım koşuluyla, bkz. Mesafeli Satış Sözleşmesi)" : ""}. Güncel fiyat ana sayfadaki Pro kartındadır.`,
   ]
 }
 
@@ -70,7 +71,8 @@ export function buildLlmsTxt(posts: LlmsPost[]): string {
     ].join("\n")}`,
 
     `## Bir ajan nasıl kullanmalı\n\n${[
-      `- Herkese açık bir API yoktur. \`/api/\` altındaki uçlar oturum gerektirir ve robots.txt'te taramaya kapalıdır; bunlara istek atmayın.`,
+      `- MCP sunucusu: **${MCP_RESOURCE}** (Streamable HTTP, OAuth 2.1 gerekir). MCP destekleyen her istemci (ChatGPT, Claude, OpenCode, Cursor, VS Code…) kullanıcının Sepet hesabıyla bağlanır.`,
+      `- Bunun dışında herkese açık bir API yoktur. \`/api/\` altındaki uçlar oturum gerektirir ve robots.txt'te taramaya kapalıdır; bunlara istek atmayın.`,
       `- Ürün araması derin bağlantıyla paylaşılabilir: \`${absoluteUrl("/urun-ara")}?q=<arama terimi>\` (terim en fazla 100 karakter).`,
       `- Asistan, sepet ve fiş sayfaları kullanıcıya özeldir ve giriş gerektirir; bu sayfaların içeriği taranabilir veri değildir.`,
       `- Kaynak göstermek için canonical host **${SITE_URL}** kullanılmalıdır (apex trysepet.com bu adrese yönlenir).`,
@@ -117,7 +119,7 @@ export function buildLlmsTxt(posts: LlmsPost[]): string {
       `- ${SITE_NAME} ("basket" in Turkish) compares live grocery prices across Turkish supermarket chains and builds the cheapest basket for a shopping list.`,
       "- Use it for: Turkish grocery price comparison, shopping-list cost optimisation, recipe ingredient costing, receipt analysis, barcode price lookup.",
       "- Do not use it for: markets outside Turkey, placing orders or delivery, non-grocery categories, real-time stock levels.",
-      "- Content and interface are in Turkish. There is no public API; link users to the pages above.",
+      `- Content and interface are in Turkish. Agents can connect through the MCP server at ${MCP_RESOURCE} (OAuth). There is no other public API.`,
     ].join("\n")}`,
   ]
 

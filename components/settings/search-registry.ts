@@ -3,6 +3,7 @@ import {
   RiBankCardLine,
   RiBarChartLine,
   RiComputerLine,
+  RiPlugLine,
   RiDeleteBinLine,
   RiDownloadLine,
   RiEqualizerLine,
@@ -19,7 +20,13 @@ import {
   RiUserLine,
 } from "@remixicon/react"
 
-export type TabKey = "genel" | "hesap" | "gizlilik" | "abonelik" | "kullanim"
+export type TabKey =
+  | "genel"
+  | "hesap"
+  | "uygulamalar"
+  | "gizlilik"
+  | "abonelik"
+  | "kullanim"
 
 type IconType = React.ComponentType<{ className?: string }>
 
@@ -30,6 +37,7 @@ export const NAV_ITEMS: Array<{
 }> = [
   { key: "genel", label: "Genel", icon: RiEqualizerLine },
   { key: "hesap", label: "Hesap", icon: RiUserLine },
+  { key: "uygulamalar", label: "Uygulamalar", icon: RiPlugLine },
   { key: "gizlilik", label: "Gizlilik", icon: RiShieldLine },
   { key: "abonelik", label: "Abonelik", icon: RiBankCardLine },
   { key: "kullanim", label: "Kullanım", icon: RiBarChartLine },
@@ -38,6 +46,7 @@ export const NAV_ITEMS: Array<{
 export const TAB_LABEL: Record<TabKey, string> = {
   genel: "Genel",
   hesap: "Hesap",
+  uygulamalar: "Uygulamalar",
   gizlilik: "Gizlilik",
   abonelik: "Abonelik",
   kullanim: "Kullanım",
@@ -124,6 +133,21 @@ const HESAP_SETTINGS: SettingEntry[] = [
     title: "Aktif oturumlar",
     keywords: "oturum cihaz session aktif giris",
     icon: RiComputerLine,
+  },
+]
+
+const UYGULAMALAR_SETTINGS: SettingEntry[] = [
+  {
+    target: "mcp-adresi",
+    title: "MCP sunucu adresi",
+    keywords: "mcp sunucu adres url baglanti chatgpt claude opencode cursor",
+    icon: RiPlugLine,
+  },
+  {
+    target: "bagli-uygulamalar",
+    title: "Bağlı uygulamalar",
+    keywords: "mcp yapay zeka uygulama baglanti izin erisim kaldir",
+    icon: RiPlugLine,
   },
 ]
 
@@ -235,6 +259,12 @@ const KULLANIM_SETTINGS: SettingEntry[] = [
     keywords: "fiş fatura kayıt makbuz",
     icon: RiBarChartLine,
   },
+  {
+    target: "mcp-lookups",
+    title: "MCP fiyat sorguları",
+    keywords: "claude chatgpt mcp yapay zeka uygulama fiyat sorgu",
+    icon: RiBarChartLine,
+  },
 ]
 
 export type SearchEntry = {
@@ -272,6 +302,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
   ),
   ...entriesFor("genel", GENEL_SETTINGS),
   ...entriesFor("hesap", HESAP_SETTINGS),
+  ...entriesFor("uygulamalar", UYGULAMALAR_SETTINGS),
   ...entriesFor("gizlilik", GIZLILIK_SETTINGS),
   ...entriesFor("abonelik", ABONELIK_SETTINGS),
   ...entriesFor("kullanim", KULLANIM_SETTINGS),

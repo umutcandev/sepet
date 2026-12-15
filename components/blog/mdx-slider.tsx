@@ -76,7 +76,7 @@ function SliderControls({ count }: { count: number }) {
     <div className="mt-3 flex items-center justify-end gap-2">
       <span
         aria-hidden
-        className="mr-1 text-sm text-muted-foreground tabular-nums"
+        className="mr-1 text-sm text-muted-foreground"
       >
         {index + 1} / {count}
       </span>

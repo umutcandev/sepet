@@ -121,7 +121,7 @@ function fetchRoute(
 function legLabelIcon(text: string, color: string): MarkerIcon {
   const html =
     '<div class="w-max">' +
-    '<div class="flex items-center gap-[3px] rounded-[4px] bg-background py-px px-[3px] font-sans text-[9px] leading-3 font-medium tabular-nums whitespace-nowrap text-foreground smooth-shadow-ring-sm opacity-0 scale-90 transition-[opacity,scale] duration-300 ease-out data-shown:opacity-100 data-shown:scale-100 motion-reduce:transition-none">' +
+    '<div class="flex items-center gap-[3px] rounded-[4px] bg-background py-px px-[3px] font-sans text-[9px] leading-3 font-medium whitespace-nowrap text-foreground smooth-shadow-ring-sm opacity-0 scale-90 transition-[opacity,scale] duration-300 ease-out data-shown:opacity-100 data-shown:scale-100 motion-reduce:transition-none">' +
     `<span class="h-2 w-[2px] shrink-0 rounded-full" style="background:${escapeHtml(color)}"></span>` +
     `<span>${escapeHtml(text)}</span></div></div>`
   return { html, width: 0, height: 0, anchor: "top-left" }
@@ -782,7 +782,7 @@ export function BasketRouteMap({ home, stops, compareStops }: RouteMapProps) {
       <div
         ref={statusRef}
         className={cn(
-          "absolute bottom-6 left-2 z-[1000] flex gap-1.5 rounded-md bg-background py-1 pr-2 text-xs tabular-nums smooth-shadow-ring-sm",
+          "absolute bottom-6 left-2 z-[1000] flex gap-1.5 rounded-md bg-background py-1 pr-2 text-xs smooth-shadow-ring-sm",
           state.status === "ok" ? "pl-1.5" : "pl-2",
         )}
       >

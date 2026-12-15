@@ -371,7 +371,7 @@ function ProductOption({
           <span className="hidden sm:inline">{cheapest.market}</span>
         </Badge>
       ) : null}
-      <span className="w-16 shrink-0 text-right font-medium tabular-nums">
+      <span className="w-16 shrink-0 text-right font-medium">
         {formatTLOrDash(product.minPrice)}
       </span>
     </>
@@ -407,7 +407,7 @@ function AllResultsOption({
         “{query}” için tüm sonuçları gör
       </span>
       {total !== null ? (
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-xs text-muted-foreground">
           {countFmt.format(total)}
           {more ? "+" : ""} sonuç
         </span>

@@ -166,7 +166,7 @@ function RecordItemRow({
       </div>
 
       <div className="shrink-0 space-y-1 text-right">
-        <div className="text-[0.6875rem] text-muted-foreground tabular-nums">
+        <div className="text-[0.6875rem] text-muted-foreground">
           {qtyLabel}
         </div>
 
@@ -184,11 +184,11 @@ function RecordItemRow({
                 market={item.plan.market}
               />
             </div>
-            <div className="text-sm font-medium tabular-nums">
+            <div className="text-sm font-medium">
               {formatTL(item.plan.lineTotal)}
             </div>
             {item.plan.packs > 1 && (
-              <div className="text-[0.625rem] text-muted-foreground tabular-nums">
+              <div className="text-[0.625rem] text-muted-foreground">
                 {item.plan.packs}× · {formatTL(item.plan.unitPrice)}/paket
               </div>
             )}
@@ -202,11 +202,11 @@ function RecordItemRow({
             çarpılmış bir tutar değil. */}
         {item.receiptUnitPrice != null &&
           (item.plan ? (
-            <div className="text-[0.625rem] text-muted-foreground tabular-nums">
+            <div className="text-[0.625rem] text-muted-foreground">
               Fişte {formatTL(item.receiptUnitPrice)}/paket
             </div>
           ) : (
-            <div className="text-sm font-medium tabular-nums">
+            <div className="text-sm font-medium">
               {formatTL(item.receiptUnitPrice)}
               <span className="text-[0.625rem] text-muted-foreground">
                 /paket
@@ -217,7 +217,7 @@ function RecordItemRow({
         {item.savings != null && item.savings > 0 && (
           // Rozet değil düz metin: satırdaki diğer sayılarla aynı hizada okunsun,
           // vurgu renkten gelsin. Bkz. RecordInfoList'teki aynı karar.
-          <div className="text-xs font-medium text-emerald-700 tabular-nums dark:text-emerald-300">
+          <div className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
             −{formatTL(item.savings)}
           </div>
         )}

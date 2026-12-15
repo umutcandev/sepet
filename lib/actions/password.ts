@@ -23,6 +23,7 @@ import { hashPassword, verifyPassword, passwordSchema } from "@/lib/auth/passwor
 // E-posta linkleri Host başlığından DEĞİL, yalnız env tabanlı SITE_URL'den üretilir
 // (Host header poisoning ile sıfırlama linki zehirlenemesin).
 import { absoluteUrl } from "@/lib/site"
+import { revokeGrants } from "@/lib/oauth/grants"
 import { sendMail } from "@/lib/email/mailer"
 import {
   passwordResetEmail,
@@ -232,6 +233,8 @@ async function applyReset(
       .where(
         and(eq(userSessions.userId, userId), isNull(userSessions.revokedAt)),
       )
+    // Şifre sıfırlandı: yapay zekâ uygulamalarına verilen izinler de düşer.
+    await revokeGrants(userId, "all", "password_reset")
   }
   if (firstProof) {
     await db.delete(accounts).where(eq(accounts.userId, userId))

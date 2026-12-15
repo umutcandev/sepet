@@ -16,9 +16,12 @@ import {
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { MarqueeText } from "@/components/ui/marquee-text"
-import { saveReceipt } from "@/lib/actions/receipts"
+import { saveConversationReceipt, saveReceipt } from "@/lib/actions/receipts"
 import { SaveRecordRow } from "@/components/assistant/save-record-row"
-import { AllocationThumb, EXPAND } from "@/components/assistant/optimization-card"
+import {
+  AllocationThumb,
+  EXPAND,
+} from "@/components/assistant/optimization-card"
 import { COMPACT_BADGE } from "@/components/assistant/compact-badge"
 import { MarketLogo } from "@/components/market-logo"
 import { cn } from "@/lib/utils"
@@ -35,7 +38,7 @@ import type {
 export type ReceiptComparisonPayload = {
   comparison: ReceiptComparison
   receiptContext: {
-    imageUrl: string
+    imageUrl: string | null
     imageR2Key: string | null
     marketName: string | null
     purchaseDate: string | null
@@ -64,7 +67,10 @@ export function ReceiptComparisonCard({
 }) {
   const { comparison, receiptContext, summary, matches } = data
 
-  const canSave = !!receiptContext.imageR2Key
+  // Görselsiz fiş (MCP'den) sohbet kaydından kaydedilir.
+  const fromConversation =
+    !receiptContext.imageR2Key && !!conversationId && !!toolCallId
+  const canSave = !!receiptContext.imageR2Key || fromConversation
   const isStale = !!comparison.staleness?.isStale
 
   const namePlaceholder = React.useMemo(() => {
@@ -88,7 +94,7 @@ export function ReceiptComparisonCard({
           </Badge>
         ) : (
           comparison.totalSavingsTL > 0 && (
-            <Badge variant="success" className="ml-auto tabular-nums">
+            <Badge variant="success" className="ml-auto">
               {formatTL(comparison.totalSavingsTL)} tasarruf
             </Badge>
           )
@@ -115,13 +121,13 @@ export function ReceiptComparisonCard({
         <div className="grid gap-1.5 border-t px-4 py-3">
           <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-xs">
             <dt className="text-muted-foreground">Fişteki fiyatlar</dt>
-            <dd className="text-end font-medium tabular-nums">
+            <dd className="text-end font-medium">
               {formatTLOrDash(comparison.totalReceiptAmount)}
             </dd>
             <dt className="text-muted-foreground">
               {isStale ? "Bugünkü en iyi fiyatlar" : "En iyi fiyatlar"}
             </dt>
-            <dd className="text-end font-medium tabular-nums">
+            <dd className="text-end font-medium">
               {formatTLOrDash(comparison.totalBestAmount)}
             </dd>
           </dl>
@@ -146,20 +152,26 @@ export function ReceiptComparisonCard({
             initialSavedId={initialSavedId}
             disabled={!canSave}
             save={(name) =>
-              saveReceipt({
-                name,
-                imageUrl: receiptContext.imageUrl,
-                imageR2Key: receiptContext.imageR2Key!,
-                marketName: receiptContext.marketName,
-                purchaseDate: receiptContext.purchaseDate,
-                totalAmount: receiptContext.totalAmount,
-                items: receiptContext.items,
-                summary,
-                matches,
-                comparison,
-                conversationId,
-                sourceToolCallId: toolCallId,
-              })
+              fromConversation
+                ? saveConversationReceipt({
+                    conversationId: conversationId!,
+                    toolCallId: toolCallId!,
+                    name,
+                  })
+                : saveReceipt({
+                    name,
+                    imageUrl: receiptContext.imageUrl!,
+                    imageR2Key: receiptContext.imageR2Key!,
+                    marketName: receiptContext.marketName,
+                    purchaseDate: receiptContext.purchaseDate,
+                    totalAmount: receiptContext.totalAmount,
+                    items: receiptContext.items,
+                    summary,
+                    matches,
+                    comparison,
+                    conversationId,
+                    sourceToolCallId: toolCallId,
+                  })
             }
             limitMessage="Fiş kaydetme limitin doldu. Yer açmak için eski bir fişi sil."
             successMessage="Fişlerime kaydedildi."
@@ -202,7 +214,8 @@ function ComparisonRow({
     null
   // Boyut farkının açıklaması rozete sığmıyor; diğer market yoksa da açılır.
   const canExpand = otherPrices.length > 0 || item.sizeMismatch
-  const showMatchedName = !!item.matchedName && item.matchedName !== item.rawName
+  const showMatchedName =
+    !!item.matchedName && item.matchedName !== item.rawName
 
   return (
     <li>
@@ -216,7 +229,7 @@ function ComparisonRow({
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-labelledby={nameId}
-            className="absolute inset-0 cursor-pointer outline-none transition-colors hover:bg-muted/40 focus-visible:inset-ring-3 focus-visible:inset-ring-ring/50"
+            className="absolute inset-0 cursor-pointer transition-colors outline-none hover:bg-muted/40 focus-visible:inset-ring-3 focus-visible:inset-ring-ring/50"
           />
         )}
         <div className="pointer-events-none relative flex items-start gap-3 px-4 py-3">
@@ -238,7 +251,7 @@ function ComparisonRow({
             <span className="text-[0.6875rem] leading-4 text-muted-foreground">
               Fişte
             </span>
-            <span className="text-sm font-medium tabular-nums">
+            <span className="text-sm font-medium">
               {formatTLOrDash(item.receiptUnitPrice)}
             </span>
           </div>
@@ -249,7 +262,7 @@ function ComparisonRow({
               aria-hidden="true"
               className={cn(
                 "mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform",
-                open && "rotate-180",
+                open && "rotate-180"
               )}
             />
           ) : (
@@ -300,7 +313,7 @@ function BestOffer({
     <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
       <MarketLogo name={item.bestMarket} size="xs" />
       <span className="text-muted-foreground">{item.bestMarket}</span>
-      <span className="font-medium tabular-nums">
+      <span className="font-medium">
         {formatTLOrDash(item.bestPrice)}
       </span>
       {/* Boyut farkında tasarruf hesaplanmaz (savingsTL boş); eski fişte
@@ -311,7 +324,7 @@ function BestOffer({
           Farklı boyut
         </Badge>
       ) : isStale || item.savingsTL == null ? null : savings > 0 ? (
-        <Badge variant="success" className={cn(COMPACT_BADGE, "tabular-nums")}>
+        <Badge variant="success" className={COMPACT_BADGE}>
           {formatTL(savings)} ucuz
         </Badge>
       ) : (
@@ -360,7 +373,7 @@ function RowDetails({
                     {opt.productName}
                   </MarqueeText>
                 </div>
-                <span className="shrink-0 text-xs font-medium tabular-nums">
+                <span className="shrink-0 text-xs font-medium">
                   {formatTL(opt.packagePrice)}
                 </span>
               </li>

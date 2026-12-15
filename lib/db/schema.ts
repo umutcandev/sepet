@@ -23,6 +23,9 @@ import type {
   SharedRecordSnapshot,
 } from "@/lib/records/record-data"
 
+export type ConversationSource = "web" | "mcp"
+export type ReceiptSource = "web_ocr" | "mcp_client"
+
 export const users = pgTable("user", {
   id: text("id")
     .primaryKey()
@@ -403,13 +406,15 @@ export const receipts = pgTable(
     marketName: text("marketName"),
     purchaseDate: timestamp("purchaseDate", { mode: "date" }),
     totalAmount: numeric("totalAmount", { precision: 10, scale: 2 }),
-    imageUrl: text("imageUrl").notNull(),
-    imageR2Key: text("imageR2Key").notNull(),
-    // Fişin hangi modelle okunduğu. VARSAYILAN YOK: değer verilmezse sessizce
-    // yanlış model kaydedilirdi (nitekim eski default "gemini-2.5-flash"
-    // kalmıştı ve OCR flash-lite'a geçince yanlış olacaktı). Default'suz olunca
-    // eksik değer derleme zamanında yakalanır. Yazan taraf: OCR_MODEL_NAME.
-    ocrModel: text("ocrModel").notNull(),
+    // Üçü de MCP fişinde (source = mcp_client) null: görseli istemci model okur.
+    imageUrl: text("imageUrl"),
+    imageR2Key: text("imageR2Key"),
+    // Fişin hangi modelle okunduğu. Varsayılan yok; yazan taraf: OCR_MODEL_NAME.
+    ocrModel: text("ocrModel"),
+    source: text("source")
+      .$type<ReceiptSource>()
+      .notNull()
+      .default("web_ocr"),
     bestSingleMarket: text("bestSingleMarket"),
     bestSingleTotal: numeric("bestSingleTotal", { precision: 10, scale: 2 }),
     potentialSavingsTL: numeric("potentialSavingsTL", {
@@ -564,6 +569,9 @@ export const conversations = pgTable(
     // Kullanıcının sabitlediği sohbet. Sidebar'da "Yıldızlı" grubunda üstte
     // gösterilir; updatedAt'i etkilemez (yıldızlamak sohbeti zıplatmaz).
     starred: boolean("starred").notNull().default(false),
+    // MCP istemcisinden gelen sohbetler, istemci adıyla rozetlenir.
+    source: text("source").$type<ConversationSource>().notNull().default("web"),
+    clientName: text("clientName"),
     createdAt: timestamp("createdAt", { mode: "date" })
       .notNull()
       .defaultNow(),
@@ -731,7 +739,101 @@ export const usageCounters = pgTable(
     period: text("period").notNull(), // "YYYY-MM", ör. "2026-06"
     textMessages: integer("textMessages").notNull().default(0),
     imageAnalyses: integer("imageAnalyses").notNull().default(0),
+    mcpLookups: integer("mcpLookups").notNull().default(0),
     updatedAt: timestamp("updatedAt", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.period] })],
+)
+
+// ─── MCP: OAuth yetkilendirme sunucusu (bkz. lib/oauth) ───
+
+export type OAuthClientKind = "known" | "cimd" | "dcr"
+
+// DCR ile kaydolan ve rıza ekranında görülen istemciler. CIMD belgeleri
+// Redis'te önbelleklenir; buraya yalnız ad/logo için ilk onayda yazılır.
+export const oauthClients = pgTable(
+  "oauth_client",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clientId: text("clientId").notNull(),
+    kind: text("kind").$type<OAuthClientKind>().notNull(),
+    name: text("name").notNull(),
+    logoUri: text("logoUri"),
+    redirectUris: jsonb("redirectUris").$type<string[]>().notNull(),
+    // DCR istemci sırrının HMAC'i (token_endpoint_auth_method=client_secret_post).
+    secretHash: text("secretHash"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+    lastUsedAt: timestamp("lastUsedAt", { mode: "date" }),
+  },
+  (t) => [uniqueIndex("oauth_client_client_id_idx").on(t.clientId)],
+)
+
+// Kullanıcının bir istemciye verdiği izin. Aynı istemci yeniden bağlanırsa satır güncellenir.
+export const oauthGrants = pgTable(
+  "oauth_grant",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clientId: text("clientId").notNull(),
+    clientName: text("clientName").notNull(),
+    scopes: jsonb("scopes").$type<string[]>().notNull(),
+    resource: text("resource").notNull(),
+    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+    lastUsedAt: timestamp("lastUsedAt", { mode: "date" }),
+    revokedAt: timestamp("revokedAt", { mode: "date" }),
+    revokedReason: text("revokedReason"),
+  },
+  (t) => [
+    index("oauth_grant_user_idx").on(t.userId, t.createdAt.desc()),
+    index("oauth_grant_user_client_idx").on(t.userId, t.clientId),
+  ],
+)
+
+// Opak token'ların HMAC'i; düz değer hiç saklanmaz.
+export const oauthTokens = pgTable(
+  "oauth_token",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    grantId: uuid("grantId")
+      .notNull()
+      .references(() => oauthGrants.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"access" | "refresh">().notNull(),
+    tokenHash: text("tokenHash").notNull(),
+    // Yenileme zinciri: yeniden kullanılan eski bir refresh token tüm aileyi düşürür.
+    familyId: uuid("familyId").notNull(),
+    expiresAt: timestamp("expiresAt", { mode: "date" }).notNull(),
+    usedAt: timestamp("usedAt", { mode: "date" }),
+    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("oauth_token_hash_idx").on(t.tokenHash),
+    index("oauth_token_grant_idx").on(t.grantId),
+    index("oauth_token_expires_idx").on(t.expiresAt),
+  ],
+)
+
+// MCP çağrı metrikleri. Kullanıcı içeriği tutulmaz; 90 gün saklanır.
+export const mcpCallLogs = pgTable(
+  "mcp_call_log",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    grantId: uuid("grantId"),
+    clientName: text("clientName"),
+    tool: text("tool").notNull(),
+    status: text("status").$type<"ok" | "error">().notNull(),
+    errorCode: text("errorCode"),
+    costUnits: integer("costUnits").notNull().default(0),
+    durationMs: integer("durationMs").notNull(),
+    createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("mcp_call_log_user_idx").on(t.userId, t.createdAt.desc()),
+    index("mcp_call_log_created_idx").on(t.createdAt),
+  ],
 )

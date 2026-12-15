@@ -660,7 +660,6 @@
     linear-gradient(var(--code-rule), var(--code-rule)) no-repeat
       calc(100% - 1rem) 0 / 1px 100%,
     var(--code-gutter-bg, var(--code-surface));
-  font-variant-numeric: tabular-nums;
   user-select: none;
   -webkit-user-select: none;
 }

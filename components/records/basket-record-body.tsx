@@ -59,21 +59,21 @@ export function BasketRecordBody({
       >
         <RecordInfoList title="Sepet Bilgisi">
           <RecordInfoRow label="Oluşturma Tarihi">
-            <span className="tabular-nums">
+            <span>
               {readOnly
                 ? formatDate(data.createdAt)
                 : formatDateTime(data.createdAt)}
             </span>
           </RecordInfoRow>
           <RecordInfoRow label="Kalem Sayısı">
-            <span className="tabular-nums">
+            <span>
               {allMatched
                 ? items.length
                 : `${items.length} (${matchedCount} eşleşti)`}
             </span>
           </RecordInfoRow>
           <RecordInfoRow label="Potansiyel Tasarruf Miktarı">
-            <span className="tabular-nums">
+            <span>
               {formatTL(data.twoMarketSavings)}
             </span>
           </RecordInfoRow>

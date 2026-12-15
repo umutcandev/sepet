@@ -286,3 +286,86 @@ export const passkeyRegisterLimiter = new Ratelimit({
   prefix: "rl:auth:passkey:register",
   analytics: true,
 })
+
+// ─── MCP / OAuth (bkz. lib/oauth, lib/mcp) ───
+// Anahtar kullanıcı ya da izin; barındırılan MCP istemcilerinin kullanıcıları aynı IP
+// aralığından geldiği için IP yalnız kayıt ve yetkilendirme başlatmada kullanılır.
+
+export const oauthRegisterLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(10, "1 h"),
+  prefix: "rl:oauth:register",
+  analytics: true,
+})
+
+export const oauthAuthorizeLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, "1 m"),
+  prefix: "rl:oauth:authorize",
+  analytics: true,
+})
+
+export const oauthTokenLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(30, "1 m"),
+  prefix: "rl:oauth:token",
+  analytics: true,
+})
+
+export const mcpGrantLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(120, "1 m"),
+  prefix: "rl:mcp:grant",
+  analytics: true,
+})
+
+// Kotalı araçlarda döngü kırıcı.
+export const mcpMeteredBurstLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(3, "1 m"),
+  prefix: "rl:mcp:metered",
+  analytics: true,
+})
+
+export const mcpCatalogLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(30, "1 m"),
+  prefix: "rl:mcp:catalog",
+  analytics: true,
+})
+
+export const mcpCatalogDailyLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.fixedWindow(100, "1 d"),
+  prefix: "rl:mcp:catalog:daily",
+  analytics: true,
+})
+
+export const mcpWriteLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(30, "1 m"),
+  prefix: "rl:mcp:write",
+  analytics: true,
+})
+
+export const mcpReadLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, "1 m"),
+  prefix: "rl:mcp:read",
+  analytics: true,
+})
+
+// Nominatim'i korur (konum_ayarla, yakindaki_marketler).
+export const mcpLocationLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, "1 m"),
+  prefix: "rl:mcp:location",
+  analytics: true,
+})
+
+export const mcpLocationDailyLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.fixedWindow(20, "1 d"),
+  prefix: "rl:mcp:location:daily",
+  analytics: true,
+})

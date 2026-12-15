@@ -176,7 +176,7 @@ function AllocationBreakdown({
                             {multiPack && (
                               <Badge
                                 variant="secondary"
-                                className={cn(COMPACT_BADGE, "tabular-nums")}
+                                className={COMPACT_BADGE}
                               >
                                 {e.quantity}×
                               </Badge>
@@ -199,7 +199,7 @@ function AllocationBreakdown({
                               <DiscountInfo entry={e} />
                             </div>
                           )}
-                          <span className="col-start-3 row-start-1 justify-self-end text-xs font-medium tabular-nums">
+                          <span className="col-start-3 row-start-1 justify-self-end text-xs font-medium">
                             {formatTL(e.lineTotal)}
                           </span>
                           {onEdit && (
@@ -430,7 +430,7 @@ function OptionRow({
           </div>
           {/* Tutar ve tasarruf tek kolonda: tasarruf toplamın açıklaması. */}
           <div className="flex shrink-0 flex-col items-end">
-            <span id={totalId} className="text-xl font-medium tabular-nums">
+            <span id={totalId} className="text-xl font-medium">
               {formatTL(total)}
             </span>
             {totalNote}

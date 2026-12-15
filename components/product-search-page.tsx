@@ -225,7 +225,8 @@ export function ProductSearchPage({
         // md:pt-22: masaüstünde header akış dışında (ana sayfadaki gibi).
         <div className="@container/search mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 md:pt-22">
           <header className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-4">
+            {/* Küçük etiket başlığın dikey ortasında: taban çizgisinde aşağıda kalıyordu. */}
+            <div className="flex items-center justify-between gap-4">
               <h1 className="shrink-0 text-2xl font-medium tracking-tight">Ürün Ara</h1>
               <LocationButton />
             </div>

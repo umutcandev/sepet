@@ -518,7 +518,7 @@ export function SharedLinksDialog() {
           <DialogFooter className="flex-row items-center justify-between sm:justify-between">
             <p
               role="status"
-              className="flex min-h-7 items-center text-xs text-muted-foreground tabular-nums"
+              className="flex min-h-7 items-center text-xs text-muted-foreground"
             >
               {status}
             </p>

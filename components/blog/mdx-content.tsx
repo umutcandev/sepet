@@ -108,7 +108,7 @@ function MdxTd({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       className={cn(
-        "border-t border-border px-3 py-2.5 text-foreground tabular-nums sm:px-4",
+        "border-t border-border px-3 py-2.5 text-foreground sm:px-4",
         className,
       )}
       {...props}

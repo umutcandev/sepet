@@ -245,7 +245,7 @@ function FilterMenu({
             <DropdownMenuRadioItem key={o.value} value={o.value}>
               <span className="min-w-0 truncate">{o.label}</span>
               {o.count !== undefined ? (
-                <span className="ms-auto ps-4 text-xs text-muted-foreground tabular-nums">
+                <span className="ms-auto ps-4 text-xs text-muted-foreground">
                   {o.count}
                 </span>
               ) : null}
@@ -306,7 +306,7 @@ function ProductRow({ product }: { product: ProductDetail }) {
       </div>
 
       {/* Mobilde yok: en ucuz fiyat şeridin ilk rozetinde zaten okunuyor. */}
-      <p className="hidden text-sm font-medium tabular-nums @2xl/search:col-start-3 @2xl/search:row-start-1 @2xl/search:block">
+      <p className="hidden text-sm font-medium @2xl/search:col-start-3 @2xl/search:row-start-1 @2xl/search:block">
         {formatTLOrDash(product.minPrice)}
       </p>
 
@@ -321,7 +321,7 @@ function ProductRow({ product }: { product: ProductDetail }) {
               <li key={m.market}>
                 <Badge
                   variant={priceTier(m.price, min)}
-                  className="h-6 gap-1.5 rounded-full ps-0.5 pe-2.5 tabular-nums"
+                  className="h-6 gap-1.5 rounded-full ps-0.5 pe-2.5"
                 >
                   {/* Logonun alt'ı yerine tek ad: yedek baş harfte de doğru okunur. */}
                   <span aria-hidden className="flex">
@@ -363,7 +363,7 @@ function Pagination({
 
   return (
     <CardFooter className="grid grid-cols-[1fr_auto_1fr] gap-2 pr-1.5 pl-4">
-      <p className="text-xs text-muted-foreground tabular-nums">
+      <p className="text-xs text-muted-foreground">
         {from}–{to} / {count}
       </p>
       <div className="flex items-center gap-1">
@@ -382,7 +382,7 @@ function Pagination({
           pageCount={pageCount}
           onCommit={onPage}
         />
-        <span className="px-1 text-xs text-muted-foreground tabular-nums">
+        <span className="px-1 text-xs text-muted-foreground">
           / {pageCount}
         </span>
         <Button
@@ -405,7 +405,6 @@ function Pagination({
               variant="outline"
               size="sm"
               aria-label={`Sayfa başına ${pageSize} ürün`}
-              className="tabular-nums"
             >
               {pageSize}
               <RiArrowDownSLine className="text-muted-foreground" />
@@ -418,7 +417,7 @@ function Pagination({
             >
               {PAGE_SIZES.map((s) => (
                 <DropdownMenuRadioItem key={s} value={String(s)}>
-                  <span className="tabular-nums">{s}</span>
+                  <span>{s}</span>
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
@@ -458,7 +457,7 @@ function PageInput({
         if (e.key === "Enter") commit()
       }}
       disabled={pageCount <= 1}
-      className="h-7 w-9 px-1 text-center tabular-nums md:text-xs"
+      className="h-7 w-9 px-1 text-center md:text-xs"
     />
   )
 }

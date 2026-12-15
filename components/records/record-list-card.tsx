@@ -109,7 +109,7 @@ export function RecordListCard({
           </div>
           <div className="relative z-10 ml-auto flex shrink-0 items-center gap-1">
             {metaTrailing ? (
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground">
                 {metaTrailing}
               </span>
             ) : null}

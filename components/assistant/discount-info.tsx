@@ -56,7 +56,6 @@ export function DiscountInfo({ entry }: { entry: Discounted }) {
           variant="success"
           className={cn(
             COMPACT_BADGE,
-            "tabular-nums",
             // Dokunma alanı 28px (WCAG 2.5.8).
             "relative cursor-pointer after:absolute after:-inset-x-1 after:-inset-y-1.5"
           )}
@@ -83,11 +82,11 @@ export function DiscountInfo({ entry }: { entry: Discounted }) {
         </PopoverTitle>
         <PopoverDescription className="text-[0.625rem] text-muted-foreground/70">
           Normal fiyatı{" "}
-          <span className="tabular-nums line-through">
+          <span className="line-through">
             {formatTL(regularTotal)}
           </span>
           , kampanyayla{" "}
-          <span className="font-medium text-emerald-700 tabular-nums dark:text-emerald-300">
+          <span className="font-medium text-emerald-700 dark:text-emerald-300">
             {formatTL(saved)}
           </span>{" "}
           daha ucuz. {scopeText(entry)}

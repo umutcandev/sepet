@@ -105,7 +105,7 @@ export function ReceiptRecordBody({
           title="Fiş Bilgisi"
           headerRight={
             !isStale && totalSavings > 0 ? (
-              <Badge variant="success" className="tabular-nums">
+              <Badge variant="success">
                 {formatTL(totalSavings)}
                 <span className="sr-only"> tasarruf edebilirdin</span>
               </Badge>
@@ -118,19 +118,19 @@ export function ReceiptRecordBody({
             </div>
           </RecordInfoRow>
           <RecordInfoRow label="Tarih">
-            <span className="tabular-nums">
+            <span>
               {formatDate(data.purchaseDate ?? data.createdAt)}
             </span>
           </RecordInfoRow>
           <RecordInfoRow label="Kalem">
-            <span className="tabular-nums">
+            <span>
               {allMatched
                 ? items.length
                 : `${matchedCount}/${items.length} eşleşti`}
             </span>
           </RecordInfoRow>
           <RecordInfoRow label="Fiş Tutarı">
-            <span className="tabular-nums">
+            <span>
               {data.totalAmount != null ? formatTL(data.totalAmount) : "—"}
             </span>
           </RecordInfoRow>
@@ -139,7 +139,7 @@ export function ReceiptRecordBody({
               <div className="flex flex-wrap items-center justify-end gap-x-2">
                 <MarketCell name={data.bestSingleMarket} size="sm" />
                 {data.bestSingleTotal != null && (
-                  <span className="tabular-nums text-muted-foreground">
+                  <span className="text-muted-foreground">
                     {formatTL(data.bestSingleTotal)}
                   </span>
                 )}

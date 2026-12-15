@@ -40,7 +40,7 @@ function BubbleTail({ side }: { side: "left" | "right" }) {
 
 function ChatArt() {
   return (
-    <div className="absolute inset-x-5 top-5 z-10 flex flex-col gap-3 @md:inset-y-6 @md:right-7 @md:left-[40%] @md:justify-center">
+    <div className="relative z-10 flex flex-col gap-3 px-5 pt-5 @md:absolute @md:inset-y-6 @md:right-7 @md:left-[40%] @md:justify-center @md:p-0">
       {/* Kullanıcı balonu sağa, AI yığını sola yaslı; ikisi kademeli biner. */}
       <div className="ml-8 flex items-end justify-end gap-3">
         <div className={cn(BUBBLE, "max-w-[70%] rounded-br-none")}>
@@ -136,7 +136,7 @@ const LOGO_R = 13
 const LOGO_STEP = 21
 const BADGE_PAD_R = 13
 const BADGE_OPACITY = 0.85
-// "000,00 TL" metninin text-xs tabular genişliği.
+// "000,00 TL" metninin text-xs genişliği.
 const PRICE_W = 56
 
 const BADGES = [
@@ -312,7 +312,7 @@ function BubblesArt() {
               textAnchor="end"
               dominantBaseline="central"
               className={cn(
-                "text-xs font-medium tabular-nums",
+                "text-xs font-medium",
                 badge.best ? "fill-foreground/85" : "fill-muted-foreground/85"
               )}
             >
@@ -334,6 +334,8 @@ const FEATURES: Feature[] = [
     art: <ChatArt />,
     // Mobilde de üst sınır: geniş telefonda metin tek satıra yayılmasın.
     textWidth: "max-w-[16rem] @md:max-w-[13rem]",
+    // Balon sayısı/satırı ekrana göre değişiyor: mobilde kart içeriğe göre uzar.
+    flowOnMobile: true,
   },
   {
     title: "Sepetini oluştur",
@@ -358,6 +360,8 @@ export type Feature = {
   description: string
   art: ReactNode
   textWidth: string
+  /** @md altında görsel ve metin akışta, kart içeriğe göre uzar. */
+  flowOnMobile?: boolean
 }
 
 // Ürün Ara da aynı kabuğu kullanıyor (search-features-section.tsx).
@@ -410,14 +414,18 @@ export function FeaturesSection({
               as="article"
               radius="2xl"
               effects
-              className="relative h-72 overflow-hidden bg-card smooth-shadow-ring-sm @md:h-64"
+              className={cn(
+                "relative overflow-hidden bg-card smooth-shadow-ring-sm @md:h-64",
+                feature.flowOnMobile ? "h-auto" : "h-72"
+              )}
             >
               <div aria-hidden className="pointer-events-none select-none">
                 {feature.art}
               </div>
               <div
                 className={cn(
-                  "absolute inset-x-0 bottom-0 isolate p-5 @md:right-auto @md:p-6",
+                  "isolate p-5 @md:absolute @md:inset-x-0 @md:bottom-0 @md:right-auto @md:p-6",
+                  feature.flowOnMobile ? "relative" : "absolute inset-x-0 bottom-0",
                   feature.textWidth
                 )}
               >

@@ -402,7 +402,7 @@ export function VoiceInput({
         />
         <span
           className={cn(
-            "px-1 text-xs tabular-nums",
+            "px-1 text-xs",
             warn ? "text-destructive" : "text-muted-foreground",
           )}
         >

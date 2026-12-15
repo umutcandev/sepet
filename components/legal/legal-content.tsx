@@ -1,10 +1,7 @@
 import * as React from "react"
 import Link from "next/link"
 
-import {
-  MONTHLY_PRICE,
-  YEARLY_PRICE,
-} from "@/components/subscription/plan-cards"
+import { MONTHLY_PRICE, SUBSCRIPTIONS_OPEN, YEARLY_PRICE } from "@/lib/billing"
 import { SiteFooter } from "@/components/site-footer"
 import { limitText, planLimit } from "@/lib/usage/limits"
 
@@ -72,8 +69,7 @@ export function TermsContent() {
         <p>
           Hizmeti yasalara aykırı amaçlarla, sistemi kötüye kullanacak ya da
           diğer kullanıcıları rahatsız edecek şekilde kullanamazsın. Yapay zeka
-          çıktılarının ticari kararlarda tek başına kullanılmasını
-          önermiyoruz.
+          çıktılarının ticari kararlarda tek başına kullanılmasını önermiyoruz.
         </p>
       </section>
       <section className="space-y-2">
@@ -82,8 +78,8 @@ export function TermsContent() {
         </h2>
         <p>
           Gösterilen fiyatlar üçüncü taraf kaynaklardan derlenir ve gerçek
-          zamanlı olmayabilir. Sepet, fiyat doğruluğu için garanti vermez;
-          nihai fiyat ilgili satıcının kasasında belirlenir.
+          zamanlı olmayabilir. Sepet, fiyat doğruluğu için garanti vermez; nihai
+          fiyat ilgili satıcının kasasında belirlenir.
         </p>
       </section>
       <section className="space-y-2">
@@ -179,10 +175,31 @@ export function PrivacyContent() {
           kayıtlarını yanıt üretmek için yapay zeka sağlayıcılarına iletiriz.
           Ürün eşleştirmeyi ve görsel analizini Anthropic&apos;in Claude modeli
           yapar. Sesli girişi Vercel AI Gateway üzerinden Google&apos;ın Gemini
-          modeli yazıya çevirir. Claude&apos;a ulaşılamadığında yedek olarak yine
-          Gemini kullanılır. Bu sağlayıcılar API üzerinden gelen verileri kendi
-          modellerini eğitmek için kullanmaz. Yapay zeka hata yapabilir, bu
-          yüzden ürün eşleşmelerini ve fiyatları kontrol etmeni öneririz.
+          modeli yazıya çevirir. Claude&apos;a ulaşılamadığında yedek olarak
+          yine Gemini kullanılır. Bu sağlayıcılar API üzerinden gelen verileri
+          kendi modellerini eğitmek için kullanmaz. Yapay zeka hata yapabilir,
+          bu yüzden ürün eşleşmelerini ve fiyatları kontrol etmeni öneririz.
+        </p>
+        <p>
+          Sepet hesabını MCP destekleyen bir yapay zeka uygulamasına (ChatGPT,
+          Claude, OpenCode gibi) bağlarsan, o uygulama senin isteğinle
+          hesabındaki verilere (fiyatlar, sepetler, fişler, sohbetler ve
+          bağlantıda izin verdiğin diğer bilgiler) erişir. Bu veriler, seçtiğin
+          uygulamanın sağlayıcısına (örneğin Anthropic ya da OpenAI) senin
+          talebinle aktarılır ve o sağlayıcının gizlilik politikasına tabidir.
+          Bu uygulama üzerinden yaptığın fiyat sorguları ve fiş
+          karşılaştırmaları Sepet sohbet geçmişinde saklanır. Uygulamadaki
+          konuşmanın kendisini saklamayız; yalnız Sepet&apos;e gönderilen
+          listeyi ve Sepet&apos;in sonucunu tutarız. Bağlantıyı istediğin an{" "}
+          <Link
+            href="/?ayarlar=uygulamalar&bolum=bagli-uygulamalar"
+            className="text-foreground underline underline-offset-2"
+          >
+            Ayarlar › Uygulamalar
+          </Link>{" "}
+          bölümünden kaldırabilirsin. Şifren
+          sıfırlandığında ya da hesabını sildiğinde bağlantılar kendiliğinden
+          kapanır.
         </p>
       </section>
       <section className="space-y-2">
@@ -192,15 +209,13 @@ export function PrivacyContent() {
           üzerinden kamuya açık fiyat veri kaynaklarına iletiriz. Konumunun
           okunabilir adını bulmak için noktayı yine sunucularımızdan
           OpenStreetMap Nominatim servisine göndeririz. IP adresin bu servislere
-          ulaşmaz. Konum seçerken gördüğün harita ise
-          doğrudan OpenFreeMap sunucularından yüklenir ve tarayıcın bu sırada
-          OpenFreeMap&apos;e bağlanır.
+          ulaşmaz. Konum seçerken gördüğün harita ise doğrudan OpenFreeMap
+          sunucularından yüklenir ve tarayıcın bu sırada OpenFreeMap&apos;e
+          bağlanır.
         </p>
       </section>
       <section className="space-y-2">
-        <h2 className="font-medium text-foreground">
-          5. Hizmet Sağlayıcılar
-        </h2>
+        <h2 className="font-medium text-foreground">5. Hizmet Sağlayıcılar</h2>
         <p>
           Hizmeti çalıştırırken verilerin altyapı sağlayıcılarımızda işlenir.
           Barındırmayı Vercel, veritabanını Neon, önbellek ve hız sınırını
@@ -260,6 +275,11 @@ export function PrivacyContent() {
             sonra silinir.
           </li>
           <li>
+            Bağlı yapay zeka uygulamalarının araç çağrılarına ait kayıtlar
+            (hangi aracın ne zaman çağrıldığı, içerik olmadan) 90 gün sonra
+            silinir. Kaldırılan bağlantıların kayıtları da 90 gün sonra silinir.
+          </li>
+          <li>
             Tek kullanımlık doğrulama kodları ve bağlantıları süresi dolunca
             silinir.
           </li>
@@ -286,11 +306,11 @@ export function PrivacyContent() {
           da silinir, kalan abonelik sona erer.
         </p>
         <p>
-          Facebook ile giriş yaptıysan Sepet&apos;in Facebook hesabına
-          erişimini Facebook &gt; Ayarlar ve Gizlilik &gt; Ayarlar &gt;
-          Uygulamalar ve Web Siteleri bölümünden de kaldırabilirsin. Bu işlem
-          bağlantıyı koparır. Sepet hesabındaki verilerin silinmesi için
-          yukarıdaki hesap silme adımını da uygulaman gerekir.
+          Facebook ile giriş yaptıysan Sepet&apos;in Facebook hesabına erişimini
+          Facebook &gt; Ayarlar ve Gizlilik &gt; Ayarlar &gt; Uygulamalar ve Web
+          Siteleri bölümünden de kaldırabilirsin. Bu işlem bağlantıyı koparır.
+          Sepet hesabındaki verilerin silinmesi için yukarıdaki hesap silme
+          adımını da uygulaman gerekir.
         </p>
         <p>
           Hesabına erişemiyorsan ya da silme talebini bize iletmek istersen{" "}
@@ -333,12 +353,13 @@ export function DistanceSalesContent() {
         <h2 className="font-medium text-foreground">1. Taraflar</h2>
         <p>
           Bu sözleşme, bir tarafta hizmeti sunan{" "}
-          <span className="text-foreground">Sepet</span> (trysepet.com,
-          “Hizmet Sağlayıcı”) ile diğer tarafta Pro aboneliği satın alan
-          kullanıcı (“Abone”) arasındadır. Ödemenin tahsilatı ve faturalandırma,
-          aşağıda 5. maddede açıklandığı üzere{" "}
-          <span className="text-foreground">Polar Software Inc.</span> tarafından
-          Kayıtlı Satıcı (Merchant of Record) sıfatıyla gerçekleştirilir.
+          <span className="text-foreground">Sepet</span> (trysepet.com, “Hizmet
+          Sağlayıcı”) ile diğer tarafta Pro aboneliği satın alan kullanıcı
+          (“Abone”) arasındadır. Ödemenin tahsilatı ve faturalandırma, aşağıda
+          5. maddede açıklandığı üzere{" "}
+          <span className="text-foreground">Polar Software Inc.</span>{" "}
+          tarafından Kayıtlı Satıcı (Merchant of Record) sıfatıyla
+          gerçekleştirilir.
         </p>
       </section>
       <section className="space-y-2">
@@ -356,6 +377,14 @@ export function DistanceSalesContent() {
           mesajı, {limitText(planLimit("free", "imageAnalyses"))} görsel analizi
           ve {limitText(planLimit("free", "savedBaskets"))}’şer sepet/fiş kaydı
           ile sınırlıdır ve sayaçları her ayın ilk günü (UTC) sıfırlanır.
+        </p>
+        <p>
+          Pro planı ayrıca bağlı yapay zeka uygulamaları (MCP) üzerinden aylık{" "}
+          {limitText(planLimit("pro", "mcpLookups"))} fiyat sorgusu (liste
+          fiyatlama ya da fiş karşılaştırma) içerir. Bu hak, asistan
+          mesajlarından ayrı sayılır ve onları azaltmaz. Ücretsiz planda bağlı
+          uygulamalardan fiyat sorgusu yapılamaz; hesap, sepet, fiş ve sohbet
+          yönetimi her iki planda da kullanılabilir.
         </p>
       </section>
       {/* FAIR_USE_HREF bu kimliğe bağlanır (fair-use-mark.tsx). */}
@@ -381,8 +410,8 @@ export function DistanceSalesContent() {
           >
             {LEGAL_SUPPORT_EMAIL}
           </a>{" "}
-          adresine yazarak inceleme isteyebilirsin. Kısıtlama mevcut
-          kayıtlarını silmez.
+          adresine yazarak inceleme isteyebilirsin. Kısıtlama mevcut kayıtlarını
+          silmez.
         </p>
       </section>
       <section className="space-y-2">
@@ -393,11 +422,14 @@ export function DistanceSalesContent() {
           dahildir ve Türkiye&apos;den ödemede tutarın üstüne vergi eklenmez.
           Türkiye dışından ödersen Polar bulunduğun ülkenin vergi kurallarını
           uygular, ödeyeceğin nihai tutarı da onaydan önce ödeme sayfasında
-          gösterir. Yeni Pro aboneliği alımı şu an kapalıdır. Mevcut
-          abonelikler bu sözleşmeye göre sürer. Abonelik,
-          seçilen faturalandırma döneminin (ay veya yıl) sonunda aynı ücretle
-          otomatik olarak yenilenir ve sen iptal edene kadar bu şekilde devam
-          eder. Fiyat değişikliklerini yürürlüğe girmeden önce sana bildiririz.
+          gösterir.
+          {SUBSCRIPTIONS_OPEN
+            ? " "
+            : " Yeni Pro aboneliği alımı şu an kapalıdır. Mevcut abonelikler bu sözleşmeye göre sürer. "}
+          Abonelik, seçilen faturalandırma döneminin (ay veya yıl) sonunda aynı
+          ücretle otomatik olarak yenilenir ve sen iptal edene kadar bu şekilde
+          devam eder. Fiyat değişikliklerini yürürlüğe girmeden önce sana
+          bildiririz.
         </p>
       </section>
       <section className="space-y-2">
@@ -417,9 +449,10 @@ export function DistanceSalesContent() {
       <section className="space-y-2">
         <h2 className="font-medium text-foreground">6. Hizmetin İfası</h2>
         <p>
-          Ödemen Polar tarafından onaylandığı anda hesabın otomatik olarak Pro’ya
-          yükseltilir ve tüm Pro avantajların derhal açılır. Hizmet dijital
-          olduğundan ayrıca bir teslimat süresi yoktur; aktivasyon anlıktır.
+          Ödemen Polar tarafından onaylandığı anda hesabın otomatik olarak
+          Pro’ya yükseltilir ve tüm Pro avantajların derhal açılır. Hizmet
+          dijital olduğundan ayrıca bir teslimat süresi yoktur; aktivasyon
+          anlıktır.
         </p>
       </section>
       <section className="space-y-2">
@@ -454,11 +487,11 @@ export function DistanceSalesContent() {
       <section className="space-y-2">
         <h2 className="font-medium text-foreground">9. Sorumluluk</h2>
         <p>
-          Sepet, fiyat karşılaştırma ve yapay zeka destekli alışveriş özellikleri
-          sunar; market fiyatları üçüncü taraf kaynaklardan derlenir ve nihai
-          fiyat ilgili satıcının kasasında belirlenir. Hizmet “olduğu gibi”
-          sunulur. Bu sözleşmenin Kullanım Şartları ve Gizlilik Politikası ile
-          birlikte değerlendirilmesi gerekir.
+          Sepet, fiyat karşılaştırma ve yapay zeka destekli alışveriş
+          özellikleri sunar; market fiyatları üçüncü taraf kaynaklardan derlenir
+          ve nihai fiyat ilgili satıcının kasasında belirlenir. Hizmet “olduğu
+          gibi” sunulur. Bu sözleşmenin Kullanım Şartları ve Gizlilik Politikası
+          ile birlikte değerlendirilmesi gerekir.
         </p>
       </section>
       <section className="space-y-2">
@@ -497,9 +530,7 @@ export function RefundPolicyContent() {
         </p>
       </section>
       <section className="space-y-2">
-        <h2 className="font-medium text-foreground">
-          2. İptal Sonrası Erişim
-        </h2>
+        <h2 className="font-medium text-foreground">2. İptal Sonrası Erişim</h2>
         <p>
           İptalde Pro erişimin hemen kapanmaz. Aboneliğin, içinde bulunduğun
           faturalandırma döneminin sonuna kadar açık kalır; o güne kadar tüm Pro
@@ -513,17 +544,18 @@ export function RefundPolicyContent() {
           Pro, anında ifa edilen ve sürekli erişim sağlanan dijital bir
           hizmettir. İptal ettiğinde bir sonraki yenilenme durur ve dönem sonuna
           kadar hizmetten yararlanmaya devam edersin; bu nedenle kullanılmış
-          dönemler için kural olarak iade yapılmaz. Hatalı veya mükerrer tahsilat
-          gibi istisnai durumlarda iade talebini bizimle paylaşabilirsin.
+          dönemler için kural olarak iade yapılmaz. Hatalı veya mükerrer
+          tahsilat gibi istisnai durumlarda iade talebini bizimle
+          paylaşabilirsin.
         </p>
       </section>
       <section className="space-y-2">
         <h2 className="font-medium text-foreground">4. Başarısız Ödeme</h2>
         <p>
           Bir yenileme tahsilatı başarısız olursa aboneliğin “Gecikti” durumuna
-          geçer ama Pro erişimin hemen kesilmez; Polar ödemeyi belirli aralıklarla
-          yeniden dener. Tüm denemeler başarısız olursa abonelik iptal edilir ve
-          Ücretsiz plana inersin.
+          geçer ama Pro erişimin hemen kesilmez; Polar ödemeyi belirli
+          aralıklarla yeniden dener. Tüm denemeler başarısız olursa abonelik
+          iptal edilir ve Ücretsiz plana inersin.
         </p>
       </section>
       <section className="space-y-2">
@@ -533,11 +565,11 @@ export function RefundPolicyContent() {
         <p>
           Tahsilat ve faturalandırma, Kayıtlı Satıcı (Merchant of Record) olan
           Polar Software Inc. tarafından yürütülür; onaylanan iadeler de Polar
-          üzerinden ilgili ödeme yöntemine yapılır. Polar, ters ibrazı (chargeback)
-          önlemek amacıyla satın almadan sonraki 60 gün içinde kendi inisiyatifiyle
-          iade başlatabilir. Bir siparişin iade edilmesi aboneliği kendiliğinden
-          sonlandırmaz; erişimin sona ermesi için aboneliğin ayrıca iptal edilmesi
-          gerekir.
+          üzerinden ilgili ödeme yöntemine yapılır. Polar, ters ibrazı
+          (chargeback) önlemek amacıyla satın almadan sonraki 60 gün içinde
+          kendi inisiyatifiyle iade başlatabilir. Bir siparişin iade edilmesi
+          aboneliği kendiliğinden sonlandırmaz; erişimin sona ermesi için
+          aboneliğin ayrıca iptal edilmesi gerekir.
         </p>
       </section>
       <section className="space-y-2">

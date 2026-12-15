@@ -114,7 +114,7 @@ export function SessionsTable() {
             aria-label="Oturum sayfaları"
             className="flex flex-1 items-center justify-between gap-3"
           >
-            <span className="tabular-nums">
+            <span>
               {start + 1}–{start + pageRows.length} / {rows.length} oturum
             </span>
             <div className="flex items-center gap-1">
@@ -128,7 +128,7 @@ export function SessionsTable() {
               >
                 <RiArrowLeftSLine className="size-4" />
               </Button>
-              <span className="min-w-10 text-center tabular-nums">
+              <span className="min-w-10 text-center">
                 {current + 1} / {pageCount}
               </span>
               <Button

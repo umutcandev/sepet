@@ -285,7 +285,7 @@ export function BasketApprovalCard({
                       </TableCell>
                       <TableCell className="pl-1 text-right">
                         {readOnly ? (
-                          <span className="tabular-nums">
+                          <span>
                             {formatQty(it.quantity)}
                           </span>
                         ) : (
@@ -299,7 +299,7 @@ export function BasketApprovalCard({
                               })
                             }
                             aria-label="Adet"
-                            className="h-8 w-full px-2 text-right text-sm tabular-nums"
+                            className="h-8 w-full px-2 text-right text-sm"
                           />
                         )}
                       </TableCell>

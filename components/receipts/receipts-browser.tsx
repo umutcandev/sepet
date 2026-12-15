@@ -352,7 +352,7 @@ export function ReceiptsBrowser({ initial, initialHasMore }: Props) {
           </AnimatePresence>
           {isEmpty ? null : selecting ? (
             <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
-              <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+              <span className="shrink-0 text-sm text-muted-foreground">
                 {selectedCount} seçildi
               </span>
               <div className="flex items-center gap-1.5">
@@ -527,14 +527,14 @@ export function ReceiptsBrowser({ initial, initialHasMore }: Props) {
                       primary={
                         <>
                           {savings > 0 ? (
-                            <span className="text-xs font-medium text-emerald-700 tabular-nums dark:text-emerald-300">
+                            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                               <span className="sr-only">
                                 tasarruf edebilirdin{" "}
                               </span>
                               {formatTL(savings)}
                             </span>
                           ) : null}
-                          <span className="text-sm font-medium tabular-nums">
+                          <span className="text-sm font-medium">
                             {r.totalAmount
                               ? formatTL(Number(r.totalAmount))
                               : "—"}
@@ -560,7 +560,7 @@ export function ReceiptsBrowser({ initial, initialHasMore }: Props) {
                                   className="min-w-0"
                                 />
                                 {r.bestSingleTotal ? (
-                                  <span className="shrink-0 tabular-nums">
+                                  <span className="shrink-0">
                                     {formatTL(Number(r.bestSingleTotal))}
                                   </span>
                                 ) : null}

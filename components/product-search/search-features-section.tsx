@@ -212,7 +212,7 @@ function MapArt() {
             y={PILL_H / 2}
             textAnchor="end"
             dominantBaseline="central"
-            className="fill-foreground/85 text-xs font-medium tabular-nums"
+            className="fill-foreground/85 text-xs font-medium"
           >
             {NEAREST.label}
           </text>

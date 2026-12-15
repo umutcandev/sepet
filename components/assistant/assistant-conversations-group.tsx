@@ -15,6 +15,7 @@ import {
   RiStarLine,
   RiStarOffLine,
 } from "@remixicon/react"
+import { ClientLogo } from "@/components/mcp/client-logo"
 
 import {
   SidebarGroup,
@@ -131,15 +132,23 @@ function TypingDots({ className }: { className?: string }) {
 function ConversationStateIcon({
   status,
   streaming,
+  client,
 }: {
   status: ConversationStatus
   streaming?: boolean
+  /** MCP istemcisinden geldiyse görünen adı. */
+  client?: string | null
 }) {
   const { icon, label } = streaming
     ? { icon: <TypingDots />, label: "İşleniyor…" }
-    : status === "completed"
-      ? { icon: <CompletedIcon />, label: "Tamamlanmış sohbet" }
-      : { icon: <AwaitingIcon />, label: "Onay bekliyor" }
+    : client
+      ? {
+          icon: <ClientLogo name={client} fallback="plug" />,
+          label: `${client} üzerinden`,
+        }
+      : status === "completed"
+        ? { icon: <CompletedIcon />, label: "Tamamlanmış sohbet" }
+        : { icon: <AwaitingIcon />, label: "Onay bekliyor" }
 
   return (
     <Tooltip delayDuration={200}>
@@ -167,6 +176,8 @@ export type ConversationListItem = {
   starred?: boolean
   // Kalıcı sidebar durumu (server'dan gelir). Eksikse "awaiting" varsayılır.
   status?: ConversationStatus
+  // MCP istemcisinden (ChatGPT, Claude, OpenCode…) gelen sohbette istemci adı.
+  clientName?: string | null
   // Yalnızca istemci tarafı: bu sohbet şu an bu sekmede stream ediliyor mu?
   // (üç nokta animasyonu). Server'a gönderilmez, kalıcı değildir.
   streaming?: boolean
@@ -311,6 +322,7 @@ function ConversationRow({
           <ConversationStateIcon
             status={c.status ?? DEFAULT_CONVERSATION_STATUS}
             streaming={c.streaming}
+            client={c.clientName}
           />
           {c.pending ? (
             <Skeleton className="h-4 w-32" />
@@ -465,7 +477,10 @@ export function AssistantConversationsGroup({ conversations }: Props) {
             scroll kabı. 10 yer tutucu sidebar'a sığmazsa taşma yapmak yerine
             listede olduğu gibi kaydırılır. */}
         <SidebarGroup
-          className={cn("group/section flex min-h-0 flex-1 flex-col", HIDE_ON_RAIL)}
+          className={cn(
+            "group/section flex min-h-0 flex-1 flex-col",
+            HIDE_ON_RAIL
+          )}
         >
           <SidebarGroupLabel>Geçmiş Sohbetler</SidebarGroupLabel>
           <SidebarGroupLink
@@ -502,9 +517,7 @@ export function AssistantConversationsGroup({ conversations }: Props) {
     )
   }
 
-  const starred = list
-    .filter((c) => c.starred)
-    .slice(0, SIDEBAR_STARRED_LIMIT)
+  const starred = list.filter((c) => c.starred).slice(0, SIDEBAR_STARRED_LIMIT)
   const { sections, total } = arrangeHistory(list, view, SIDEBAR_HISTORY_LIMIT)
   const rows = sections.flatMap((s) => [
     ...(s.label ? [{ key: `label:${s.label}`, label: s.label }] : []),
@@ -518,9 +531,9 @@ export function AssistantConversationsGroup({ conversations }: Props) {
           <SidebarGroupLabel asChild>
             <button
               onClick={() => setFavoritesCollapsed((p) => !p)}
-              className="flex w-full items-center justify-start text-left cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-start text-left"
             >
-              <span className="inline-flex items-center gap-1.5 w-fit hover:text-sidebar-foreground transition-colors [&:hover>svg]:opacity-100">
+              <span className="inline-flex w-fit items-center gap-1.5 transition-colors hover:text-sidebar-foreground [&:hover>svg]:opacity-100">
                 <span>Favoriler</span>
                 <RiArrowDownSLine
                   className={cn(
@@ -541,7 +554,7 @@ export function AssistantConversationsGroup({ conversations }: Props) {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      transition={{ duration: 0.10, delay: i * 0.008 }}
+                      transition={{ duration: 0.1, delay: i * 0.008 }}
                     >
                       <ConversationRow
                         c={c}
@@ -562,14 +575,17 @@ export function AssistantConversationsGroup({ conversations }: Props) {
       ) : null}
 
       <SidebarGroup
-        className={cn("group/section flex min-h-0 flex-1 flex-col", HIDE_ON_RAIL)}
+        className={cn(
+          "group/section flex min-h-0 flex-1 flex-col",
+          HIDE_ON_RAIL
+        )}
       >
         <SidebarGroupLabel asChild>
           <button
             onClick={() => setHistoryCollapsed((p) => !p)}
-            className="flex w-full items-center justify-start text-left cursor-pointer"
+            className="flex w-full cursor-pointer items-center justify-start text-left"
           >
-            <span className="inline-flex items-center gap-1.5 w-fit hover:text-sidebar-foreground transition-colors [&:hover>svg]:opacity-100">
+            <span className="inline-flex w-fit items-center gap-1.5 transition-colors hover:text-sidebar-foreground [&:hover>svg]:opacity-100">
               <span>Geçmiş Sohbetler</span>
               <RiArrowDownSLine
                 className={cn(
@@ -589,8 +605,11 @@ export function AssistantConversationsGroup({ conversations }: Props) {
         <HistoryViewMenu />
         <AnimatePresence initial={false}>
           {!historyCollapsed && (
-            <div className="relative min-h-0 flex-1 h-full flex flex-col">
-              <div ref={scrollRef} className="no-scrollbar h-full overflow-y-auto pb-6">
+            <div className="relative flex h-full min-h-0 flex-1 flex-col">
+              <div
+                ref={scrollRef}
+                className="no-scrollbar h-full overflow-y-auto pb-6"
+              >
                 <SidebarGroupContent>
                   {total === 0 ? (
                     <p className="px-2 py-1 text-xs text-muted-foreground">
@@ -611,7 +630,7 @@ export function AssistantConversationsGroup({ conversations }: Props) {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.10, delay: i * 0.008 }}
+                        transition={{ duration: 0.1, delay: i * 0.008 }}
                         className={
                           "c" in r
                             ? undefined
@@ -640,7 +659,10 @@ export function AssistantConversationsGroup({ conversations }: Props) {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.10, delay: rows.length * 0.008 }}
+                        transition={{
+                          duration: 0.1,
+                          delay: rows.length * 0.008,
+                        }}
                       >
                         <SidebarMenuItem>
                           <SidebarMenuButton
