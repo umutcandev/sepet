@@ -57,11 +57,11 @@ export function ConnectedAppsTable({
             key={r.id}
             className="group table-zebra hover:bg-transparent"
           >
-            <TableCell>
+            <TableCell className="whitespace-normal">
               <span className="flex items-center gap-2.5">
                 <ClientBrandTile
                   slug={brandForName(r.clientName)?.slug ?? null}
-                  className="size-8"
+                  className="size-8 shrink-0"
                 />
                 <span className="flex flex-col">
                   <span className="font-medium">{r.clientName}</span>
@@ -116,12 +116,12 @@ export function ConnectedAppsTable({
 function AppsFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="cn-scrollbar-thin-table overflow-hidden rounded-lg smooth-shadow-ring-xs">
-      <Table className="[&_td]:px-3 [&_th]:px-3">
+      <Table className="[&_td]:px-1.5 [&_th]:px-1.5 [&_td:first-child]:pl-3 [&_th:first-child]:pl-3 [&_td:last-child]:pr-3 [&_th:last-child]:pr-3">
         <TableHeader>
           <TableRow className="table-head-fill text-xs hover:bg-transparent [&_th]:h-7 [&_th]:font-medium [&_th]:text-muted-foreground">
             <TableHead>Uygulama</TableHead>
             <TableHead>Son kullanım</TableHead>
-            <TableHead>Bu ay</TableHead>
+            <TableHead>Kullanılan hak</TableHead>
             <TableHead className="w-10" />
           </TableRow>
         </TableHeader>

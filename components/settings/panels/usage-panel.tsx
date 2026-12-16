@@ -145,7 +145,7 @@ export function UsagePanel({ onUpgrade }: { onUpgrade?: () => void }) {
 
           <section className="flex flex-col gap-4">
             <h3 data-search-target="ai-apps" className="text-md font-medium">
-              Yapay zekâ uygulamaları
+              Bağlı uygulamalar
             </h3>
             {snap.metrics.mcpLookups.limit === 0 ? (
               <p
@@ -158,7 +158,7 @@ export function UsagePanel({ onUpgrade }: { onUpgrade?: () => void }) {
               </p>
             ) : (
               <UsageMeter
-                label="MCP fiyat sorguları"
+                label="Fiyat sorguları"
                 targetId="mcp-lookups"
                 {...snap.metrics.mcpLookups}
               />

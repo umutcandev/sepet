@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit"
 
 import { redis } from "@/lib/redis"
+import { MCP_CATALOG_DAILY_LIMIT } from "@/lib/usage/limits"
 
 export const productLimiter = new Ratelimit({
   redis,
@@ -344,7 +345,7 @@ export const mcpCatalogLimiter = new Ratelimit({
 
 export const mcpCatalogDailyLimiter = new Ratelimit({
   redis,
-  limiter: Ratelimit.fixedWindow(100, "1 d"),
+  limiter: Ratelimit.fixedWindow(MCP_CATALOG_DAILY_LIMIT, "1 d"),
   prefix: "rl:mcp:catalog:daily",
   analytics: true,
 })

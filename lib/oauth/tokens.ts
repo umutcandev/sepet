@@ -213,13 +213,15 @@ export async function rotateRefreshToken(
 }
 
 /** RFC 7009: bilinmeyen token da başarılı sayılır. */
-export async function revokeToken(token: string): Promise<void> {
+export async function revokeToken(token: string, clientId: string): Promise<void> {
   if (token.length > 128) return
   const hash = hashSecret(token)
+  // Başka istemcinin token'ı sessizce yok sayılır (RFC 7009).
   const [row] = await db
     .select({ kind: oauthTokens.kind, familyId: oauthTokens.familyId })
     .from(oauthTokens)
-    .where(eq(oauthTokens.tokenHash, hash))
+    .innerJoin(oauthGrants, eq(oauthGrants.id, oauthTokens.grantId))
+    .where(and(eq(oauthTokens.tokenHash, hash), eq(oauthGrants.clientId, clientId)))
     .limit(1)
   if (!row) return
   if (row.kind === "access") {

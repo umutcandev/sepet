@@ -445,18 +445,14 @@ function SubmitButton({
   const { uploads } = useUploads()
   const isGenerating = status === "submitted" || status === "streaming"
 
-  // Görsel ekleri henüz yüklenmediyse (uploading/error) gönderimi engelle.
   const imagesNotReady = att.files.some(
     (f) =>
       f.mediaType?.startsWith("image/") &&
       (f.url ? uploads[f.url]?.status : undefined) !== "done",
   )
 
-  // Text girdisi zorunlu — boşken ya da yükleme bitmemişken send pasif. Üretim
-  // sırasında buton "durdur" görevi gördüğü için aktif kalmalı.
   const disabled = !isGenerating && (textEmpty || imagesNotReady)
 
-  // Use "sm" when displaying text so it's not square, otherwise "icon-sm"
   const size = submitLabel && !isGenerating ? "sm" : "icon-sm"
 
   return (
@@ -464,9 +460,10 @@ function SubmitButton({
       status={status}
       onStop={onStop}
       disabled={disabled}
-      // Satırdaki diğer kontroller (ek, mikrofon, ses hapı) tam yuvarlak;
-      // gönder de öyle.
-      className={cn("ml-auto rounded-full", submitLabel && !isGenerating && "px-3")}
+      className={cn(
+        "ml-auto rounded-full",
+        size === "icon-sm" ? "size-7" : "h-7 px-3"
+      )}
       size={size}
     >
       {isGenerating || (!submitIcon && !submitLabel) ? undefined : (

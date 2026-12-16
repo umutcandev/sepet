@@ -130,7 +130,7 @@ export const CLIENT_BRANDS: ClientBrand[] = [
   b("mcp", "MCP Inspector", /inspector|model context protocol|\bmcp\b/i),
 ]
 
-function isDark(hex: string): boolean {
+export function isDark(hex: string): boolean {
   const n = parseInt(hex.replace("#", ""), 16)
   const [r, g, bl] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
   return 0.2126 * r + 0.7152 * g + 0.0722 * bl < 140

@@ -5,16 +5,25 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   RiAddLine,
+  RiHomeFill,
   RiHomeLine,
   RiLayoutLeftLine,
+  RiQuestionAnswerFill,
   RiQuestionAnswerLine,
+  RiReceiptFill,
   RiReceiptLine,
+  RiSearchFill,
   RiSearchLine,
+  RiShoppingBasketFill,
   RiShoppingBasketLine,
 } from "@remixicon/react"
 
 import { NavGuest } from "@/components/nav-guest"
 import { NavGuestInfo } from "@/components/nav-guest-info"
+import {
+  BlogPostsGroup,
+  type BlogNavItem,
+} from "@/components/blog/blog-posts-group"
 import { NavUser } from "@/components/nav-user"
 import { BrandContextMenu } from "@/components/brand/brand-context-menu"
 import { SepetWordmark } from "@/components/brand/sepet-wordmark"
@@ -52,26 +61,36 @@ type NavItem = {
   title: string
   url: string
   icon: React.ComponentType<{ className?: string }>
+  activeIcon: React.ComponentType<{ className?: string }>
   soon?: boolean
 }
 
 const nav: NavItem[] = [
-  { title: "Ana Sayfa", url: "/", icon: RiHomeLine },
-  { title: "Sohbetler", url: "/sohbetler", icon: RiQuestionAnswerLine },
-  { title: "Ürün Ara", url: "/urun-ara", icon: RiSearchLine },
+  { title: "Ana Sayfa", url: "/", icon: RiHomeLine, activeIcon: RiHomeFill },
+  {
+    title: "Sohbetler",
+    url: "/sohbetler",
+    icon: RiQuestionAnswerLine,
+    activeIcon: RiQuestionAnswerFill,
+  },
+  { title: "Ürün Ara", url: "/urun-ara", icon: RiSearchLine, activeIcon: RiSearchFill },
   {
     title: "Sepetlerim",
     url: "/sepetlerim",
     icon: RiShoppingBasketLine,
+    activeIcon: RiShoppingBasketFill,
   },
   {
     title: "Fişlerim",
     url: "/fis-gecmisi",
     icon: RiReceiptLine,
+    activeIcon: RiReceiptFill,
   },
 ]
 
-type AppSidebarProps = React.ComponentProps<typeof Sidebar>
+type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
+  blogPosts?: BlogNavItem[]
+}
 
 /**
  * Başlıktaki marka yuvası: GÖRSEL katman sabit, ETKİLEŞİM katmanı duruma göre
@@ -205,7 +224,7 @@ function SidebarPanelToggle() {
   )
 }
 
-export function AppSidebar(props: AppSidebarProps) {
+export function AppSidebar({ blogPosts = [], ...props }: AppSidebarProps) {
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
   // Görüntü için displayUser (çözümlenmiş kullanıcı ya da localStorage
@@ -284,8 +303,8 @@ export function AppSidebar(props: AppSidebarProps) {
           <SidebarGroupContent>
             <SidebarMenu>
               {nav.map((item) => {
-                const Icon = item.icon
                 const isActive = pathname === item.url
+                const Icon = isActive ? item.activeIcon : item.icon
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
@@ -330,6 +349,7 @@ export function AppSidebar(props: AppSidebarProps) {
             hidrasyonla birlikte gelir, yoksa /api/me'ye kadar iskelet. */}
         <div data-session-guest>
           <NavGuestInfo />
+          <BlogPostsGroup posts={blogPosts} className="px-0" />
           <NavGuest />
         </div>
         <div data-session-authed>

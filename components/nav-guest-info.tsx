@@ -64,9 +64,11 @@ export function NavGuestInfo() {
     <div data-notice-stack className="relative mb-2 group-data-[collapsible=icon]:hidden">
       {!feedbackDismissed && (
         // Öndeki kartın arkasında, üst kenarı hafif taşan soluk kopya; öne gelince akışa girer.
+        // layoutDependency: yalnız yığın değişince kayar, sayfa yüklenirken kenar çubuğunun oynamasını izlemez.
         <motion.div
           data-notice="feedback"
           layout="position"
+          layoutDependency={stacked}
           initial={false}
           animate={stacked ? { scale: 0.92, opacity: 0.7 } : { scale: 1, opacity: 1 }}
           transition={transition}
@@ -102,7 +104,7 @@ export function NavGuestInfo() {
             data-notice="mcp"
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.96 }}
             transition={transition}
-            className={stacked ? "relative mt-4.5" : "relative"}
+            className={stacked ? "relative mt-3.5" : "relative"}
           >
             <NoticeCard
               title="Yapay zeka uygulamanı bağla"

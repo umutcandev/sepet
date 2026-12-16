@@ -20,6 +20,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { SESSION_HINT_SCRIPT } from "@/lib/auth/session-snapshot"
 import { GUEST_NOTICE_HINT_SCRIPT } from "@/lib/guest-notices"
+import { getLatestPosts } from "@/lib/blog"
 import { cooperDisplay, geistMono, interSans } from "@/lib/fonts"
 import { cn } from "@/lib/utils"
 
@@ -86,6 +87,12 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Misafir sidebar'ındaki son 2 yazı; velite'tan gelir, cookie okumaz.
+  const blogPosts = getLatestPosts(2).map((post) => ({
+    title: post.title,
+    permalink: post.permalink,
+    authors: post.authors,
+  }))
   return (
     <html
       lang="tr"
@@ -110,7 +117,7 @@ export default function RootLayout({
         >
           <TooltipProvider>
             <SessionProvider>
-              <AppShell>{children}</AppShell>
+              <AppShell blogPosts={blogPosts}>{children}</AppShell>
               {/* useSearchParams okur → statik prerender'ın CSR bailout
                   vermemesi için Suspense sınırı (görünür fallback yok). */}
               <Suspense fallback={null}>

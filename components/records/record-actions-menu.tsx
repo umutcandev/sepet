@@ -175,7 +175,7 @@ export function RecordActionsMenu({
                 void handleDelete()
               }}
               disabled={busy}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               {busy ? (
                 <>

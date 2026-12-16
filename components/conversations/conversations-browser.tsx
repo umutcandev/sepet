@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { ClientLogo } from "@/components/mcp/client-logo"
+import { brandForName, brandTile, isDark } from "@/lib/mcp/client-brands"
 import { Button } from "@/components/ui/button"
 import { Checkbox, CheckboxVisual } from "@/components/ui/checkbox"
 import {
@@ -84,6 +85,36 @@ function useDebounced<T>(value: T, delay: number): T {
     return () => clearTimeout(t)
   }, [value, delay])
   return debounced
+}
+
+// zemin markanın karo rengi; mobilde yalnız logo: kare, her yandan 3px
+function ClientBadge({ name }: { name: string }) {
+  const brand = brandForName(name)
+  const tile = brand ? brandTile(brand) : null
+  const fg = !tile
+    ? undefined
+    : tile.fg.kind === "mono"
+      ? tile.fg.color
+      : isDark(tile.bg)
+        ? "#FFFFFF"
+        : "#000000"
+  return (
+    <Badge
+      variant="secondary"
+      style={tile ? { backgroundColor: tile.bg, color: fg } : undefined}
+      className={cn(
+        "shrink-0 font-normal max-sm:size-5 max-sm:gap-0 max-sm:px-0 sm:gap-1.5 sm:pl-1",
+        tile && "border-black/8 dark:border-white/10"
+      )}
+    >
+      <ClientLogo
+        name={name}
+        colored={tile?.fg.kind === "color"}
+        className="size-3.5"
+      />
+      <span className="max-sm:sr-only">{name}</span>
+    </Badge>
+  )
 }
 
 type Props = {
@@ -629,13 +660,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                           {c.title}
                         </span>
                         {c.clientName ? (
-                          <Badge
-                            variant="secondary"
-                            className="shrink-0 gap-1.5 pl-0.5 font-normal"
-                          >
-                            <ClientLogo name={c.clientName} className="size-3.5" />
-                            <span className="max-sm:sr-only">{c.clientName}</span>
-                          </Badge>
+                          <ClientBadge name={c.clientName} />
                         ) : null}
                         {c.starred ? (
                           <RiStarFill className="size-3.5 shrink-0 text-amber-500" />
@@ -658,13 +683,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                             {c.title}
                           </span>
                           {c.clientName ? (
-                            <Badge
-                              variant="secondary"
-                              className="shrink-0 gap-1.5 pl-0.5 font-normal"
-                            >
-                              <ClientLogo name={c.clientName} className="size-3.5" />
-                              <span className="max-sm:sr-only">{c.clientName}</span>
-                            </Badge>
+                            <ClientBadge name={c.clientName} />
                           ) : null}
                           {c.starred ? (
                             <RiStarFill className="size-3.5 shrink-0 text-amber-500" />
@@ -845,7 +864,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                 void handleSingleDelete()
               }}
               disabled={deletePending}
-              className="text-destructive-foreground bg-destructive hover:bg-destructive/90"
+              variant="destructive"
             >
               {deletePending ? "Siliniyor..." : "Sil"}
             </AlertDialogAction>
@@ -884,7 +903,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                 void handleBulkDelete()
               }}
               disabled={deletePending}
-              className="text-destructive-foreground bg-destructive hover:bg-destructive/90"
+              variant="destructive"
             >
               {deletePending ? (
                 <>

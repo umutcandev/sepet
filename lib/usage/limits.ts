@@ -26,11 +26,14 @@ export const PLAN_LIMITS: Record<Plan, Record<UsageMetric, number | null>> = {
   pro: {
     textMessages: 60,
     imageAnalyses: 15,
-    mcpLookups: 30,
+    mcpLookups: 100,
     savedBaskets: null,
     savedReceipts: null,
   },
 }
+
+// MCP ürün arama, ürün detayı ve alternatifler: kullanıcı başına ortak günlük sınır.
+export const MCP_CATALOG_DAILY_LIMIT = 100
 
 // Sayıyla ifade edilmeyen plan farkları.
 export const PLAN_FEATURES: Record<Plan, { mcpPriceTools: boolean }> = {

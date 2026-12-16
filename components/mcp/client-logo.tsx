@@ -18,22 +18,36 @@ function resolve(
 }
 
 /**
- * Tek renkli istemci logosu: SVG maske olarak çizilir, rengi metinden gelir
- * (kenar çubuğu, rozet, tablo). Tanınmayan istemcide yedek simge.
+ * İstemci logosu. Varsayılan tek renk (maske, rengi metinden); `colored` ile
+ * markanın renkli logosu varsa o. Tanınmayan istemcide yedek simge.
  */
 export function ClientLogo({
   name,
   slug,
+  colored = false,
   className,
 }: {
   name?: string | null
   slug?: string | null
+  colored?: boolean
   className?: string
 }) {
   const brand = resolve(name, slug)
   if (!brand) {
     return (
       <RiPlugLine aria-hidden className={cn("size-4 shrink-0", className)} />
+    )
+  }
+  if (colored && brand.color) {
+    return (
+      <Image
+        src={`/client-logos/${brand.slug}-color.svg`}
+        alt=""
+        width={16}
+        height={16}
+        unoptimized
+        className={cn("size-4 shrink-0 object-contain", className)}
+      />
     )
   }
   const url = `/client-logos/${brand.slug}${brand.mono ? "" : "-color"}.svg`

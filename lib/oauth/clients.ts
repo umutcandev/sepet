@@ -195,7 +195,7 @@ export async function registerClient(raw: unknown): Promise<RegistrationResult> 
     return { ok: false, error: "invalid_redirect_uri", description: "Geçersiz redirect_uri." }
   }
   const authMethod = m.token_endpoint_auth_method ?? "none"
-  if (authMethod !== "none" && authMethod !== "client_secret_post") {
+  if (!["none", "client_secret_post", "client_secret_basic"].includes(authMethod)) {
     return {
       ok: false,
       error: "invalid_client_metadata",
@@ -208,7 +208,7 @@ export async function registerClient(raw: unknown): Promise<RegistrationResult> 
 
   const clientId = `sp_dcr_${randomBytes(16).toString("base64url")}`
   const secret =
-    authMethod === "client_secret_post" ? randomBytes(32).toString("base64url") : undefined
+    authMethod === "none" ? undefined : randomBytes(32).toString("base64url")
   const name = m.client_name ?? fallbackName(redirectUris, clientId)
 
   await db.insert(oauthClients).values({

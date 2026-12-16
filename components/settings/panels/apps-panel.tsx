@@ -13,6 +13,7 @@ import {
 
 import { PanelHeader, SettingGroup } from "../settings-row"
 import { ConnectedAppsTable } from "../account/connected-apps-table"
+import { McpPlansInfo, McpPlansTable } from "../account/mcp-plans-table"
 
 // Uygulamalar: MCP sunucu adresi + bağlı istemciler. Veri bir kez yüklenir.
 export function AppsPanel() {
@@ -85,6 +86,16 @@ export function AppsPanel() {
             />
           </div>
         )}
+      </SettingGroup>
+
+      <SettingGroup
+        title="Planlara göre kullanım"
+        titleAccessory={<McpPlansInfo />}
+        target="mcp-planlar"
+      >
+        <div className="pt-1">
+          <McpPlansTable />
+        </div>
       </SettingGroup>
     </div>
   )

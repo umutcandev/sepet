@@ -173,15 +173,15 @@ function MapArt() {
         <use href="#map-dots" className="text-(--map-dot)" />
         <use href="#map-dots" className="text-primary" mask="url(#map-heat-mask)" />
 
-        {[...PINS.map((p) => px(p.at)), NEAREST.at].map(([x, y], i) => (
-          <path
-            key={i}
-            d={arc(x, y)}
-            className="fill-none stroke-primary/60 [stroke-dasharray:3_4]"
-            strokeWidth="1.25"
-            strokeLinecap="round"
-          />
-        ))}
+        {/* Kart renginde hale, yayı nokta ızgarasından ayırır. */}
+        <g className="fill-none" strokeLinecap="round">
+          {[...PINS.map((p) => px(p.at)), NEAREST.at].map(([x, y], i) => (
+            <g key={i}>
+              <path d={arc(x, y)} className="stroke-card" strokeWidth="4.5" />
+              <path d={arc(x, y)} className="stroke-primary [stroke-dasharray:3_4]" strokeWidth="1.25" />
+            </g>
+          ))}
+        </g>
 
         {PINS.map((p, i) => {
           const [x, y] = px(p.at)

@@ -19,6 +19,6 @@ export async function POST(req: Request) {
       return oauthError("invalid_client", undefined, 401)
     }
   }
-  if (params.token) await revokeToken(params.token)
+  if (params.token) await revokeToken(params.token, client.clientId)
   return oauthJson({})
 }

@@ -1,0 +1,329 @@
+---
+title: Sepet Artık MCP Sunucusuyla Geliyor
+description: MCP desteğiyle Sepet'i ChatGPT, Claude ve MCP destekleyen diğer asistanlara bağlayabilirsin. Asistana yazdığın liste, evinin yakınındaki marketlerin güncel fiyatlarıyla sohbetin içinde fiyatlanıyor.
+publishedAt: 2026-12-16T10:00:00+03:00
+authors:
+  - umutcan
+category: urun
+tags:
+  - mcp
+  - yapay zekâ
+  - entegrasyon
+  - yeni özellik
+featured: true
+---
+
+Yemek tarifini ChatGPT'ye soruyor, haftalık menüyü Claude'la planlıyorsun.
+Liste çıkınca onu kopyalayıp Sepet'e yapıştırman ve fiyatları orada görmen
+gerekiyordu. Artık o adım yok. Sepet'i kullandığın asistana bağladığında liste,
+konuştuğun yerde güncel market fiyatlarıyla fiyatlanıyor.
+
+Bunu MCP sayesinde yapabiliyoruz.
+
+## MCP nedir, asistanına ne kazandırır?
+
+<YouTube id="CQywdSdi5iA" title="The Model Context Protocol (MCP), Anthropic" />
+
+MCP,
+[Model Context Protocol](https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro)'ün
+kısaltması. Yapay zekâ asistanlarının dış servislere bağlanmak için kullandığı
+ortak bir protokol. Bir servis MCP sunucusu yayınlıyor, asistan da bu sunucudaki
+araçları gerektiğinde çağırıyor. Protokolü
+[Anthropic](https://www.anthropic.com/news/model-context-protocol) geliştirdi,
+yukarıdaki video da onların tanıtımı.
+
+Asistanlar bugünkü market fiyatlarını bilmiyor. Eğitildikleri veride bir fiyat
+geçse bile aylar öncesinden kalma, hangi şubeye ait olduğu da belli değil. "Bu
+liste BİM'de kaç lira tutar?" diye sorduğunda asistan ya bilmediğini söylüyor ya
+da tahmin yürütüyor.
+
+Sepet bağlıyken asistan tahmin etmiyor, Sepet'e soruyor. Listeyi Sepet'e
+gönderiyor. Sepet de evinin yakınındaki BİM, A101, Migros, Şok, CarrefourSA,
+Tarım Kredi ve Hakmar Express şubelerinin güncel fiyatlarıyla dönüyor. Asistan
+cevabını bu fiyatlarla yazıyor.
+
+## Sepet'i neden asistanının içinden kullanasın?
+
+Sepet'in kendi asistanı da liste fiyatlıyor. Bağlantının farkı, alışkanlığını
+değiştirmeden Sepet'i kullanabilmen.
+
+- Tarifi, menüyü ya da beslenme planını hangi asistanla konuşuyorsan fiyatı da
+  orada görüyorsun. Listeyi bir uygulamadan ötekine taşımıyorsun.
+- Asistanın yapabildikleri Sepet'in fiyatlarıyla birleşiyor. "Bu hafta için
+  bütçemi aşmayan, proteini yüksek bir menü çıkar" dediğinde menüyü asistan
+  kuruyor, fiyatları Sepet getiriyor.
+- Fiyatladığın her liste Sepet hesabındaki sohbet geçmişine de kaydediliyor.
+  Asistanın verdiği bağlantıyı açınca sonucu Sepet'te,
+  [rota haritasıyla](/blog/sepet-artik-marketlere-rota-ciziyor) birlikte
+  görüyorsun.
+
+## Sepet'i asistanına nasıl eklersin?
+
+Her uygulamada iş aynı yere çıkıyor. Sepet'in adresini uygulamaya ekliyorsun,
+uygulama da seni Sepet'in giriş sayfasına yönlendiriyor. Şifreni asistana
+yazmıyorsun, girişi Sepet'in kendi sayfasında yapıyorsun. Adres Sepet'te
+Ayarlar › Uygulamalar bölümünde de duruyor.
+
+```text title="Sepet MCP adresi"
+https://mcp.trysepet.com/mcp
+```
+
+### Claude için
+
+- Claude'da Eklentiler › Bağdaştırıcılar › "Özel bağdaştırıcı ekle"yi seç.
+- "Sunucu URL'si" alanına Sepet'in adresini yapıştırıp "Devam et"e bas.
+- Ad alanına Sepet yaz. Oturum açma yöntemini "Bağlanırken algıla" olarak
+  bırakıp "Ekle"ye bas.
+- Listede beliren Sepet'in yanındaki "Bağlan" düğmesine bas.
+- Açılan sayfada Sepet hesabına giriş yapıp izinleri onayla.
+
+Claude'u bir kuruluş hesabıyla kullanıyorsan Sepet'i kuruluş sahibinin eklemesi
+gerekiyor. Eklendikten sonra bağdaştırıcı listende görünen Sepet'in yanındaki
+"Bağlan"a basıp kendi hesabınla giriş yapman yeterli.
+
+### ChatGPT için
+
+- ChatGPT'de Eklentiler › Ekle › "Özel MCP sunucusu ekle"yi seç.
+- Ad alanına Sepet yaz.
+- Bağlantı'da "Sunucu URL'si" seçiliyken Sepet'in adresini yapıştır.
+- Kimlik doğrulamada OAuth'u seç.
+- "Anladım ve devam etmek istiyorum" kutusunu işaretleyip "Eklenti olarak
+  oluştur"a bas.
+- Açılan sayfada Sepet hesabına giriş yapıp izinleri onayla.
+- Sohbette Sepet'i @ yazarak seç.
+
+### Claude Code için
+
+```bash
+claude mcp add --transport http sepet https://mcp.trysepet.com/mcp
+```
+
+- Komutu terminalde çalıştır.
+- Claude Code'u açıp `/mcp` yaz.
+- Listeden Sepet'i seçip giriş yap.
+
+### Codex için
+
+```bash
+codex mcp add sepet --url https://mcp.trysepet.com/mcp
+```
+
+- Komutu terminalde çalıştır.
+- Codex tarayıcıda Sepet'in giriş sayfasını açıyor, giriş yap.
+- Sayfa açılmazsa `codex mcp login sepet` ile girişi elle başlat.
+
+### Gemini CLI için
+
+```bash
+gemini mcp add --transport http sepet https://mcp.trysepet.com/mcp
+```
+
+- Komutu terminalde çalıştır.
+- Gemini CLI'ı açıp `/mcp auth sepet` yaz.
+- Tarayıcıda açılan sayfada Sepet hesabına giriş yap.
+
+### VS Code için
+
+<InstallButton client="vscode" href="vscode:mcp/install?%7B%22name%22%3A%22Sepet%22%2C%22url%22%3A%22https%3A%2F%2Fmcp.trysepet.com%2Fmcp%22%7D">VS Code'a ekle</InstallButton>
+
+- Düğmeye bas, VS Code Sepet'i kurulmaya hazır hâlde açıyor.
+- "Yükle"ye bas.
+- Komut paletinde "MCP: List Servers"ı aç, Sepet'i seçip sunucuyu başlat.
+- Girişe izin verip Sepet hesabına giriş yap.
+
+Elle eklemek istersen projendeki `.vscode/mcp.json` dosyasına şunu yaz.
+
+```json title=".vscode/mcp.json"
+{
+  "servers": {
+    "sepet": {
+      "type": "http",
+      "url": "https://mcp.trysepet.com/mcp"
+    }
+  }
+}
+```
+
+### Cursor için
+
+<InstallButton client="cursor" href="cursor://anysphere.cursor-deeplink/mcp/install?name=sepet&config=eyJ1cmwiOiJodHRwczovL21jcC50cnlzZXBldC5jb20vbWNwIn0%3D">Cursor'a ekle</InstallButton>
+
+- Düğmeye bas, Cursor Sepet'i MCP sunucularına ekliyor.
+- MCP ayarlarında Sepet'in yanındaki "Needs login" yazısına tıkla.
+- Açılan sayfada Sepet hesabına giriş yap.
+
+Elle eklemek istersen `~/.cursor/mcp.json` dosyasına şunu yaz.
+
+```json title="~/.cursor/mcp.json"
+{
+  "mcpServers": {
+    "sepet": {
+      "url": "https://mcp.trysepet.com/mcp"
+    }
+  }
+}
+```
+
+### Diğer uygulamalar için
+
+MCP destekleyen her uygulama Sepet'e bağlanabiliyor.
+
+- Ayarlarda bağlayıcı, MCP sunucusu ya da uzak sunucu ekleme bölümünü bul.
+- Sepet'in adresini yapıştır.
+- Bağlantı türü sorulursa HTTP'yi ya da Streamable HTTP'yi seç.
+- Giriş yöntemi sorulursa OAuth'u seç. API anahtarı ya da istemci kimliği
+  girmen gerekmiyor.
+
+## Bağlanırken hangi izinleri veriyorsun?
+
+![Sepet'in onay ekranı. Solda Sepet ve Claude logoları ile "Claude, Sepet hesabına bağlanmak istiyor" başlığı, sağda altı izin listeleniyor. Kayıtları düzenleme ve Hesap ayarları satırlarında açık konumda anahtar, altta Vazgeç ve İzin ver düğmeleri var.](https://cdn.trysepet.com/blog/mcp/izin-ekrani.webp?v=1)
+
+Giriş yaptıktan sonra Sepet bir onay ekranı açıyor. Ekranın solunda hangi
+uygulamanın bağlanmak istediği, sağında bu uygulamanın neler yapabileceği
+yazıyor. Tanınan uygulamalar logolarıyla görünüyor.
+
+Fiyat karşılaştırma, hesap bilgilerini görme ve kayıtlarını okuma izinleri
+bağlantının temeli. Kayıtları düzenleme ve hesap ayarları izinlerini ise
+yanlarındaki anahtarla kapatabilirsin. İkisini kapattığında asistan sepetlerini
+ve fişlerini okuyabiliyor ama silemiyor, paylaşamıyor, konumunu da
+değiştiremiyor.
+
+Ekranda beklemediğin bir uygulama adı görürsen "Vazgeç"e bas. Bağlantı kurmak için
+Sepet hesabının e-posta adresi doğrulanmış olmalı.
+
+## Bağladıktan sonra asistanına neler sorabilirsin?
+
+Sepet'i ayrıca çağırman gerekmiyor. Market fiyatı gereken bir soru sorduğunda
+asistan Sepet'in araçlarını kendisi kullanıyor. Örneğin şunları sorabilirsin.
+
+- "Bu akşam dört kişilik mercimek çorbası yapacağım, malzemeleri en ucuz nereden
+  alırım?"
+- "Bir haftalık kahvaltılık listesi hazırla, onaylarsam fiyatla."
+- Fiş fotoğrafını yükleyip "Bu fişi bugünün fiyatlarıyla karşılaştır."
+- "Geçen hafta kaydettiğim sepeti getir, sütü laktozsuzla değiştirip yeniden
+  fiyatla."
+- "Evime en yakın marketler hangileri?"
+
+Fiyatlar Sepet'te kayıtlı konumuna göre geliyor. Konumun kayıtlı değilse asistan
+adresini soruyor ve Sepet'e kaydediyor.
+
+Fotoğraflı isteklerde fotoğrafı asistan okuyor ve çıkardığı listeyi fiyatlamadan
+önce sana gösteriyor. Bir kalem için seçilen ürünü beğenmezsen alternatiflerini
+isteyebilirsin. Asistan listeyi baştan fiyatlamadan yalnızca o kalemi
+değiştiriyor.
+
+Bazı uygulamalarda Sepet'in hazır komutları da çıkıyor. Fişimi karşılaştır,
+Yemekten alışveriş listesi, Haftalık alışveriş listesi ve Adresimi güncelle
+komutları, isteği senin yerine asistana yazıyor.
+
+## Hangi planda neler açık?
+
+| Özellik | Free | Pro |
+| --- | --- | --- |
+| Ürün arama | Yok | Günde 100 |
+| Liste fiyatlama ve fiş karşılaştırma | Yok | Ayda 100 |
+| Sepet, fiş ve sohbet yönetimi | Var | Var |
+| Konum ve yakındaki marketler | Var | Var |
+
+Ücretsiz planda Sepet'i asistanına bağlayıp sepetlerini, fişlerini ve
+sohbetlerini yönetebilirsin. Fiyat gösteren araçlar Sepet Pro'da açılıyor.
+
+Pro'da bir listeyi fiyatlamak ya da bir fişi karşılaştırmak aylık 100 hakkından
+birini kullanıyor. Fiyatlanmış listede bir ürünü değiştirmek hak düşürmüyor. Bu
+hak Sepet'teki asistan mesajlarından da ayrı, birini kullanmak ötekini
+azaltmıyor. Kalan hakkını Ayarlar › Kullanım bölümünde görebilirsin.
+
+## Verilerin nereye gidiyor, bağlantıyı nasıl kaldırırsın?
+
+Asistanla yaptığın sohbet, asistanı geliştiren şirketin sunucularında kalıyor.
+Sepet'e yalnızca asistanın çağırdığı aracın ihtiyaç duyduğu bilgi geliyor,
+örneğin fiyatlanacak liste ya da kaydedilecek konum.
+
+Silme ve paylaşma iki adımda yürüyor. Sepet önce neyin silineceğini ya da
+paylaşılacağını asistana önizleme olarak gönderiyor ve senden açık onay
+almasını istiyor. İşlem ancak ikinci adımda tamamlanıyor.
+
+Bağladığın uygulamaları Ayarlar › Uygulamalar'da görüyorsun. Tabloda her
+uygulamanın son ne zaman kullanıldığı ve bu dönemde fiyat sorgusu hakkından
+kaçını kullandığı yazıyor.
+Bir uygulamayı kaldırdığında bağlantısı hemen kopuyor. Aynı anda en fazla on
+uygulama bağlayabilirsin.
+
+Sepet'i bir kez bağlaman yetiyor. Bundan sonra tarif sorarken, haftalık menünü
+planlarken ya da fişine bakarken market fiyatlarını aynı sohbette görüyorsun.
+
+## Sıkça sorulan sorular
+
+<Faq>
+<FaqItem question="Bağdaştırıcı ekleme seçeneğini neden göremiyorum?">
+Claude'u Team ya da Enterprise gibi bir kuruluş hesabıyla kullanıyorsan özel
+bağdaştırıcıyı yalnız kuruluş sahibi ekleyebiliyor. Ondan Sepet'i kuruluş
+ayarlarındaki Bağdaştırıcılar bölümüne eklemesini iste. Eklendiğinde Sepet
+bağdaştırıcı listende görünüyor, yanındaki "Bağlan"a basıp kendi Sepet
+hesabınla giriş yapıyorsun.
+</FaqItem>
+
+<FaqItem question="Giriş sayfası açılmazsa ne yapmalıyım?">
+Uygulamada "Bağlan"a yeniden bas. Terminal uygulamalarında girişi elle başlatabilirsin. Claude Code'da
+`/mcp`, Codex'te `codex mcp login sepet`, Gemini CLI'da `/mcp auth sepet` yaz.
+</FaqItem>
+
+<FaqItem question="“E-postanı doğrulaman gerekiyor” uyarısı çıkarsa ne yapmalıyım?">
+Hesabını Facebook gibi e-posta adresini doğrulamayan bir yöntemle açtıysan bu
+uyarı çıkıyor. Ayarlar › Hesap › Şifre'de "Şifre belirle"ye bas, e-postana
+gelen bağlantıyla şifreni belirle. E-posta adresin böylece doğrulanıyor, sonra
+bağlanmayı yeniden dene.
+</FaqItem>
+
+<FaqItem question="“Bağlantı sınırına ulaştın” ne demek?">
+Aynı anda en fazla on uygulama bağlayabiliyorsun. Ayarlar › Uygulamalar'da
+kullanmadığın birini kaldırıp yeniden dene.
+</FaqItem>
+
+<FaqItem question="Asistan neden fiyat getirmiyor?">
+Pro gerektiğini söylüyorsa fiyat gösteren araçlar Sepet Pro'da açılıyor.
+Ücretsiz planda sepet, fiş ve sohbet yönetimi çalışmaya devam ediyor.
+</FaqItem>
+
+<FaqItem question="Asistan hakkımın dolduğunu söylüyor, ne zaman yenilenir?">
+Bu ayki fiyat sorgusu hakkını kullanmışsın. Asistan hakkının ne zaman
+yenileneceğini de söylüyor. Kalan hakkını ve yenilenme tarihini Ayarlar ›
+Kullanım'da da görebilirsin.
+</FaqItem>
+
+<FaqItem question="Asistan neden silemiyor, paylaşamıyor ya da konumumu değiştiremiyor?">
+Onay ekranında Kayıtları düzenleme ya da Hesap ayarları iznini kapatmış
+olabilirsin. Asistanda Sepet'e yeniden bağlan, açılan onay ekranında bu
+izinleri açık bırak.
+</FaqItem>
+
+<FaqItem question="Asistan yakında market bulamazsa ne yapmalıyım?">
+Sepet'te kayıtlı konumunu kontrol et ya da asistandan daha geniş bir alanda
+aramasını iste. Sepet şu an yalnız Türkiye'deki adreslerde çalışıyor.
+</FaqItem>
+
+<FaqItem question="Asistan fiyat servisine ulaşamadığını söylerse ne yapmalıyım?">
+Biraz bekleyip aynı isteği yeniden gönder. Servis yoğunsa bu birkaç saat
+sürebilir.
+</FaqItem>
+
+<FaqItem question="Bağlantı neden bir süre sonra çalışmayı bırakıyor?">
+Sepet'i 60 gün boyunca hiç kullanmazsan bağlantının süresi doluyor. Kullandığın
+sürece bu süre kendiliğinden uzuyor. Bağlantı şu durumlarda da kopuyor.
+
+- Şifreni değiştirdiysen ya da sıfırladıysan bağlı tüm uygulamalar kopuyor.
+- "Tüm cihazlardan çıkış yap"ta bağlı uygulamaları da kapatmayı seçtiysen
+  kopuyor.
+- Sepet'i Ayarlar › Uygulamalar'dan kaldırdıysan kopuyor.
+
+Bunların hepsinde uygulamada Sepet'e yeniden giriş yapman yeterli.
+</FaqItem>
+
+<FaqItem question="Sorunum çözülmezse kime yazabilirim?">
+[support@trysepet.com](mailto:support@trysepet.com) adresine yaz. Hangi
+uygulamayı kullandığını, asistanın gösterdiği mesajı ve sorunun ne zaman
+başladığını eklersen daha hızlı yardımcı olabiliriz. Hesabının güvenliği ya da
+verilerinle ilgili bir konu için
+[privacy@trysepet.com](mailto:privacy@trysepet.com) adresini kullanabilirsin.
+</FaqItem>
+</Faq>

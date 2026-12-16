@@ -7,8 +7,8 @@ import { motion, useReducedMotion } from "motion/react"
 import { SPRING_PILL } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
-// Tek seçimli segment kontrolü (tema, faturalandırma aralığı). Görünüş
-// `TabsList`in oyuk şeridi + kabarık aktif segmentiyle aynı; anlamı ise sekme
+// Tek seçimli segment kontrolü (tema, faturalandırma aralığı). Varsayılan düz;
+// `flat={false}` `TabsList`in oyuk şeridi + kabarık segmentini verir. Anlamı sekme
 // değil SEÇİM, o yüzden APG radiogroup: Tab gruba bir kez uğrar (roving
 // tabindex), ok tuşları ve Home/End odakla birlikte seçimi de taşır.
 //
@@ -17,9 +17,13 @@ import { cn } from "@/lib/utils"
 // her birinin yüksekliği, aktif rengi ve klavye davranışı farklıydı.
 
 const segmentedControlVariants = cva(
-  "inline-flex w-fit items-stretch rounded-lg bg-muted surface-inset",
+  "inline-flex w-fit items-stretch rounded-lg bg-muted",
   {
     variants: {
+      flat: {
+        true: "",
+        false: "surface-inset",
+      },
       size: {
         default: "h-8 gap-0.5 p-[3px] text-sm",
         sm: "h-7 gap-0.5 p-0.5 text-xs",
@@ -28,6 +32,7 @@ const segmentedControlVariants = cva(
     },
     defaultVariants: {
       size: "default",
+      flat: true,
     },
   }
 )
@@ -36,6 +41,7 @@ type SegmentedControlContextValue = {
   value: string
   select: (value: string) => void
   size: NonNullable<VariantProps<typeof segmentedControlVariants>["size"]>
+  flat: boolean
   pillId: string
 }
 
@@ -46,6 +52,7 @@ function SegmentedControl<T extends string>({
   value,
   onValueChange,
   size = "default",
+  flat = true,
   className,
   children,
   ...props
@@ -106,7 +113,7 @@ function SegmentedControl<T extends string>({
 
   return (
     <SegmentedControlContext.Provider
-      value={{ value, select, size: size ?? "default", pillId }}
+      value={{ value, select, size: size ?? "default", flat: !!flat, pillId }}
     >
       <div
         ref={groupRef}
@@ -114,7 +121,7 @@ function SegmentedControl<T extends string>({
         data-slot="segmented-control"
         data-size={size}
         onKeyDown={onKeyDown}
-        className={cn(segmentedControlVariants({ size }), className)}
+        className={cn(segmentedControlVariants({ size, flat }), className)}
         {...props}
       >
         {children}
@@ -163,7 +170,10 @@ function SegmentedControlItem({
         <motion.span
           layoutId={ctx.pillId}
           aria-hidden
-          className="absolute inset-0 rounded-md bg-background surface-raised-tight dark:bg-accent"
+          className={cn(
+            "absolute inset-0 rounded-md bg-background dark:bg-accent",
+            !ctx.flat && "surface-raised-tight"
+          )}
           transition={reduceMotion ? { duration: 0 } : SPRING_PILL}
         />
       )}

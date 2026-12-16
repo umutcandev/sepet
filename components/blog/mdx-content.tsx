@@ -6,9 +6,12 @@ import Link from "next/link"
 import { RiFileCopyLine } from "@remixicon/react"
 
 import { CopiedIconSwap, copyText } from "@/components/blog/article-actions"
+import { InstallButton } from "@/components/blog/mdx-install-button"
 import { Compare } from "@/components/blog/mdx-compare"
+import { Faq, FaqItem } from "@/components/blog/mdx-faq"
 import { Slide, Slider } from "@/components/blog/mdx-slider"
 import { XPost } from "@/components/blog/mdx-x-post"
+import { YouTube } from "@/components/blog/mdx-youtube"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -335,7 +338,11 @@ const components = {
   Slide,
   Compare,
   Callout,
+  Faq,
+  FaqItem,
+  InstallButton,
   XPost,
+  YouTube,
 } as unknown as MdxComponents
 
 export function MdxContent({ code }: { code: string }) {

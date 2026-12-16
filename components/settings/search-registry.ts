@@ -149,6 +149,12 @@ const UYGULAMALAR_SETTINGS: SettingEntry[] = [
     keywords: "mcp yapay zeka uygulama baglanti izin erisim kaldir",
     icon: RiPlugLine,
   },
+  {
+    target: "mcp-planlar",
+    title: "MCP planlara göre kullanım",
+    keywords: "mcp plan pro free kota hak limit urun arama liste fiyatlama fis",
+    icon: RiPlugLine,
+  },
 ]
 
 const GIZLILIK_SETTINGS: SettingEntry[] = [
@@ -261,7 +267,7 @@ const KULLANIM_SETTINGS: SettingEntry[] = [
   },
   {
     target: "mcp-lookups",
-    title: "MCP fiyat sorguları",
+    title: "Bağlı uygulamalardan fiyat sorguları",
     keywords: "claude chatgpt mcp yapay zeka uygulama fiyat sorgu",
     icon: RiBarChartLine,
   },
