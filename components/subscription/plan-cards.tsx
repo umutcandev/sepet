@@ -12,6 +12,7 @@ import { motion, useReducedMotion } from "motion/react"
 import {
   RiChat1Line,
   RiImageLine,
+  RiPlugLine,
   RiReceiptLine,
   RiShoppingBasketLine,
 } from "@remixicon/react"
@@ -30,13 +31,12 @@ import {
   SegmentedControlItem,
 } from "@/components/ui/segmented-control"
 
+import { MONTHLY_PRICE, YEARLY_PRICE } from "@/lib/billing"
+
 export type Interval = "month" | "year"
 
-// Vitrin fiyatı. Tahsil edilen tutar Polar'daki ürünlerden gelir; Polar'da
-// fiyat değişirse burası elle güncellenmeli (abonelikler kapalıyken bilinçli
-// olarak ikinci kaynak bırakıldı). KDV dahil: net_amount × 1,20 = total_amount.
-export const MONTHLY_PRICE = 249
-export const YEARLY_PRICE = 2490
+// Fiyatlar lib/billing.ts'te: sunucu bileşenleri "use client" modülden sabit okuyamaz.
+export { MONTHLY_PRICE, YEARLY_PRICE }
 // Aylık ödemeyle bir yılın liste karşılığı; yıllıkta üzeri çizilir.
 const YEARLY_LIST = MONTHLY_PRICE * 12
 export const YEARLY_DISCOUNT_PCT = Math.round(
@@ -59,6 +59,7 @@ type Feature = {
 const METRIC_ICONS = {
   textMessages: RiChat1Line,
   imageAnalyses: RiImageLine,
+  mcpLookups: RiPlugLine,
   savedBaskets: RiShoppingBasketLine,
   savedReceipts: RiReceiptLine,
 } as const
@@ -66,12 +67,14 @@ const METRIC_ICONS = {
 const METRIC_ORDER = [
   "textMessages",
   "imageAnalyses",
+  "mcpLookups",
   "savedBaskets",
   "savedReceipts",
 ] as const
 
+// 0 = bu planda yok; madde gösterilmez.
 const featuresFor = (plan: Plan): Feature[] =>
-  METRIC_ORDER.map((metric) => ({
+  METRIC_ORDER.filter((metric) => planLimit(plan, metric) !== 0).map((metric) => ({
     icon: METRIC_ICONS[metric],
     label: limitFeature(plan, metric),
     unlimited: planLimit(plan, metric) === null,
@@ -91,6 +94,7 @@ export const PLAN_COMPARISON: {
     [
       ["Asistan mesajları", "textMessages"],
       ["Görsel analizleri", "imageAnalyses"],
+      ["MCP fiyat sorguları", "mcpLookups"],
       ["Sepet kaydetme", "savedBaskets"],
       ["Fiş kaydetme", "savedReceipts"],
     ] as const

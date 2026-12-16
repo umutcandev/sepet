@@ -7,6 +7,8 @@ import { InlineScript } from "@/components/inline-script"
 import { JsonLd } from "@/components/blog/json-ld"
 import { siteGraphLd } from "@/lib/blog/jsonld"
 import { LoginDialogHost } from "@/components/auth/login-dialog-host"
+import { SettingsLinkHost } from "@/components/settings/settings-link-host"
+import { ConsentDialogHost } from "@/components/mcp/consent-dialog-host"
 import { LocationHost } from "@/components/location/location-host"
 import { OnboardingHost } from "@/components/onboarding/onboarding-host"
 import { PasskeyPromptHost } from "@/components/passkeys/passkey-prompt"
@@ -17,6 +19,8 @@ import { ThemeProvider } from "@/components/providers/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { SESSION_HINT_SCRIPT } from "@/lib/auth/session-snapshot"
+import { GUEST_NOTICE_HINT_SCRIPT } from "@/lib/guest-notices"
+import { getLatestPosts } from "@/lib/blog"
 import { cooperDisplay, geistMono, interSans } from "@/lib/fonts"
 import { cn } from "@/lib/utils"
 
@@ -83,6 +87,12 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Misafir sidebar'ındaki son 2 yazı; velite'tan gelir, cookie okumaz.
+  const blogPosts = getLatestPosts(2).map((post) => ({
+    title: post.title,
+    permalink: post.permalink,
+    authors: post.authors,
+  }))
   return (
     <html
       lang="tr"
@@ -96,6 +106,7 @@ export default function RootLayout({
             kuralları yanlış olanı gizler → statik sayfada oturum flicker'ı
             yaşanmaz. Kaynak: lib/auth/session-snapshot.ts */}
         <InlineScript html={SESSION_HINT_SCRIPT} />
+        <InlineScript html={GUEST_NOTICE_HINT_SCRIPT} />
         {/* Site geneli kök JSON-LD: Organization + WebSite tek @graph içinde. */}
         <JsonLd data={siteGraphLd()} />
         <ThemeProvider
@@ -106,11 +117,13 @@ export default function RootLayout({
         >
           <TooltipProvider>
             <SessionProvider>
-              <AppShell>{children}</AppShell>
+              <AppShell blogPosts={blogPosts}>{children}</AppShell>
               {/* useSearchParams okur → statik prerender'ın CSR bailout
                   vermemesi için Suspense sınırı (görünür fallback yok). */}
               <Suspense fallback={null}>
                 <LoginDialogHost />
+                <SettingsLinkHost />
+                <ConsentDialogHost />
               </Suspense>
               <OnboardingHost />
               <PasskeyPromptHost />

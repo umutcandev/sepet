@@ -1,10 +1,10 @@
 import { RiExternalLinkLine } from "@remixicon/react"
 
 import { MarketLogo } from "@/components/market-logo"
-import { findMarket } from "@/lib/markets/registry"
+import { findMarket, formatMarketName } from "@/lib/markets/registry"
 import { cn } from "@/lib/utils"
 
-type Size = "sm" | "default" | "lg"
+type Size = "xs" | "sm" | "default" | "lg"
 
 // Market adı hiçbir yazı boyutu sınıfı taşımıyor, mirasa bırakıyordu: masaüstü
 // tabloda <table class="text-sm"> onu 14px'e çekiyor, ama detay sayfasının mobil
@@ -12,13 +12,25 @@ type Size = "sm" | "default" | "lg"
 // satırda 11px "1 adet", 14px fiyat ve 16px market adı. Ölçek artık `size`e
 // bağlı ve her yerde aynı.
 const TEXT_SIZE: Record<Size, string> = {
+  xs: "text-xs",
   sm: "text-xs",
   default: "text-sm",
   lg: "text-base",
 }
 
+const RING_SIZE: Record<Size, string> = {
+  xs: "size-4",
+  sm: "size-6",
+  default: "size-8",
+  lg: "size-10",
+}
+
 type MarketCellProps = {
   name: string | null | undefined
+  /** Ad yoksa "—" yerine logo yerinde kesik çizgili boş daire + bu metin. */
+  emptyLabel?: string
+  /** Ad metnine (ve boş durum metnine) ek sınıf; ör. `max-sm:sr-only` ile dar ekranda yalnız logo. */
+  nameClassName?: string
   size?: Size
   clickable?: boolean
   showExternalIcon?: boolean
@@ -32,12 +44,36 @@ type MarketCellProps = {
  */
 export function MarketCell({
   name,
+  emptyLabel,
+  nameClassName,
   size = "default",
   clickable = true,
   showExternalIcon = true,
   className,
 }: MarketCellProps) {
   if (!name) {
+    if (emptyLabel) {
+      return (
+        <span
+          className={cn(
+            "inline-flex items-center",
+            size === "xs" ? "gap-1.5" : "gap-2",
+            TEXT_SIZE[size],
+            className,
+            "font-normal text-muted-foreground",
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "shrink-0 rounded-full border border-dashed border-muted-foreground/55",
+              RING_SIZE[size],
+            )}
+          />
+          <span className={cn("min-w-0 truncate", nameClassName)}>{emptyLabel}</span>
+        </span>
+      )
+    }
     return (
       <span className={cn(TEXT_SIZE[size], "text-muted-foreground")}>—</span>
     )
@@ -45,21 +81,25 @@ export function MarketCell({
 
   const entry = findMarket(name)
   const url = entry?.url ?? null
-  const isKnown = entry !== null
 
   const inner = (
     <>
-      <MarketLogo name={name} size={size} />
+      {/* xs: logo yazı boyuna yakın (16px), liste satırlarının sessiz bandı için. */}
+      <MarketLogo
+        name={name}
+        size={size}
+        className={size === "xs" ? "data-[size=xs]:size-4" : undefined}
+      />
       <span
         className={cn(
           // `min-w-0` olmadan `truncate` bir flex kabında hiç devreye girmez:
           // flex öğesinin varsayılan `min-width: auto`su onu içeriğinin altına
           // inmekten alıkoyar, ad kırpılmak yerine kabı taşırır.
           "min-w-0 truncate",
-          !isKnown && "italic text-muted-foreground",
+          nameClassName,
         )}
       >
-        {name}
+        {formatMarketName(name) ?? name}
       </span>
       {clickable && url && showExternalIcon && (
         <RiExternalLinkLine className="size-3 shrink-0 text-muted-foreground" />
@@ -67,7 +107,11 @@ export function MarketCell({
     </>
   )
 
-  const base = cn("inline-flex items-center gap-2", TEXT_SIZE[size])
+  const base = cn(
+    "inline-flex items-center",
+    size === "xs" ? "gap-1.5" : "gap-2",
+    TEXT_SIZE[size],
+  )
 
   if (clickable && url) {
     return (

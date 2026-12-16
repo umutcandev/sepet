@@ -204,7 +204,7 @@ function ProState({ sub }: { sub: SubscriptionInfo }) {
                     <td className="border-t border-border px-3 py-1.5 text-foreground">
                       {sub.cancelAtPeriodEnd ? "Sona erme tarihi" : "Sonraki yenilenme"}
                     </td>
-                    <td className="border-t border-border px-3 py-1.5 text-right font-medium text-foreground tabular-nums">
+                    <td className="border-t border-border px-3 py-1.5 text-right font-medium text-foreground">
                       {periodEnd}
                     </td>
                   </tr>
@@ -269,10 +269,10 @@ function ProState({ sub }: { sub: SubscriptionInfo }) {
                   <td className="border-t border-border px-3 py-1.5 text-foreground">
                     {row.feature}
                   </td>
-                  <td className="border-t border-border px-3 py-1.5 text-center text-muted-foreground tabular-nums">
+                  <td className="border-t border-border px-3 py-1.5 text-center text-muted-foreground">
                     {row.free}
                   </td>
-                  <td className="border-t border-border bg-primary/[0.07] px-3 py-1.5 text-center font-medium text-foreground tabular-nums">
+                  <td className="border-t border-border bg-primary/[0.07] px-3 py-1.5 text-center font-medium text-foreground">
                     {row.pro}
                     {row.proUnlimited && <FairUseMark newTab />}
                   </td>

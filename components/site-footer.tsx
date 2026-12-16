@@ -87,9 +87,7 @@ export function SiteFooter({ className }: { className?: string }) {
 
   return (
     <footer className={cn("mt-16", className)}>
-      {/* Üst/alt boşluk asimetrik: alt şerit sayfanın dibine daha yakın dursun
-          diye pb üstteki pt'nin yarısı kadar. */}
-      <div className="mx-auto w-full max-w-5xl px-4 pt-10 pb-5 md:pt-14 md:pb-7">
+      <div className="mx-auto w-full max-w-5xl px-4 pt-10 pb-10 md:pt-14 md:pb-14">
         <div className="flex flex-col gap-10 md:flex-row md:justify-between md:gap-10 lg:gap-12">
           {/* Marka sütunu */}
           <div className="flex flex-col gap-6 pb-4 md:max-w-[17rem] md:pb-0">
@@ -115,7 +113,7 @@ export function SiteFooter({ className }: { className?: string }) {
               <HackathonBadge />
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Listeni yaz, marketleri karşılaştır, en ucuzunu bul.
+              Alışveriş listeni yaz, uygun fiyatları karşılaştır, sepetini oluştur.
             </p>
             {/* md+: link sütunlarının son satırıyla aynı hizaya iner. */}
             <div className="mt-6 md:mt-auto">

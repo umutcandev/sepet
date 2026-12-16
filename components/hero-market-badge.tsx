@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { RiArrowRightLine } from "@remixicon/react"
+import { RiArrowRightSLine } from "@remixicon/react"
 
 import { SPRING_SLIDE } from "@/lib/motion"
 
@@ -33,33 +33,35 @@ const ARROW_IDLE = {
   ease: "easeInOut",
 } as const
 
-// Yüzey hero chip'leriyle aynı (`surface-raised-chip` radius'u takip eder).
 const BADGE_CLASS =
-  "group surface-raised-chip inline-flex cursor-pointer items-center gap-2 rounded-full border border-hairline bg-control py-1 pr-2.5 pl-1.5 transition-colors select-none hover:border-foreground/20"
+  "group inline-flex cursor-pointer items-center gap-2 rounded-full bg-control smooth-shadow-ring-xs py-1 pr-2 pl-1 select-none"
 
 export function HeroMarketBadge() {
   return (
     <HeroAvatarBadge
       items={LOGOS}
-      label="Tüm zincir marketler burada!"
+      label="Listeni oluştur"
+      highlight="Asistan"
       href="/asistan"
     />
   )
 }
 
 /**
- * Hero rozeti: üst üste binen yuvarlak görseller + etiket + ok. Fare üzerindeyken
+ * Hero rozeti: üst üste binen yuvarlak görseller + soluk etiket + kalın vurgu + ok. Fare üzerindeyken
  * görsel penceresi kayar. `onSelect` öndeki görselin sırasını alır.
  */
 export function HeroAvatarBadge({
   items,
   label,
+  highlight,
   href,
   onSelect,
   actionLabel,
 }: {
   items: readonly { src: string; alt: string }[]
   label: string
+  highlight?: string
   href?: string
   onSelect?: (index: number) => void
   /** Buton hâlinde erişilebilir ad: görsel adları yerine tıklayınca ne olacağı. */
@@ -117,8 +119,13 @@ export function HeroAvatarBadge({
         </AnimatePresence>
       </div>
 
-      <span className="text-[0.8125rem] font-medium text-muted-foreground transition-colors group-hover:text-foreground">
-        {label}
+      <span className="flex items-baseline gap-1.5 text-[0.8125rem]">
+        <span className="text-muted-foreground">{label}</span>
+        {highlight ? (
+          <span className="font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
+            {highlight}
+          </span>
+        ) : null}
       </span>
 
       <motion.span
@@ -132,7 +139,7 @@ export function HeroAvatarBadge({
         }}
         className="text-muted-foreground transition-colors group-hover:text-foreground"
       >
-        <RiArrowRightLine className="size-3.5" />
+        <RiArrowRightSLine className="size-4" />
       </motion.span>
     </>
   )

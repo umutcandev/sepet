@@ -114,7 +114,7 @@ export function SessionsTable() {
             aria-label="Oturum sayfaları"
             className="flex flex-1 items-center justify-between gap-3"
           >
-            <span className="tabular-nums">
+            <span>
               {start + 1}–{start + pageRows.length} / {rows.length} oturum
             </span>
             <div className="flex items-center gap-1">
@@ -128,7 +128,7 @@ export function SessionsTable() {
               >
                 <RiArrowLeftSLine className="size-4" />
               </Button>
-              <span className="min-w-10 text-center tabular-nums">
+              <span className="min-w-10 text-center">
                 {current + 1} / {pageCount}
               </span>
               <Button
@@ -179,7 +179,7 @@ export function SessionsTable() {
                     disabled={busyId === r.id}
                     // Mobilde her zaman görünür; masaüstünde hover/açıkken belirir.
                     hitArea
-                    className="sm:opacity-0 sm:group-hover:opacity-100 sm:aria-expanded:opacity-100"
+                    className="sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 sm:aria-expanded:opacity-100"
                   >
                     <RiMoreLine />
                   </Button>

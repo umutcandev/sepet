@@ -34,6 +34,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { ClientLogo } from "@/components/mcp/client-logo"
+import { brandForName, brandTile, isDark } from "@/lib/mcp/client-brands"
 import { Button } from "@/components/ui/button"
 import { Checkbox, CheckboxVisual } from "@/components/ui/checkbox"
 import {
@@ -84,6 +87,36 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced
 }
 
+// zemin markanın karo rengi; mobilde yalnız logo: kare, her yandan 3px
+function ClientBadge({ name }: { name: string }) {
+  const brand = brandForName(name)
+  const tile = brand ? brandTile(brand) : null
+  const fg = !tile
+    ? undefined
+    : tile.fg.kind === "mono"
+      ? tile.fg.color
+      : isDark(tile.bg)
+        ? "#FFFFFF"
+        : "#000000"
+  return (
+    <Badge
+      variant="secondary"
+      style={tile ? { backgroundColor: tile.bg, color: fg } : undefined}
+      className={cn(
+        "shrink-0 font-normal max-sm:size-5 max-sm:gap-0 max-sm:px-0 sm:gap-1.5 sm:pl-1",
+        tile && "border-black/8 dark:border-white/10"
+      )}
+    >
+      <ClientLogo
+        name={name}
+        colored={tile?.fg.kind === "color"}
+        className="size-3.5"
+      />
+      <span className="max-sm:sr-only">{name}</span>
+    </Badge>
+  )
+}
+
 type Props = {
   initial: ConversationListItem[]
   initialHasMore: boolean
@@ -105,7 +138,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
   // tekrar yükleme yapılmaz. `listGen`, sıralama değişiminde uçuştaki eski
   // sayfa isteklerini geçersiz kılan kuşak (generation) sayacıdır.
   const [sort, setSort] = React.useState<ConversationSort>(
-    DEFAULT_CONVERSATION_SORT,
+    DEFAULT_CONVERSATION_SORT
   )
   const listGen = React.useRef(0)
 
@@ -149,14 +182,16 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
     try {
       const { items: next, hasMore: more } = await listConversationsPaginated(
         items.length,
-        sort,
+        sort
       )
       // Sıralama bu sırada değiştiyse eski sayfayı yok say.
       if (listGen.current !== gen) return
       setItems((prev) => {
         // Dedupe: silme/ekleme sonrası offset kayması olabilir.
         const existingIds = new Set(prev.map((c) => c.id))
-        const fresh = next.filter((c: ConversationListItem) => !existingIds.has(c.id))
+        const fresh = next.filter(
+          (c: ConversationListItem) => !existingIds.has(c.id)
+        )
         return [...prev, ...fresh]
       })
       setHasMore(more)
@@ -179,7 +214,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
       (entries) => {
         if (entries[0]?.isIntersecting) void loadMore()
       },
-      { rootMargin: "200px" },
+      { rootMargin: "200px" }
     )
     obs.observe(el)
     return () => obs.disconnect()
@@ -242,7 +277,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
     const idSet = new Set(ids)
     setItems((prev) => prev.filter((c) => !idSet.has(c.id)))
     setSearchResults((prev) =>
-      prev ? prev.filter((c) => !idSet.has(c.id)) : prev,
+      prev ? prev.filter((c) => !idSet.has(c.id)) : prev
     )
     for (const id of ids) assistantConversations.remove(id)
   }, [])
@@ -256,8 +291,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
   }, [])
 
   const applyRename = React.useCallback((id: string, title: string) => {
-    const map = (c: ConversationListItem) =>
-      c.id === id ? { ...c, title } : c
+    const map = (c: ConversationListItem) => (c.id === id ? { ...c, title } : c)
     setItems((prev) => prev.map(map))
     setSearchResults((prev) => (prev ? prev.map(map) : prev))
     assistantConversations.setTitle(id, title)
@@ -266,7 +300,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
   // ── Seçim ──
   const displayedIds = React.useMemo(
     () => displayed.map((c) => c.id),
-    [displayed],
+    [displayed]
   )
   const allDisplayedSelected =
     displayedIds.length > 0 && displayedIds.every((id) => selected.has(id))
@@ -316,7 +350,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
         toast.error("İşlem başarısız oldu, tekrar dene.")
       }
     },
-    [applyStar],
+    [applyStar]
   )
 
   // ── Yeniden adlandır ──
@@ -347,7 +381,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
       setRenameTarget(null)
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Sohbet yeniden adlandırılamadı.",
+        err instanceof Error ? err.message : "Sohbet yeniden adlandırılamadı."
       )
     } finally {
       setRenamePending(false)
@@ -384,7 +418,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
       exitSelect()
       setBulkDeleteOpen(false)
       toast.success(
-        deleted === 1 ? "1 sohbet silindi." : `${deleted} sohbet silindi.`,
+        deleted === 1 ? "1 sohbet silindi." : `${deleted} sohbet silindi.`
       )
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sohbetler silinemedi.")
@@ -444,7 +478,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
         </AnimatePresence>
         {selecting ? (
           <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
-            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+            <span className="shrink-0 text-sm text-muted-foreground">
               {selectedCount} seçildi
             </span>
             <div className="flex items-center gap-1.5">
@@ -589,7 +623,9 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
               <Checkbox
                 checked={allDisplayedSelected}
                 onCheckedChange={toggleSelectAll}
-                aria-label={allDisplayedSelected ? "Seçimi kaldır" : "Tümünü seç"}
+                aria-label={
+                  allDisplayedSelected ? "Seçimi kaldır" : "Tümünü seç"
+                }
               />
             ) : null}
             <span className="min-w-0 flex-1">Başlık</span>
@@ -616,20 +652,26 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                         onClick={() => toggleSelect(c.id)}
                         className={cn(
                           "flex w-full cursor-pointer items-center gap-2 py-2 pr-2 pl-4 text-left transition-colors hover:bg-secondary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:-outline-offset-2 focus-visible:outline-none",
-                          isSelected && "bg-secondary/40",
+                          isSelected && "bg-secondary/40"
                         )}
                       >
                         <CheckboxVisual checked={isSelected} />
                         <span className="min-w-0 flex-1 truncate text-sm">
                           {c.title}
                         </span>
+                        {c.clientName ? (
+                          <ClientBadge name={c.clientName} />
+                        ) : null}
                         {c.starred ? (
                           <RiStarFill className="size-3.5 shrink-0 text-amber-500" />
                         ) : null}
-                        <span className="shrink-0 text-end text-xs text-muted-foreground tabular-nums">
+                        <span className="shrink-0 text-end text-xs text-muted-foreground">
                           {date}
                         </span>
-                        <span aria-hidden="true" className="h-6 w-10 shrink-0" />
+                        <span
+                          aria-hidden="true"
+                          className="h-6 w-10 shrink-0"
+                        />
                       </button>
                     ) : (
                       <div className="flex items-center gap-2 pr-2 transition-colors hover:bg-secondary/50">
@@ -640,11 +682,14 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                           <span className="min-w-0 flex-1 truncate text-sm">
                             {c.title}
                           </span>
+                          {c.clientName ? (
+                            <ClientBadge name={c.clientName} />
+                          ) : null}
                           {c.starred ? (
                             <RiStarFill className="size-3.5 shrink-0 text-amber-500" />
                           ) : null}
                         </Link>
-                        <span className="shrink-0 text-end text-xs text-muted-foreground tabular-nums">
+                        <span className="shrink-0 text-end text-xs text-muted-foreground">
                           {date}
                         </span>
                         <div className="flex w-10 shrink-0 justify-center">
@@ -660,7 +705,10 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                                 <RiMoreLine className="size-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="min-w-44">
+                            <DropdownMenuContent
+                              align="end"
+                              className="min-w-44"
+                            >
                               <DropdownMenuItem
                                 onSelect={(e) => {
                                   e.preventDefault()
@@ -766,7 +814,9 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                 maxLength={100}
                 autoFocus
                 aria-invalid={renameInvalid || undefined}
-                aria-describedby={renameInvalid ? "conv-rename-error" : undefined}
+                aria-describedby={
+                  renameInvalid ? "conv-rename-error" : undefined
+                }
               />
               <FormError id="conv-rename-error" className="mt-1.5">
                 {renameInvalid ? "Başlık boş olamaz." : null}
@@ -805,14 +855,16 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deletePending}>Vazgeç</AlertDialogCancel>
+            <AlertDialogCancel disabled={deletePending}>
+              Vazgeç
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault()
                 void handleSingleDelete()
               }}
               disabled={deletePending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               {deletePending ? "Siliniyor..." : "Sil"}
             </AlertDialogAction>
@@ -842,14 +894,16 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deletePending}>Vazgeç</AlertDialogCancel>
+            <AlertDialogCancel disabled={deletePending}>
+              Vazgeç
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault()
                 void handleBulkDelete()
               }}
               disabled={deletePending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               {deletePending ? (
                 <>

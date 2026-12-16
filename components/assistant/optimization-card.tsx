@@ -40,6 +40,7 @@ import {
 } from "@/components/assistant/discount-info"
 import { COMPACT_BADGE } from "@/components/assistant/compact-badge"
 import { NoImageLabel } from "@/components/no-image-label"
+import { ProductImageZoom } from "@/components/product-image-zoom"
 import { ProductImage } from "@/components/product-image"
 import { EASE_OUT_EXPO } from "@/lib/motion"
 import type { MarketAllocation, OptimizationSummary } from "@/lib/ai/schemas"
@@ -83,17 +84,27 @@ export type ProductImageFallback = Record<string, string>
  */
 export type EditAllocation = (entry: MarketAllocation) => void
 
-export function AllocationThumb({ url }: { url: string | null }) {
+export function AllocationThumb({
+  url,
+  name,
+  className,
+}: {
+  url: string | null
+  name: string
+  className?: string
+}) {
   return (
-    <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
-      <ProductImage
-        url={url}
-        width={40}
-        height={40}
-        className="size-10 object-contain"
-        fallback={<NoImageLabel />}
-      />
-    </div>
+    <ProductImageZoom url={url} name={name} className={className}>
+      <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+        <ProductImage
+          url={url}
+          width={40}
+          height={40}
+          className="size-10 object-contain"
+          fallback={<NoImageLabel />}
+        />
+      </div>
+    </ProductImageZoom>
   )
 }
 
@@ -160,6 +171,7 @@ function AllocationBreakdown({
                       <div className="flex items-center gap-2.5">
                         <AllocationThumb
                           url={e.imageUrl ?? imageFallback?.[e.productId] ?? null}
+                          name={e.productName}
                         />
                         {/* Izgara: ad ve ürün adı solda, rozetler ("Farklı
                             boyut", kampanya) ikisinin ortasında ve sağında
@@ -176,7 +188,7 @@ function AllocationBreakdown({
                             {multiPack && (
                               <Badge
                                 variant="secondary"
-                                className={cn(COMPACT_BADGE, "tabular-nums")}
+                                className={COMPACT_BADGE}
                               >
                                 {e.quantity}×
                               </Badge>
@@ -199,7 +211,7 @@ function AllocationBreakdown({
                               <DiscountInfo entry={e} />
                             </div>
                           )}
-                          <span className="col-start-3 row-start-1 justify-self-end text-xs font-medium tabular-nums">
+                          <span className="col-start-3 row-start-1 justify-self-end text-xs font-medium">
                             {formatTL(e.lineTotal)}
                           </span>
                           {onEdit && (
@@ -430,7 +442,7 @@ function OptionRow({
           </div>
           {/* Tutar ve tasarruf tek kolonda: tasarruf toplamın açıklaması. */}
           <div className="flex shrink-0 flex-col items-end">
-            <span id={totalId} className="text-xl font-medium tabular-nums">
+            <span id={totalId} className="text-xl font-medium">
               {formatTL(total)}
             </span>
             {totalNote}

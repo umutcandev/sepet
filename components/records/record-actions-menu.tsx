@@ -32,7 +32,7 @@ export type RecordActionLink = {
   label: string
   href: string
   icon: React.ReactNode
-  /** Etiketin altında sessiz tonda görünen gerekçe ("Fiyatlar 9 gün önce alındı"). */
+  /** Etiketin altında sessiz tonda görünen ek bilgi (ör. sohbet başlığı). */
   hint?: string | null
 }
 
@@ -175,7 +175,7 @@ export function RecordActionsMenu({
                 void handleDelete()
               }}
               disabled={busy}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               {busy ? (
                 <>

@@ -177,7 +177,7 @@ export function ConversationDeleteDialog({
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={pending}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="destructive"
           >
             {pending ? "Siliniyor..." : "Sil"}
           </AlertDialogAction>

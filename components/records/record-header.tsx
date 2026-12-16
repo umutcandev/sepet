@@ -31,7 +31,7 @@ export function RecordHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span className="tabular-nums">{formatDateTime(createdAt)}</span>
+        <span>{formatDateTime(createdAt)}</span>
         {meta ? (
           <>
             <span aria-hidden>·</span>

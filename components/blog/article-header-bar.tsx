@@ -221,7 +221,7 @@ export function ArticleHeaderBar({
               type="button"
               onClick={scrollToTop}
               aria-label={`${title}, başa dön`}
-              className="pointer-events-auto min-w-0 flex-1 rounded-sm text-left cn-font-display text-lg text-foreground hover:text-foreground/80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="pointer-events-auto min-w-0 flex-1 rounded-sm text-left text-base font-medium text-foreground hover:text-foreground/80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               <TitleMarquee text={title} play={shown} />
             </button>

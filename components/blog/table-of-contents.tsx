@@ -360,7 +360,7 @@ function TocSteps({
                     className={cn(
                       "relative z-10 flex shrink-0 items-center justify-center rounded-full transition-[background-color,color,box-shadow] duration-150",
                       top
-                        ? "size-[17px] text-[0.5625rem] leading-none font-medium tabular-nums"
+                        ? "size-[17px] text-[0.5625rem] leading-none font-medium"
                         : "size-[7px]",
                       filled
                         ? "bg-primary text-primary-foreground"

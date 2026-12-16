@@ -114,3 +114,12 @@ describe("buildLlmsTxt — plan limitleri", () => {
     assert.ok(!out.includes("₺"))
   })
 })
+
+describe("buildLlmsTxt — MCP", () => {
+  test("MCP sunucusu adresi yazılır, Pro kotası türetilir", async () => {
+    const { MCP_RESOURCE } = await import("./oauth/config")
+    const out = buildLlmsTxt(posts(1))
+    assert.ok(out.includes(MCP_RESOURCE))
+    assert.ok(out.includes(`MCP üzerinden ${PLAN_LIMITS.pro.mcpLookups} fiyat sorgusu`))
+  })
+})

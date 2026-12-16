@@ -93,7 +93,7 @@ function SudoForm({
   const others = available.filter((m) => m !== method)
   const switcher =
     others.length > 0 ? (
-      <div className="flex flex-col items-start gap-1.5 sm:mr-auto sm:self-center">
+      <div className="flex flex-col items-center gap-1.5 sm:mr-auto sm:items-start sm:self-center">
         {others.map((m) => (
           <Button
             key={m}

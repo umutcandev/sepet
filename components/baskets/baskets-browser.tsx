@@ -340,7 +340,7 @@ export function BasketsBrowser({ initial, initialHasMore }: Props) {
           </AnimatePresence>
           {isEmpty ? null : selecting ? (
             <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
-              <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+              <span className="shrink-0 text-sm text-muted-foreground">
                 {selectedCount} seçildi
               </span>
               <div className="flex items-center gap-1.5">
@@ -518,14 +518,14 @@ export function BasketsBrowser({ initial, initialHasMore }: Props) {
                             // Rozet değil düz metin — vurgu renkten gelsin,
                             // sayı yanındaki tutarla aynı şeritte okunsun.
                             // Bkz. record-item-list.tsx'teki aynı karar.
-                            <span className="text-xs font-medium text-emerald-700 tabular-nums dark:text-emerald-300">
+                            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                               <span className="sr-only">
                                 iki market tasarrufu{" "}
                               </span>
                               {formatTL(twoMarket)}
                             </span>
                           ) : null}
-                          <span className="text-sm font-medium tabular-nums">
+                          <span className="text-sm font-medium">
                             {b.bestSingleTotal
                               ? formatTL(Number(b.bestSingleTotal))
                               : "—"}
@@ -535,9 +535,10 @@ export function BasketsBrowser({ initial, initialHasMore }: Props) {
                       meta={
                         <MarketCell
                           name={b.bestSingleMarket}
-                          size="sm"
+                          emptyLabel="Fiyat bulunamadı"
+                          size="xs"
                           clickable={false}
-                          className="min-w-0"
+                          className="min-w-0 font-medium text-foreground"
                         />
                       }
                       metaTrailing={formatDateShort(b.createdAt)}
@@ -602,7 +603,7 @@ export function BasketsBrowser({ initial, initialHasMore }: Props) {
                 void handleSingleDelete()
               }}
               disabled={deletePending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               {deletePending ? "Siliniyor..." : "Sil"}
             </AlertDialogAction>
@@ -639,7 +640,7 @@ export function BasketsBrowser({ initial, initialHasMore }: Props) {
                 void handleBulkDelete()
               }}
               disabled={deletePending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
             >
               {deletePending ? (
                 <>

@@ -365,13 +365,13 @@ function ProductOption({
         // Sonuç listesindeki market rozetleriyle aynı biçim; mobilde yalnız logo.
         <Badge
           variant="secondary"
-          className="h-6 gap-1.5 rounded-full ps-0.5 pe-0.5 font-normal sm:pe-2.5"
+          className="h-6 gap-1.5 rounded-full ps-0.5 pe-0.5 font-normal sm:pe-2"
         >
           <MarketLogo name={cheapest.market} size="xs" />
           <span className="hidden sm:inline">{cheapest.market}</span>
         </Badge>
       ) : null}
-      <span className="w-16 shrink-0 text-right font-medium tabular-nums">
+      <span className="w-16 shrink-0 text-right font-medium">
         {formatTLOrDash(product.minPrice)}
       </span>
     </>
@@ -407,7 +407,7 @@ function AllResultsOption({
         “{query}” için tüm sonuçları gör
       </span>
       {total !== null ? (
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-xs text-muted-foreground">
           {countFmt.format(total)}
           {more ? "+" : ""} sonuç
         </span>

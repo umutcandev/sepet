@@ -44,6 +44,10 @@ import { toast } from "@/components/ui/sonner"
 import { MarketLogo, MarketLogoGroup } from "@/components/market-logo"
 import { useCurrentUser } from "@/components/providers/session-provider"
 import { saveUserLocation } from "@/lib/actions/location"
+import {
+  OUTSIDE_TURKEY_MESSAGE,
+  isOutsideTurkeyError,
+} from "@/lib/location/context"
 import type { UserLocation } from "@/lib/auth/session"
 import { reverseGeocode } from "@/lib/geocode"
 import {
@@ -172,9 +176,13 @@ function useLocationSaver() {
     queued.current = null
     inflight.current += 1
     const { lat, lng, distance, label, depotIds } = next
+    let outside = false
     saveUserLocation({ lat, lng, distance, label, depotIds })
       .then(
-        (res) => res.ok,
+        (res) => {
+          if (!res.ok) outside = isOutsideTurkeyError(res.error)
+          return res.ok
+        },
         () => false
       )
       .then((ok) => {
@@ -187,7 +195,7 @@ function useLocationSaver() {
         if (!settled) return
         locationStore.set(baseline.current ?? null)
         baseline.current = undefined
-        toast.error(SAVE_ERROR)
+        toast.error(outside ? OUTSIDE_TURKEY_MESSAGE : SAVE_ERROR)
       })
   }, [])
 
@@ -426,7 +434,7 @@ function RootPage({
   return (
     <>
       <PageBody>
-        <PromptInputActionMenuItem onSelect={onUpload}>
+        <PromptInputActionMenuItem onSelect={authed ? onUpload : () => loginDialog.open()}>
           Fiş görseli yükle
           <RiAttachment2 />
         </PromptInputActionMenuItem>
@@ -463,7 +471,7 @@ function RootPage({
           onSelect={open("distance")}
           onOpen={() => authed && go("distance")}
         >
-          <span className="tabular-nums">
+          <span>
             {!authed || !location ? "—" : `${location.distance} km`}
           </span>
         </NavItem>
@@ -477,7 +485,7 @@ function RootPage({
           <>
             Fiyatlar {location.distance} km içindeki{" "}
             {selected ? (
-              <span className="text-foreground/80 tabular-nums">
+              <span className="text-foreground/80">
                 {selected.size} şubeden
               </span>
             ) : (
@@ -911,7 +919,7 @@ function MarketsPage({ location, nearby, selected, go, onCommit }: PanelState) {
         onBack={() => go("root")}
         aside={
           counts ? (
-            <span className="tabular-nums">
+            <span>
               {selectedChains}/{availableChains} seçili
             </span>
           ) : null
@@ -1066,7 +1074,7 @@ function DistancePage({
                   void pick(km)
                 }}
               >
-                <span className="tabular-nums">{km} km</span>
+                <span>{km} km</span>
                 {busy === km ? <Spinner className="ms-auto size-3.5" /> : null}
               </DropdownMenuRadioItem>
             ))}

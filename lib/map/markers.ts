@@ -84,7 +84,7 @@ function productBadge(products: (string | null)[]): string {
     .join("")
   const rest = products.length - shown.length
   const more = rest
-    ? `<span class="${BADGE_ITEM} min-w-4 bg-white px-[3px] font-sans text-[9px] leading-none font-semibold tabular-nums text-neutral-700">+${rest}</span>`
+    ? `<span class="${BADGE_ITEM} min-w-4 bg-white px-[3px] font-sans text-[9px] leading-none font-semibold text-neutral-700">+${rest}</span>`
     : ""
   return `<div data-badge class="absolute -top-[7px] left-[15px] flex items-center">${thumbs}${more}</div>`
 }

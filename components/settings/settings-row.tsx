@@ -29,17 +29,22 @@ export function PanelHeader({
 // Bir panel içindeki adlandırılmış satır grubu (ör. "Profil", "Görünüm").
 export function SettingGroup({
   title,
+  titleAccessory,
   target,
   children,
 }: {
   title?: string
+  titleAccessory?: React.ReactNode
   target?: string
   children: React.ReactNode
 }) {
   return (
     <section data-search-target={target} className="flex flex-col gap-2">
       {title ? (
-        <h3 className="text-sm font-medium text-foreground">{title}</h3>
+        <div className="flex items-center gap-1">
+          <h3 className="text-sm font-medium text-foreground">{title}</h3>
+          {titleAccessory}
+        </div>
       ) : null}
       {/* Satır ayraçları, her satırın ince alt
           kenarıyla yapılır (bağımsız <Separator/> yerine divide-y) → tüm

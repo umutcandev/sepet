@@ -209,6 +209,8 @@ export type SharedReceiptView = SharedRecordBase & {
   data: ReceiptRecordData
   /** Fiş görseli gösterilebilir mi (var ve sahibi gizlemedi). */
   showImage: boolean
+  /** Fiş hiç görselle kaydedilmedi (MCP); gizlenmiş görselden ayrı metin. */
+  noImage: boolean
 }
 
 /**
@@ -280,6 +282,7 @@ export const getSharedReceipt = cache(
         !row.hideImages &&
         !!row.imageKey &&
         isOwnedReceiptKey(row.imageKey, row.userId),
+      noImage: !row.imageKey,
     }
   }
 )

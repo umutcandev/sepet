@@ -17,7 +17,8 @@ import { redis } from "@/lib/redis"
 //    hesap kaldırma AYNI kapsamı kullanır; ayrı kilitlerle "Google'ı kaldır" ve
 //    "son anahtarı sil" paralel gönderilip her ikisi de diğerini hâlâ var
 //    görürdü ve hesap giriş yöntemsiz kalırdı.
-export type UserLockScope = "basket" | "receipt" | "login-method"
+//  - "mcp-record": paralel MCP fiyatlamaları aynı sohbete sıra çakışmadan yazsın.
+export type UserLockScope = "basket" | "receipt" | "login-method" | "mcp-record"
 
 const LOCK_TTL_S = 15
 const RETRY_DELAY_MS = 100

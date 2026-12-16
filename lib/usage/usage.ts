@@ -9,10 +9,14 @@ import {
 } from "./limits"
 import { billingPeriod, currentPeriod, nextPeriodStart } from "./period"
 
+const COUNTER_COLUMNS = {
+  textMessages: usageCounters.textMessages,
+  imageAnalyses: usageCounters.imageAnalyses,
+  mcpLookups: usageCounters.mcpLookups,
+} as const
+
 function counterColumn(metric: MeteredMetric) {
-  return metric === "textMessages"
-    ? usageCounters.textMessages
-    : usageCounters.imageAnalyses
+  return COUNTER_COLUMNS[metric]
 }
 
 export async function getUserPlan(userId: string): Promise<Plan> {
@@ -43,7 +47,7 @@ function resolvePeriod(
 
 // reserveQuota'nın tek okuması: plan (limit için) + abonelik başlangıcı (pencere
 // için) aynı satırdan gelir, ekstra round-trip yok.
-async function getQuotaContext(
+export async function getQuotaContext(
   userId: string,
 ): Promise<{ plan: Plan; key: string; resetAt: Date }> {
   const [row] = await db
@@ -81,15 +85,11 @@ export async function reserveQuota(
   const limit = PLAN_LIMITS[plan][metric]
   const col = counterColumn(metric)
 
-  // Dinamik kolon anahtarı yerine metrik bazında dallanarak tam tip güvenliği.
-  const values =
-    metric === "textMessages"
-      ? { userId, period, textMessages: 1 }
-      : { userId, period, imageAnalyses: 1 }
-  const set =
-    metric === "textMessages"
-      ? { textMessages: sql`${col} + 1`, updatedAt: new Date() }
-      : { imageAnalyses: sql`${col} + 1`, updatedAt: new Date() }
+  // Plan bu metriği hiç vermiyorsa (0) satıra dokunmadan reddet.
+  if (limit === 0) return { ok: false, limit: 0, resetAt, plan }
+
+  const values = { userId, period, [metric]: 1 }
+  const set = { [metric]: sql`${col} + 1`, updatedAt: new Date() }
 
   const rows = await db
     .insert(usageCounters)
@@ -126,10 +126,7 @@ export async function refundQuota(
   period: string,
 ): Promise<void> {
   const col = counterColumn(metric)
-  const set =
-    metric === "textMessages"
-      ? { textMessages: sql`${col} - 1`, updatedAt: new Date() }
-      : { imageAnalyses: sql`${col} - 1`, updatedAt: new Date() }
+  const set = { [metric]: sql`${col} - 1`, updatedAt: new Date() }
 
   await db
     .update(usageCounters)
@@ -185,6 +182,7 @@ export async function getUsage(userId: string): Promise<UsageSnapshot> {
     .select({
       textMessages: usageCounters.textMessages,
       imageAnalyses: usageCounters.imageAnalyses,
+      mcpLookups: usageCounters.mcpLookups,
     })
     .from(usageCounters)
     .where(
@@ -205,6 +203,7 @@ export async function getUsage(userId: string): Promise<UsageSnapshot> {
         used: counter?.imageAnalyses ?? 0,
         limit: limits.imageAnalyses,
       },
+      mcpLookups: { used: counter?.mcpLookups ?? 0, limit: limits.mcpLookups },
       savedBaskets: { used: basketRows[0]?.value ?? 0, limit: limits.savedBaskets },
       savedReceipts: {
         used: receiptRows[0]?.value ?? 0,

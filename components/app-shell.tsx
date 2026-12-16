@@ -45,8 +45,10 @@ import { useCurrentUser } from "@/components/providers/session-provider"
 import { loginDialog } from "@/lib/stores/login-dialog"
 import { useAssistantTitle } from "@/lib/stores/assistant-title"
 import { useSearchBackdropMode } from "@/lib/stores/search-backdrop"
+import type { BlogNavItem } from "@/components/blog/blog-posts-group"
 
 type Props = {
+  blogPosts?: BlogNavItem[]
   children: React.ReactNode
 }
 
@@ -153,7 +155,7 @@ function NewConversationButton({ compact = false }: { compact?: boolean }) {
   )
 }
 
-export function AppShell({ children }: Props) {
+export function AppShell({ blogPosts, children }: Props) {
   const pathname = usePathname()
   const { title, loading, conversationId } = useAssistantTitle()
   const [editingTitle, setEditingTitle] = React.useState(false)
@@ -392,7 +394,7 @@ export function AppShell({ children }: Props) {
       >
         İçeriğe atla
       </a>
-      <AppSidebar />
+      <AppSidebar blogPosts={blogPosts} />
       <SidebarInset
         // `overflow-hidden` mobilde belgenin içeriğini keser ve sticky
         // header'ın kaydırma kabını değiştirirdi; yalnız iç kaydırmada.
@@ -584,11 +586,13 @@ export function AppShell({ children }: Props) {
                       </span>
                     )}
                   </div>
-                ) : null
+                ) : (
+                  <NewConversationButton compact />
+                )
               ) : null}
             </div>
             <div className="flex shrink-0 items-center justify-end gap-2 px-4">
-              {isAssistantRoute ? <NewConversationButton compact /> : null}
+              {isAssistantRoute && (title || loading) ? <NewConversationButton compact /> : null}
               {/* İki varyant da her zaman render edilir; hangisinin görüneceğine
                 ilk boyamada <html data-session> ipucu üzerinden CSS karar verir
                 (globals.css), oturum çözümlenince ipucu gerçekle senkronlanır.

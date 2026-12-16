@@ -94,7 +94,7 @@ export function MarketSplitDonut({ data, totalLabel, emptyHint }: Props) {
                           {market}
                         </span>
                       </div>
-                      <span className="shrink-0 font-medium tabular-nums">
+                      <span className="shrink-0 font-medium">
                         {formatTL(Number(value))}{" "}
                         <span className="text-muted-foreground">
                           · %{Math.round(pct)}
@@ -142,7 +142,7 @@ export function MarketSplitDonut({ data, totalLabel, emptyHint }: Props) {
                     <tspan
                       x={viewBox.cx}
                       dy="1.5em"
-                      className="fill-foreground text-sm font-medium tabular-nums sm:text-base"
+                      className="fill-foreground text-sm font-medium sm:text-base"
                     >
                       {formatTL(total)}
                     </tspan>
@@ -174,10 +174,10 @@ export function MarketSplitDonut({ data, totalLabel, emptyHint }: Props) {
                 showExternalIcon={false}
                 className="min-w-0 flex-1"
               />
-              <span className="hidden shrink-0 tabular-nums sm:inline">
+              <span className="hidden shrink-0 sm:inline">
                 {formatTL(d.value)}
               </span>
-              <span className="w-9 shrink-0 text-right tabular-nums text-muted-foreground">
+              <span className="w-9 shrink-0 text-right text-muted-foreground">
                 %{Math.round(pct)}
               </span>
             </li>

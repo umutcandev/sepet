@@ -36,8 +36,8 @@ const CSP = [
   // tiles.openfreemap.org: harita vektör döşemeleri, TileJSON ve yazı tipleri
   // (MapLibre hepsini fetch ile çeker; worker'ı ise aynı origin'den gelir).
   "connect-src 'self' https://accounts.google.com https://*.upstash.io https://tiles.openfreemap.org",
-  // platform.twitter.com: blogdaki X gönderisi iframe'i (components/blog/mdx-x-post.tsx).
-  "frame-src https://accounts.google.com https://platform.twitter.com",
+  // Blog gömmeleri: X gönderisi (mdx-x-post.tsx) ve YouTube videosu (mdx-youtube.tsx).
+  "frame-src https://accounts.google.com https://platform.twitter.com https://www.youtube-nocookie.com",
   "frame-ancestors 'none'",
   // Sosyal giriş form POST'u sağlayıcıya redirect eder; form-action zincir
   // boyunca uygulanır (Firefox/Safari).

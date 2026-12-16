@@ -22,6 +22,7 @@ import {
   type PromptInputMessage,
 } from "@/components/ai-elements/prompt-input"
 import { AssistantPrompt } from "./assistant-prompt"
+import { AssistantDisclaimer } from "./assistant-disclaimer"
 import { PullToNewChat } from "./pull-to-new-chat"
 import { hardNavigateToNewConversation } from "@/lib/assistant/new-conversation"
 import { Button } from "@/components/ui/button"
@@ -104,12 +105,6 @@ type AnalyzeImageOutput = {
 
 type AssistantChatProps = {
   conversationId?: string
-  /**
-   * Yazma alanına önceden doldurulacak metin (ör. kayıtlı bir sepetten
-   * "Fiyatları yenile"). Kasıtlı olarak GÖNDERİLMEZ, yalnızca doldurulur:
-   * kullanıcının açık onayı olmadan bir asistan turu başlatmak kotasını harcar.
-   */
-  initialInput?: string
   initialTitle?: string
   initialMessages?: Array<Pick<UIMessage, "id" | "role" | "parts"> & {
     metadata?: unknown
@@ -122,7 +117,6 @@ type AssistantChatProps = {
 
 export function AssistantChat({
   conversationId: initialConversationId,
-  initialInput,
   initialTitle,
   initialMessages,
   initialSavedBaskets,
@@ -286,7 +280,7 @@ export function AssistantChat({
       }
     },
   })
-  const [input, setInput] = React.useState(initialInput ?? "")
+  const [input, setInput] = React.useState("")
   const [attachmentCount, setAttachmentCount] = React.useState(0)
   const sentSeedRef = React.useRef(false)
 
@@ -1032,11 +1026,13 @@ export function AssistantChat({
         </Conversation>
       )}
 
+      <AssistantDisclaimer className="mx-auto w-full max-w-3xl" />
       <AssistantPrompt
         input={input}
         setInput={setInput}
         onSubmit={handleSubmit}
-        className="mx-auto w-full max-w-3xl"
+        // z-10: üstteki uyarı şeridi kartın arkasına girer.
+        className="relative z-10 mx-auto w-full max-w-3xl"
         status={showSeedOptimistic ? "submitted" : status}
         onStop={stop}
         onAttachmentsChange={setAttachmentCount}

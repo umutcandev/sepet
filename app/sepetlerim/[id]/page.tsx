@@ -3,7 +3,6 @@ import { auth } from "@/auth"
 import { getBasketDetailCached } from "@/lib/data/records"
 import { withResolvedItemImages } from "@/lib/data/item-images"
 import { recordShareStatus } from "@/lib/data/record-shares"
-import { priceFreshness } from "@/lib/price-freshness"
 import { basketRecordData } from "@/lib/records/record-data"
 import { BasketRecordBody } from "@/components/records/basket-record-body"
 import { RecordHeader } from "@/components/records/record-header"
@@ -43,12 +42,6 @@ export default async function BasketDetailPage({
   ])
   const data = basketRecordData(basket, items)
 
-  // "Fiyatları yenile": aynı kalemlerle asistanda yeniden hesaplat.
-  const refreshQuery = data.items
-    .map((it) => `${it.quantity} ${it.unit} ${it.rawName}`)
-    .join(", ")
-  const freshness = priceFreshness(basket.createdAt)
-
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6">
       <RecordHeader
@@ -59,13 +52,6 @@ export default async function BasketDetailPage({
             id={basket.id}
             title={basket.name}
             conversation={conversation}
-            refreshHref={
-              refreshQuery
-                ? `/asistan?liste=${encodeURIComponent(refreshQuery)}`
-                : null
-            }
-            freshnessLabel={freshness?.ageLabel ?? null}
-            isStale={freshness?.isStale ?? false}
             shareStatus={shareStatus}
           />
         }

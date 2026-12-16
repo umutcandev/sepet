@@ -217,7 +217,7 @@ export function MessageFooter({
         // Dış kenarda boşluk yok: saat, mesaj metninin (ya da balonun)
         // kenarıyla aynı hizada başlar.
         className={cn(
-          "text-[0.6875rem] leading-4 text-muted-foreground/80 tabular-nums",
+          "text-[0.6875rem] leading-4 text-muted-foreground/80",
           align === "end" ? "pl-1" : "pr-1"
         )}
       >

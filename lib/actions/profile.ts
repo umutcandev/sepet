@@ -1,19 +1,15 @@
 "use server"
 
 import { eq } from "drizzle-orm"
-import { z } from "zod"
 
 import { auth, signOut } from "@/auth"
 import { db, users, userSessions } from "@/lib/db"
 import { hasSudo } from "@/lib/auth/sudo"
 import { cancelSubscriptionsAtPeriodEnd } from "@/lib/polar/account"
 import { deleteAvatarByUrl, isOwnedAvatarUrl } from "@/lib/storage/r2"
-
-const nameSchema = z
-  .string()
-  .trim()
-  .min(1, "Ad boş olamaz")
-  .max(80, "Ad en fazla 80 karakter olabilir")
+import { webCtx } from "@/lib/services/context"
+import * as profile from "@/lib/services/profile"
+import { revokeGrants } from "@/lib/oauth/grants"
 
 /** Kullanıcının görünen tam adını günceller. */
 export async function updateProfileName(
@@ -21,17 +17,8 @@ export async function updateProfileName(
 ): Promise<{ ok: boolean; error?: string }> {
   const session = await auth()
   if (!session?.user?.id) return { ok: false, error: "Oturum bulunamadı." }
-
-  const parsed = nameSchema.safeParse(name)
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Geçersiz ad." }
-  }
-
-  await db
-    .update(users)
-    .set({ name: parsed.data })
-    .where(eq(users.id, session.user.id))
-  return { ok: true }
+  const res = await profile.updateProfileName(webCtx(session.user.id), name)
+  return res.ok ? { ok: true } : res
 }
 
 /**
@@ -131,6 +118,7 @@ export async function archiveAccount(): Promise<
     .update(userSessions)
     .set({ revokedAt: new Date() })
     .where(eq(userSessions.userId, uid))
+  await revokeGrants(uid, "all", "account_archived")
 
   await signOut({ redirectTo: "/" })
 }

@@ -1,9 +1,16 @@
 import assert from "node:assert/strict"
 import { test, describe } from "node:test"
 
-import { billingPeriod, currentPeriod, nextPeriodStart } from "./period"
+import { billingPeriod, currentPeriod, nextPeriodStart, periodStartOf } from "./period"
 
 const at = (iso: string) => new Date(iso)
+
+test("periodStartOf takvim ve Pro anahtarının başlangıcını verir", () => {
+  assert.equal(periodStartOf("2026-12").toISOString(), "2026-12-01T00:00:00.000Z")
+  assert.equal(periodStartOf("2026-11-28").toISOString(), "2026-11-28T00:00:00.000Z")
+  const { key } = billingPeriod(31, at("2026-03-05T10:00:00Z"))
+  assert.equal(periodStartOf(key).toISOString(), "2026-02-28T00:00:00.000Z")
+})
 
 describe("currentPeriod / nextPeriodStart", () => {
   test("takvim ayı anahtarını UTC'ye göre üretir", () => {

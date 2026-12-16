@@ -63,6 +63,7 @@ export default async function ReceiptDetailPage({
       <ReceiptRecordBody
         data={receiptRecordData(receipt, items)}
         imageUrl={receipt.imageUrl}
+        imageMissing="none"
       />
     </div>
   )

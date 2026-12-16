@@ -64,6 +64,7 @@ export default async function SharedReceiptPage({ params }: Props) {
       <ReceiptRecordBody
         data={shared.data}
         imageUrl={shared.showImage ? `${path}/gorsel` : null}
+        imageMissing={shared.noImage ? "none" : "hidden"}
         readOnly
       />
     </SharedPage>

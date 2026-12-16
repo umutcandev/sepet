@@ -144,6 +144,28 @@ export function UsagePanel({ onUpgrade }: { onUpgrade?: () => void }) {
           </section>
 
           <section className="flex flex-col gap-4">
+            <h3 data-search-target="ai-apps" className="text-md font-medium">
+              Bağlı uygulamalar
+            </h3>
+            {snap.metrics.mcpLookups.limit === 0 ? (
+              <p
+                data-search-target="mcp-lookups"
+                className="text-sm text-muted-foreground"
+              >
+                Bağlı yapay zekâ uygulamalarından fiyat karşılaştırma Sepet
+                Pro ile açılır. Sepetlerini, fişlerini ve sohbetlerini her planda
+                yönetebilirsin.
+              </p>
+            ) : (
+              <UsageMeter
+                label="Fiyat sorguları"
+                targetId="mcp-lookups"
+                {...snap.metrics.mcpLookups}
+              />
+            )}
+          </section>
+
+          <section className="flex flex-col gap-4">
             <h3 data-search-target="storage" className="text-md font-medium">
               Depolama
             </h3>
@@ -237,7 +259,7 @@ function UsageMeter({
         </div>
         <span
           className={cn(
-            "min-w-16 shrink-0 text-right text-xs tabular-nums",
+            "min-w-16 shrink-0 text-right text-xs",
             isFull ? "text-destructive" : "text-muted-foreground",
           )}
         >

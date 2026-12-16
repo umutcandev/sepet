@@ -72,7 +72,9 @@ export function ProductSearchPage({
 
   const guard = useRequireAuth()
   const locationGuard = useRequireLocation()
-  const { isAuthenticated, loading: sessionLoading } = useCurrentUser()
+  const { isAuthenticated, loading: sessionLoading, displayUser } = useCurrentUser()
+  // useRequireAuth ile aynı: /api/me beklenirken snapshot'taki kullanıcıya güven.
+  const effectivelyAuthed = isAuthenticated || (sessionLoading && displayUser !== null)
   const { location, hasLocation } = useUserLocation()
 
   const gate = !hasQuery
@@ -163,17 +165,23 @@ export function ProductSearchPage({
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
-  const search = (raw: string) => {
-    const q = clampQuery(raw)
-    if (q.length < 2) return
-    if (window.matchMedia("(pointer: coarse)").matches) inputRef.current?.blur()
+  const go = (q: string, url: URL) => {
     if (q === submitted) {
       if (current && "error" in current) setRetry((r) => r + 1)
       return
     }
+    window.history.pushState(null, "", url)
+  }
+
+  // Kapı sonuç ekranına geçmeden açılır; misafir girişten sonra bu aramaya döner.
+  const search = (raw: string) => {
+    const q = clampQuery(raw)
+    if (q.length < 2) return
+    if (window.matchMedia("(pointer: coarse)").matches) inputRef.current?.blur()
     const url = new URL(window.location.href)
     url.searchParams.set("q", q)
-    window.history.pushState(null, "", url)
+    if (!effectivelyAuthed) return loginDialog.open(`${url.pathname}${url.search}`)
+    locationGuard(go)(q, url)
   }
 
   const current = fetched && fetched.key === fetchKey ? fetched : null
@@ -225,7 +233,8 @@ export function ProductSearchPage({
         // md:pt-22: masaüstünde header akış dışında (ana sayfadaki gibi).
         <div className="@container/search mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 md:pt-22">
           <header className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-4">
+            {/* Küçük etiket başlığın dikey ortasında: taban çizgisinde aşağıda kalıyordu. */}
+            <div className="flex items-center justify-between gap-4">
               <h1 className="shrink-0 text-2xl font-medium tracking-tight">Ürün Ara</h1>
               <LocationButton />
             </div>

@@ -26,6 +26,18 @@ export const FAQ_ITEMS: { q: string; a: React.ReactNode }[] = [
     a: `Hayır, Sepet'i ücretsiz kullanabilirsin. Ücretsiz planda ayda ${free("textMessages")} asistan mesajı ve ${free("imageAnalyses")} görsel analizi hakkın olur, ${free("savedBaskets")} sepet ve ${free("savedReceipts")} fiş kaydedebilirsin. Pro'ya geçerek bu hakları artırabilirsin.`,
   },
   {
+    q: "Sepet'i yapay zekâ uygulamalarına bağlayabilir miyim?",
+    a: (
+      <>
+        Evet. MCP destekleyen her uygulamadan (ChatGPT, Claude, OpenCode, Cursor
+        gibi) Sepet&apos;e bağlanıp sepetlerini, fişlerini ve sohbetlerini her
+        planda yönetebilirsin. Fiyat karşılaştırma araçları Pro&apos;da açılır
+        ve ayda {planLimit("pro", "mcpLookups")} sorgu hakkı verir; bu hak
+        asistan mesajlarından ayrıdır.
+      </>
+    ),
+  },
+  {
     q: "Ödemede ya da abonelikte sorun yaşarsam ne yapmalıyım?",
     a: (
       <>
@@ -99,7 +111,9 @@ export function SubscriptionFaq({ className }: { className?: string }) {
       data-search-target="sss"
       className={cn("flex flex-col gap-3", className)}
     >
-      <h3 className="text-sm font-medium text-balance">Sıkça sorulan sorular</h3>
+      <h3 className="text-sm font-medium text-balance">
+        Sıkça sorulan sorular
+      </h3>
       <SubscriptionFaqList />
     </section>
   )

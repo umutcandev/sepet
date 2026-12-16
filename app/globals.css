@@ -1,40 +1,22 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Yükseltilmiş yüzeylerin gölgesi: `smooth-shadow-ring-*` katmanlı yumuşak
-   gölgenin SON katmanı olarak 1px'lik hairline'ı da içerir. Böylece kenar
-   gölgenin içinde erir; `border`/`ring` + `shadow` ikilisinin çizdiği "önce
-   sert çizgi, hemen dışında yumuşak gölge" çift kenarı oluşmaz.
-   Bu yüzeylerde ASLA ayrıca `border`/`ring` kullanma — halka zaten içinde.
-   Kaynak: https://shadow.floriankiem.com */
+/* smooth-shadow-ring-* halkayı içerir; bu yüzeylere ayrıca border/ring verme */
 @import "shadow-plugin";
 @import "./style-nova.css";
 
-/* Blog makale tipografisi (prose) — token'lara bağlanır (aşağıda). */
 @plugin "@tailwindcss/typography";
 
-/* Streamdown (asistan mesajlarının markdown render'ı) sınıflarını kendi dist
-   dosyasında taşır. Tailwind varsayılan olarak node_modules'ü taramadığı için
-   bu satır olmadan `list-disc`, `list-inside` gibi utility'ler hiç üretilmez;
-   sonuç: madde işaretsiz, aralıkları bozuk listeler. */
+/* streamdown sınıfları node_modules'te; taranmazsa list-* üretilmez */
 @source "../node_modules/streamdown/dist";
 
-/* Dark variants activate when next-themes adds .dark class to <html>; system pref is opt-in via the theme toggle ("Sistem" option). */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);
-  /* Vitrin yüzü (Cooper) — `font-display` utility'sini üretir. `--font-heading`
-       ile karıştırma: o, kart/dialog başlıklarının Inter'i. Bu yalnız ana
-       sayfanın iki büyük cümlesi için, bkz. lib/fonts.ts. */
+  /* Cooper, yalnız ana sayfa başlıkları (bkz. lib/fonts.ts) */
   --font-display: var(--font-display);
-  /* `font-mono` bugüne dek kazara ayaktaydı: tema tarafında tanımlı değildi,
-       yalnız preflight'ın `--default-mono-font-family` → `var(--font-mono)`
-       zincirine ve next/font'un katmansız `.variable` sınıfının `@layer theme`i
-       yenmesine bağlıydı. Burada açıkça tanımlanıyor; `inline` sayesinde
-       Tailwind `:root`'a kendi değerini yazmaz, utility doğrudan çalışma
-       zamanındaki `--font-mono`ya bağlanır (sans ile aynı desen). */
   --font-mono: var(--font-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -52,26 +34,14 @@
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
-  /* Düz CSS `border` taşıyan yüzeylerin kenarı (mozaik panelleri, hero
-       chip'leri, rozet, input). Gölgeli kartların kenarı buradan DEĞİL,
-       `smooth-shadow-ring-*`in halkasından gelir — ikisi farklı yerde boyandığı
-       için ayrı token, ama ölçülünce aynı çizgiye düşerler (gerekçe aşağıda,
-       `--smooth-ring-color`da).
-
-       `--border` yerine ayrı bir token olmasının tek sebebi dark: orada
-       `--border` ile `--muted` birebir aynı renk ve `bg-muted` yüzeylerin
-       kenarı kayboluyor. Light'ta değer zaten `--border`ın kendisi. */
+  /* düz border kenarı; dark'ta --border = --muted olduğu için ayrı token */
   --color-hairline: var(--hairline);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
-  /* Sayfa zemininin üstünde duran dolgulu kontroller (hero rozeti, chip'ler,
-       prompt alanı). `--muted`ten ayrı çünkü dark'ta kenar çubuğuyla aynı
-       tonda durmaları gerekiyor; gerekçe `--control` tanımında. */
   --color-control: var(--control);
-  /* Asistan prompt'unun yüzeyi ve kenarı (`bg-composer`, `border-composer-edge`). */
   --color-composer: var(--composer);
   --color-composer-edge: var(--composer-edge);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -95,8 +65,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* Kontrol geçişlerinin eğrisi (`ease-out-soft`). lib/motion.ts'teki
-       `EASE_OUT_SOFT` ile aynı sayılar; biri değişirse diğeri de değişmeli. */
+  /* lib/motion.ts EASE_OUT_SOFT ile aynı */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -105,8 +74,6 @@
   --foreground: #3d2418;
   --card: #fffbf5;
   --card-foreground: #3d2418;
-  /* Kart: tepsi iç yüzeyden (--card) bir ton koyu; kenar ve iç ayraç
-     --border'dan sessiz, ayraç kenardan da sessiz. */
   --card-tray: color-mix(in oklab, var(--muted) 55%, var(--card));
   --card-edge: color-mix(in oklab, var(--border) 75%, var(--background));
   --card-divider: color-mix(in oklab, var(--border) 60%, var(--card));
@@ -114,19 +81,12 @@
   --popover-foreground: #3d2418;
   --primary: #6d4530;
   --primary-foreground: #fff8f0;
-  /* Dolgunun hover hâli. ALFA DEĞİL: `bg-primary/80` krem zeminin üstünde
-     rengi açıyordu (L 0.43 → 0.55) ve kromayı da düşürüp soluklaştırıyordu.
-     Karışım paletin koyu ucuyla, yani siyahla değil — ton korunur. */
   --primary-hover: color-mix(in oklab, var(--primary) 70%, var(--foreground));
   --secondary: #f5e8da;
   --secondary-foreground: #3d2418;
   --muted: #f5e8da;
   --muted-foreground: #8c5a3c;
-  /* Light'ta ayrışmaya gerek yok: `--sidebar` (#FCF3E6) burada zeminin
-     (#FFF8F0) neredeyse aynısı, kontroller ona eşitlenseydi kaybolurlardı. */
   --control: var(--muted);
-  /* Prompt light'ta kontrol ailesinde kalır: krem sayfanın üstünde `--muted`
-     zaten ayrışıyor, kenarı da `--hairline`. */
   --composer: var(--control);
   --composer-edge: var(--hairline);
   --accent: #f0e0cb;
@@ -134,9 +94,6 @@
   --destructive: #b8442e;
   --border: #e8ddd0;
   --input: #e8ddd0;
-  /* Light'ta `--border`ın ta kendisi: blog ve feature kartlarının bugün
-       taşıdığı çizgi buydu ve doğru olan da bu. Ayrı bir token olmasının tek
-       sebebi dark (bkz. `.dark`). */
   --hairline: #e8ddd0;
   --ring: #c08552;
   --chart-1: #c08552;
@@ -153,33 +110,11 @@
   --sidebar-accent-foreground: #3d2418;
   --sidebar-border: #e8ddd0;
   --sidebar-ring: #c08552;
-  /* Ana sayfada logo şeridinden footer'a kadar inen bandın zemini.
-
-       GÜNDÜZDE ARTIK KOYU DEĞİL. Bu bant tarih boyunca gündüz temasında da
-       koyuydu (#0d0f0c → #16100A → #1A130E → #241A12) ve her defasında aynı
-       şikâyet geldi: krem bir sayfanın altına oturan kara blok. Renk denemeleri
-       sorunu çözemedi çünkü sorun tonun kendisi değil, KARARIN kendisiydi —
-       bandın içeriği `dark` sarmalayıcılarla gece paletine kilitliydi, zemin de
-       ona uymak zorundaydı.
-
-       O kilit kaldırıldı: bölümdeki `dark` sarmalayıcıları söküldü, bant artık
-       gerçek temayı izliyor. Gündüzde zemin sıcak kum (--secondary/--muted ile
-       aynı ton), kartlar krem, metin koyu kahve; gecede aşağıdaki espresso.
-       Sayfa gündüzde baştan sona aydınlık akıyor.
-
-       DEĞER --background DEĞİL, bir tık koyu: bandın hero'dan ayrıştığı yer
-       bu fark. Aynılasaydı bölüm hero'nun devamı gibi okunur, dipteki rampanın
-       (`.home-hero-fade`) bağlayacağı bir şey kalmazdı. */
+  /* ana sayfa alt bandı; hero'dan ayrışsın diye --background'dan bir tık koyu */
   --home-base: #f5e8da;
-  /* Fade'in saydam ucu: bare `transparent` (= saydam SİYAH) yerine aynı rengin
-       0 alfası. Geçiş boyunca ton sabit kalır, çamurlu bir interpolasyon bandı
-       oluşmaz. */
+  /* transparent yerine aynı rengin 0 alfası: geçiş çamurlanmaz */
   --home-base-clear: rgba(245, 232, 218, 0);
-  /* Market mozaiğinin iki yüzeyi. Bandın (`--home-base`) İKİ YANINA eşit
-       adımlarla oturur: panel bir tık koyu, kutular bir tık açık.
-       Önceden `--muted`/`--card` çiftiydi ve ikisi de yanlış uçtaydı — panel
-       bandın TAM kendi rengi (#F5E8DA), kutular kâğıt beyazı (#FFFBF5).
-       Sıralama iki temada da aynı yönde: panel < bant < kutular. */
+  /* mozaik: panel < bant < kutu */
   --home-panel: #f0e0cb;
   --home-tile: #faf3e9;
 }
@@ -196,63 +131,23 @@
   --popover-foreground: #f5e8da;
   --primary: #d4a574;
   --primary-foreground: #1a130e;
-  /* Gecede koyu uç zeminin kendisi (--foreground burada açık ton). Değer eski
-     `/85`in ürettiği rengin aynısı, bu sefer saydamlık olmadan. */
   --primary-hover: color-mix(in oklab, var(--primary) 88%, var(--background));
   --secondary: #2d2218;
   --secondary-foreground: #f5e8da;
   --muted: #2d2218;
   --muted-foreground: #b89a78;
-  /* Kontroller `--muted` (#2D2218) taşıdığı sürece kenar çubuğundan (#1F1812)
-     ~5 L* açık kalıyordu: hero'daki rozet/chip/prompt üçlüsü uygulamanın
-     chrome'undan kopuk, sayfanın üstünde yüzer gibi duruyordu. Değer doğrudan
-     `--sidebar`: yeni bir ton uydurmak yerine zaten var olan chrome tonuna
-     eşitleniyorlar. Türetilmiş yüzeyler de buna zaten yakındı — outline
-     butonun `--surface-base`i ve alanların `--surface-well`i
-     `color-mix(--input 30%, --background)`, yani ~#201811. */
+  /* dark'ta kontroller kenar çubuğu tonunda */
   --control: var(--sidebar);
-  /* Prompt dark'ta `--control`ü (kenar çubuğu tonu) KULLANMAZ. Hero'da sıcak
-     degradenin üstünde bu ton okunuyor ama /asistan'ın düz zemininde prompt
-     sayfayla 1.05:1'e düşüp kayboluyordu — sayfanın tek ana kontrolü. Değer
-     sayfadan ~6 L* açık (`--muted`e %75), kenar da hairline'ın %6'sı yerine
-     %10: kartlardan (`--card`, ~3,5 L*) bir kademe öne çıkar. */
+  /* düz zeminde kaybolmasın diye --control'den açık */
   --composer: color-mix(in oklab, var(--muted) 75%, var(--background));
   --composer-edge: rgba(245, 232, 218, 0.1);
   --accent: #3d2d1f;
   --accent-foreground: #f5e8da;
   --destructive: #e07259;
-  /* Ayraçlar (kart satırları, başlık/alt çizgileri, `Separator`, tablo
-     satırları) ve gölgeli halka bu tokeni okur. Değer, light'taki ölçüyle
-     EŞLEŞECEK yerde: --card üstünde ΔL* ≈ 10 (light'ta --border --card
-     üstünde 10,1). Eski #2D2218 burada 4,2'de kalıyordu, yani gecede her ayraç
-     gündüzdekinin yarısından soluk, saç teli gibi okunuyordu; kart altlığında
-     (muted/30) 2,9'a, prompt'un içinde 0'a iniyordu. `--input` bilinçli olarak
-     eski değerde: alanların kenarı kendi `surface-inset` ışık modeliyle
-     ayarlı, bu ayraç düzeltmesinin konusu değil. */
+  /* ayraç ölçüsü light ile eşit (--card üstünde ΔL* ≈ 10) */
   --border: #3b2e23;
   --input: #2d2218;
-  /* Token'ın var olma sebebi dark. --border eskiden (#2D2218) burada
-       --muted/--secondary/--input ile BİREBİR aynı renkti: `bg-muted` taşıyan
-       her yüzeyin kenarı gecede tamamen kayboluyordu (logo kutuları, hero
-       rozeti, chip'ler — üçü de bunu tema başına elle yazılmış ayrı border
-       renkleriyle yamıyordu). --border artık ayraç ölçüsüne göre ayarlı
-       (yukarıda); bu token o yüzeylerin kendi, daha sessiz kenarı olarak kalıyor.
-
-       DEĞER ALFA, VE ÇOK DÜŞÜK. Buraya bir ara sabit bir #3A2E23 konmuştu:
-       çakışmayı çözüyordu ama --card üstünde 24 seviyelik bir fark bırakıp
-       çizgiyi sertleştiriyordu. Ölçü, paletin kendi yumuşaklığı olmalı — dark'ta
-       beğenilen kenar --card (#221A14) üstündeki --border, yani ~11 seviye.
-
-       %6 bunu her yüzeyde SABİT tutuyor, çünkü border elemanın kendi zemininin
-       üstünde çözülür: --card üstünde rgb(47,38,32), --muted üstünde
-       rgb(57,46,40). İkisinde de fark ~12-13. Sabit bir renk bunu yapamaz;
-       bir yüzeyde doğruysa diğerinde ya kaybolur ya sertleşir.
-
-       `color-mix(… var(--foreground) 6% …)` DEĞİL, düz rgba. İkisi aynı sonucu
-       veriyor ama Tailwind color-mix'i bir `@supports` bloğuna alıp öncesine
-       fallback yazıyor ve o fallback tam opak `var(--foreground)` oluyor:
-       desteklemeyen bir tarayıcıda gecede bütün kenarlar parlak krem olurdu.
-       Değer --foreground'un (#F5E8DA) %6'sı, paletin geri kalanı gibi literal. */
+  /* alfa: her zeminde sabit fark; color-mix değil (fallback opak olur) */
   --hairline: rgba(245, 232, 218, 0.06);
   --ring: #c08552;
   --chart-1: #d4a574;
@@ -271,39 +166,20 @@
   --home-base: #1b0e08;
   --home-base-clear: rgba(27, 14, 8, 0);
   --home-panel: #221a14;
-  /* Panelin kendi tonundan açılır: #2D2218 aynı açıklıkta ama daha doygundu. */
   --home-tile: color-mix(in oklab, var(--home-panel) 94%, var(--foreground));
 }
 
-/* shadow-plugin'in hairline'ı varsayılan olarak nötrdür (siyah %5 / beyaz %18).
-   Palet sıcak olduğu için halkayı devralıyoruz — ve devraldığımız değer
-   `--hairline`, yani CSS `border` olarak kullandığımız çizginin AYNISI.
+/* relative color desteklemeyen tarayıcıda hover zemini boşa düşmesin */
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --primary-hover: oklch(from var(--primary) calc(l - 0.05) calc(c * 1.05) h);
+  }
+  .dark {
+    --primary-hover: oklch(from var(--primary) calc(l - 0.05) c h);
+  }
+}
 
-   TEK ÇİZGİ KURALI. Sayfada iki tür kenar var: gölgeye gömülü halka (kartlar,
-   dialoglar) ve düz `border` (mozaik panelleri, chip'ler, input). İkisi ayrı
-   kaynaktan beslendiği sürece yan yana geldiklerinde tutmuyorlar — kartın
-   kenarı bir renk, hemen yanındaki panelin kenarı başka bir renk oluyordu.
-   Buraya bağlanınca fark kalmıyor.
-
-   DEĞER `--border`. Önceden `--foreground` %8/%18 idi; dark'ta %18 halkayı
-   sayfanın üstünde rgb(65,54,47)'ye çıkarıyor, yani kartın kenarını paletin
-   kendi yumuşaklığından belirgin sertleştiriyordu. Referans zaten elimizdeydi:
-   feature kartları `smooth-ring-border` ile, blog kartları düz `border-border`
-   ile bugüne dek `--border` taşıyordu ve doğru görünen buydu. Halkayı oraya
-   bağlamak, o iki kartın kenarını değiştirmeden geri kalan her yüzeyi onlara
-   eşitliyor.
-
-   `--hairline` DEĞİL, bilinçli. O token CSS `border` içindir ve elemanın KENDİ
-   zemininin üstünde çözülür; halka ise DIŞ katmandır, arkasındaki sayfanın
-   üstüne boyanır. Aynı sayıyı iki yere koymak ikisini eşitlemez, ayırır.
-   Light'ta ikisi aynı yere düşüyor. Dark'ta halka artık bir kademe güçlü
-   (--border #3B2E23, `--hairline` --card üstünde ~rgb(47,38,32)): gecede
-   ayraçlar ve kart kenarları light'taki ölçüye çekildi, `--hairline`ın
-   sessiz yüzeyleri (mozaik, chip'ler) bilinçli olarak eski yerinde.
-
-   Seçici kümesi plugin'inkiyle BİREBİR aynı olmalı: ikisi de eşit özgüllükte
-   (0,1,0) ve plugin daha önce import edildiği için kaynak sırasıyla buradaki
-   kazanır. */
+/* shadow-plugin halkası palete bağlanır; seçiciler plugin'inkiyle aynı olmalı */
 :root,
 .light,
 [data-theme="light"] {
@@ -314,40 +190,7 @@
   --smooth-ring-color: var(--border);
 }
 
-/* ---------------------------------------------------------------------------
-   Hero'nun altındaki koyu bölümün zemini (components/home/home-blog-section.tsx)
-
-   GEÇİŞİN TAMAMI ARTIK BURADA. Eskiden iş ikiye bölünmüştü: shader katmanının
-   dibindeki `.home-hero-fade` (13.5rem, en alt 1.5rem'i tam opak) karartıyı
-   başlatıyor, bu rampa da üstüne biniyordu. Logo şeridi hero dibinin 4-92px
-   üstünde durduğu için karartı tam şeridin ARKASINDAN başlıyordu. Hero fade'i
-   kaldırıldı; shader kendi dibine kadar temiz akıyor.
-
-   RAMPA BÖLÜMÜN ÜST KENARINDAN DEĞİL, --home-dark-start'tan başlıyor. Değer
-   "Asistanla Tanışın" başlığının 24px üstü, bölümün üst kenarından ölçülerek:
-
-     base : pt-3 (12) + şerit (py-3 + h-14 = 80) + pt-10 (40) − 24 = 108px
-     md   : pt-5 (20) + şerit (py-3 + h-16 = 88) + pt-14 (56) − 24 = 140px
-
-   Yani şerit tamamen shader'ın üstünde kalıyor, karartı ondan sonra başlıyor.
-   Bu ölçüler yukarıdaki padding'lere ve şerit yüksekliğine BAĞLI: biri
-   değişirse burası da değişmeli.
-
-   RAMPA 16rem VE İKİ UCU DA YUMUŞAK. 6rem'de geçiş kısa kaldığı için "fade"in
-   kendisi bir bant gibi hissediliyordu. Boyu uzatmak tek başına yetmedi:
-   yalnız başı yumuşatan bir eğri (u^2.2) sonu diklştirdiği için bu sefer DİP
-   keskin hissettiriyordu. Alfa artık smoothstep — 3u² − 2u³ (u = rampa boyunca
-   ilerleme): hem başlangıç hem bitiş teğetsel, yoğunluk ortada toplanıyor,
-   iki uçta da kenar okunmuyor. Duraklar `--home-dark-length`in oranı olarak
-   yazıldı, boy tek yerden değişiyor.
-
-   Ara opaklıklar color-mix ile tek hue üzerinde üretiliyor; saydam uç
-   `--home-base-clear`, çünkü düz `transparent` saydam SİYAHTIR ve geçişte
-   çamurlu bir bant bırakırdı.
-
-   `@utility` DEĞİL DÜZ SINIF: utility olarak yazıldığında kural yalnızca
-   Tailwind sınıf adayını kaynak taramasında bulursa üretilir; tek bir dosyada
-   geçen bir ad için bu, build cache'ine bağlı sessiz bir kırılganlık. */
+/* Ana sayfa alt bandına geçiş (home-blog-section.tsx). Başlangıç = padding + şerit − 24px, padding değişirse güncelle. */
 .home-dark-ground {
   --home-dark-start: 108px;
   --home-dark-length: 16rem;
@@ -376,53 +219,18 @@
   }
 }
 
-/* `.home-hero-fade` KALDIRILDI. Shader katmanının dibinde 13.5rem'lik bir
-   rampaydı (en alt 1.5rem'i tam opak --home-base) ve logo şeridi hero dibinin
-   4-92px üstünde durduğu için karartıyı tam şeridin arkasından başlatıyordu.
-   Geçişin tamamı yukarıdaki `.home-dark-ground`a taşındı; şerit shader'ın
-   üstünde kalıyor, karartı "Asistanla Tanışın"ın 24px üstünde başlıyor. */
 
-/* ÜST KENARDA MASKE YOK — bir denendi, geri alındı.
+/* Hero shader'ın üst kenarı maskelenmez; palet tonu --background'a yakın kalmalı */
 
-   Warp'ın `colorBack`i olmadığı için canvas'ın tepesini --background'a
-   söndüren 9rem'lik bir maske eklenmişti (header ana sayfada hero'nun üstünde
-   ayrı bir şerit ve zemini düz --background; amaç aradaki kenarı gizlemekti).
-   Sonuç ters çıktı: maske shader'ın en yoğun olduğu bölgeyi tepede yıkayıp
-   düz, ölü bir bant bırakıyordu — gizlenen bir dikiş yerine görünen bir leke.
-
-   Onun yerine kenar RENKLE kapatılıyor: her iki paletin baskın tonu
-   --background'a çok yakın seçildi (dark #1A130E, light #FFF8F0 = tokenin
-   kendisi), yani header'ın dibinde ayrılacak bir sınır zaten oluşmuyor.
-   Palet değiştirilirken ilk kontrol edilecek şey bu. */
-
-/* Bir düzine bileşen `cn-font-heading` kullanıyordu ama sınıf hiçbir yerde
-   tanımlı değildi (shadcn'in bundle'ında da yok). `--font-heading` şu an
-   `--font-sans`a eşit olduğu için görsel etki sıfır; sınıfın karşılıksız
-   kalmaması ve başlık yüzü ileride ayrışırsa tek yerden dönebilmesi için
-   burada tanımlanıyor. */
 @utility cn-font-heading {
   font-family: var(--font-heading);
 }
 
-/* Vitrin yüzü (Cooper) + optik ayarları tek sınıfta. Yüzü `font-display` ile
-   tek başına da uygulayabilirsin ama Cooper bu iki ayar OLMADAN doğru
-   görünmüyor: satır yüksekliği %106, harf aralığı -0.5px. Bu yüzden ikisi
-   aileyle birlikte, tek yerde duruyor.
-
-   Harf aralığı `px` değil `em`: tasarım 30px (hero h1'in taban puntosu)
-   üzerinden ölçüldü, -0.5/30 = -0.0167em. Başlıklar responsive punto
-   basamakları kullanıyor (hero xl'de 60px'e çıkıyor); sabit px orada büyük
-   puntoda etkisiz kalırdı, em her basamakta aynı optik sıkılığı korur. */
+/* Cooper optik ayarlarıyla birlikte */
 @utility cn-font-display {
   font-family: var(--font-display);
   letter-spacing: -0.0167em;
-  /* `--tw-leading` de yazılıyor, yalnız `line-height` değil: Tailwind'de
-     `text-2xl` gibi punto sınıfları kendi satır yüksekliğini de basar
-     (`line-height: var(--tw-leading, var(--text-2xl--line-height))`). Düz bir
-     `line-height` bildirimi aynı katmanda kaldığı için kaynak sırasına kalırdı;
-     değişkeni doldurmak punto sınıfının kendi kuralını içeriden çözer, sıradan
-     bağımsız kazanır. Düz bildirim de duruyor: punto sınıfı olmayan
-     elemanlarda karşılığı o. */
+  /* punto sınıflarının line-height'ını da ezer */
   --tw-leading: 1.06;
   line-height: 1.06;
 }
@@ -438,14 +246,7 @@
     @apply font-sans;
   }
 
-  /* Kanvas rengi. iOS Safari 26 saat şeridini ve alttaki araç çubuğunun
-     arkasını belgenin bittiği yerde bununla dolduruyor (theme-color artık
-     okunmuyor). `body`nin zemini de kanvasa yayılıyordu, ama Safari kökü
-     saydam görünce beyaza düşebiliyor: açıkça yazılı.
-
-     `scroll-padding-top`: mobilde belge kayıyor ve header sticky (bkz.
-     app-shell.tsx); çapaya ya da scrollIntoView ile gidilen başlık onun
-     altında kalmasın. */
+  /* iOS Safari çubuk rengi; scroll-padding sticky header için */
   html {
     background-color: var(--background);
     @media (width < 48rem) {
@@ -453,19 +254,13 @@
     }
   }
 
-  /* Ana sayfa mobilde kaydırılınca kanvas footer bandının dibine geçer: o
-     noktadan sonra kanvası yalnız sayfanın sonunda, araç çubuğunun arkasında
-     görüyorsun. Renk page.tsx'teki footer bandının bitiş durağı. */
+  /* footer bandının bitiş rengi */
   html[data-canvas="home-end"] {
     background-color: color-mix(in srgb, var(--home-base) 92%, black);
   }
 }
 
-/* Squircle'ın dokunmatik modu (bkz. components/ui/squircle.tsx): Lisse'in
-   clip-path'i yok, içeriği köşeden kırpan iş burada. `hidden` DEĞİL `clip`:
-   kaydırma kabı kurmuyor, yani flex/grid öğelerinin otomatik min boyutu ve
-   içerideki sticky davranışı değişmiyor. Elemanın kendi gölgesine dokunmaz.
-   `@layer base`te, bir utility gerekirse ezebilsin. */
+/* squircle dokunmatik modu: köşeyi clip kırpar */
 @layer base {
   @media (pointer: coarse) {
     [data-squircle] {
@@ -474,19 +269,7 @@
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Windows Yüksek Kontrast (forced-colors)
-
-   Bu modda tarayıcı yazarın renklerini atar; Tailwind'in `ring-*` halkası
-   box-shadow olduğu için HİÇ boyanmaz. Geriye tek görünür gösterge olarak
-   gerçek bir outline kalır, o da sistemin kendi vurgu rengiyle.
-
-   Kural KATMANSIZ (`@layer` DIŞINDA) olmalı. Bileşenler odak halkasını
-   kurarken `outline-none` da yazıyor ve o utility `@layer utilities`te;
-   katmanlı sıralamada utilities, base'i yener — kuralı `@layer base` içine
-   koyduğumuzda ölçtük: hesaplanan outline `0px none` kalıyordu. Katmansız
-   CSS bütün katmanları yendiği için burada duruyor.
---------------------------------------------------------------------------- */
+/* forced-colors: ring görünmez, outline ver. Katmansız olmalı ki outline-none'ı yensin. */
 @media (forced-colors: active) {
   :focus-visible {
     outline: 2px solid Highlight;
@@ -494,23 +277,7 @@
   }
 }
 
-/* Ağırlık kuralı: Inter'de yalnız iki ağırlık var. Gövde metni Regular (400);
-   başlıklar ve vurgu (strong/b, tablo başlığı) Medium (500).
-
-   Üç katmanda uygulanır:
-   1. Tailwind ağırlık token'ları: kalın uçlar 500'e, ince uçlar 400'e
-      eşitlenir. Kaynak kodda `font-semibold`/`font-bold` kalmadı, ama
-      Tailwind'in taradığı üçüncü parti kod (streamdown: asistan mesajlarındaki
-      başlık, `**kalın**`, tablo başlığı ve bağlantı onay penceresi) hâlâ
-      `font-semibold` yazıyor. Token düzeyinde kapatmak onları ve ileride
-      eklenecek her sınıfı aynı yerden yakalar.
-   2. Tarayıcının kendi kalınlaştırdığı öğeler (`bolder`) ve prose eklentisinin
-      600/700/800/900'leri aşağıda 500'e çekilir. Cooper başlıkları
-      `font-normal` taşıdığı için (utility > base) etkilenmez.
-   3. `font-synthesis-weight: none`: Inter 400–500 aralığıyla kayıtlı
-      (lib/fonts.ts). Bir yer yine de ≥600 isterse tarayıcı eldeki 500 yüzünü
-      kendisi kalınlaştırırdı (sahte bold); bu kapatılınca 500 olduğu gibi
-      çizilir. */
+/* Inter'de yalnız 400 ve 500 var: kalın uçlar 500'e eşitlenir, sahte bold kapalı */
 @theme {
   --font-weight-thin: 400;
   --font-weight-extralight: 400;
@@ -541,10 +308,6 @@
   font-weight: 500;
 }
 
-/* Blog `prose`'unu mevcut palete bağla: token'lar light/dark'ta zaten flip
-   ettiği için ayrı `prose-invert` gerekmez, renk her iki temada da uyumlu.
-   Gövde metni okunabilir ama başlıklardan soluk: foreground'un yumuşatılmış
-   karışımı (tam muted yerine), başlıklar tam foreground. */
 .prose {
   --tw-prose-body: color-mix(
     in oklab,
@@ -568,27 +331,11 @@
   --tw-prose-td-borders: var(--border);
 }
 
-/* ---------------------------------------------------------------------------
-   Kod blokları (rehype-pretty-code + lib/blog/code-theme.ts)
-
-   Çerçeve, başlık çubuğu ve kopyala butonu React tarafında
-   (components/blog/mdx-content.tsx, [data-slot="code-block"]); burada kalan
-   iş yüzeyler, token renkleri ve satır numarası gutter'ı.
-
-   Yüzey hiyerarşisi her iki temada da aynı yönde okunur: sayfa < kod alanı <
-   chrome. Light'ta kod alanı `--muted`ten açılır, dark'ta koyulaşır; chrome
-   ise ikisinde de `--muted`. Böylece "chrome, kod alanından bir tık daha
-   belirgin" ilişkisi tema değişince ters dönmez.
---------------------------------------------------------------------------- */
+/* Kod blokları (rehype-pretty-code; çerçeve mdx-content.tsx'te) */
 .prose [data-slot="code-block"] {
   --code-surface: color-mix(in oklab, var(--muted) 45%, var(--background));
   --code-chrome: var(--muted);
-  /* Satır numaraları yardımcı bir işaret: kodun önüne geçmesin diye yorum
-     renginin altında, ama ≥3:1 kontrastta tutulur. */
   --code-gutter: #957e6a;
-  /* Gutter çizgisi diğer ayraçlarla aynı ton. Eskiden --border'ın %70'iydi ve
-     kod alanında ΔL* ≈ 4,8'de, yani kartlardaki satır çizgilerinin (≈10)
-     yarısında kalıp saç teli gibi okunuyordu. */
   --code-rule: var(--border);
   --code-highlight: color-mix(
     in oklab,
@@ -606,7 +353,7 @@
 
 .prose [data-rehype-pretty-code-figure] pre {
   margin: 0;
-  /* Yatay iç boşluğu satırlar taşır: gutter sola yapışık kalabilsin. */
+  /* yatay boşluk satırlarda: gutter sola yapışık kalsın */
   padding: 0.75rem 0;
   border-radius: 0;
   background: transparent;
@@ -618,11 +365,7 @@
   overscroll-behavior-x: contain;
 }
 
-/* rehype `display:grid`i satır içi stille verir. Kolonu `max-content`a
-   sabitliyoruz: aksi hâlde satırlar kaydırma alanı kadar genişlikte kalır,
-   yatay kaydırmada hem yapışkan gutter hem de vurgulu satır zeminleri
-   görünür alanın kenarında kesilirdi. `minmax(100%, …)` kısa bloklarda
-   satırların yine tam genişliği kaplamasını sağlar. */
+/* max-content: yatay kaydırmada gutter ve vurgu kesilmesin */
 .prose [data-rehype-pretty-code-figure] pre > code {
   display: grid;
   grid-template-columns: minmax(100%, max-content);
@@ -636,9 +379,7 @@
   padding-right: 1.25rem;
 }
 
-/* Satır numarası gutter'ı. İçerik CSS sayacından geldiği için DOM'da yok:
-   `pre.textContent` (kopyala butonu) ve kullanıcı seçimi numaraları almaz.
-   Yatay kaydırmada sola yapışır ki uzun satırlarda kaybolmasın. */
+/* Satır numarası CSS sayacından: kopyalamaya girmez */
 .prose [data-rehype-pretty-code-figure] [data-line]::before {
   counter-increment: line;
   content: counter(line);
@@ -646,29 +387,19 @@
   left: 0;
   z-index: 1;
   display: inline-block;
-  /* Hane sayısı React'ten gelir; 100+ satırlık blokta gutter kendiliğinden
-     genişler, iki haneli blokta boşuna yer kaplamaz. */
   width: calc(var(--code-gutter-digits, 2) * 1ch + 2.75rem);
   padding-inline: 0.875rem 1.75rem;
   text-align: right;
   color: var(--code-gutter);
-  /* Ayraç çizgisi kenarlık değil, zeminin içine çizilen 1px'lik bir bant:
-     sağda 1rem'lik boşluk gutter'ın OPAK alanı içinde kalır, böylece yatay
-     kaydırmada kod çizginin dibinde yarım harf göstermeden tamamen altına
-     girer. (`border-right` kutunun en sağına düştüğü için bunu yapamıyordu.) */
+  /* çizgi opak alanın içinde: kaydırmada kod altına girer */
   background:
     linear-gradient(var(--code-rule), var(--code-rule)) no-repeat
       calc(100% - 1rem) 0 / 1px 100%,
     var(--code-gutter-bg, var(--code-surface));
-  font-variant-numeric: tabular-nums;
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* Çift tema: rehype token başına `--shiki-light` / `--shiki-dark` yazar,
-   rengi seçmek CSS'in işi. Light kuralı eksikti — light temada bütün
-   token'lar tek renge (prose foreground) düşüyor, yani vurgulama yalnız
-   dark'ta çalışıyordu. */
 .prose [data-rehype-pretty-code-figure] code span {
   color: var(--shiki-light);
 }
@@ -676,27 +407,22 @@
   color: var(--shiki-dark);
 }
 
-/* `{1,4-6}` meta'sıyla vurgulanan satırlar: sol kenarda ince bir accent
-   çubuğu + hafif zemin. Gutter zemini de eşleşsin, şerit kesintisiz görünsün. */
 .prose [data-rehype-pretty-code-figure] [data-highlighted-line] {
   background: var(--code-highlight);
 }
-/* Accent çubuğu satırın değil gutter'ın üstünde: gutter yapışkan ve opak
-   olduğu için satırın kendi sol kenarına çizilen bir şerit altında kalırdı. */
+/* çubuk gutter'da: opak gutter satırınkini örterdi */
 .prose [data-rehype-pretty-code-figure] [data-highlighted-line]::before {
   --code-gutter-bg: var(--code-highlight);
   box-shadow: inset 2px 0 0 var(--primary);
   color: color-mix(in oklab, var(--code-gutter) 60%, var(--foreground));
 }
 
-/* `/kelime/` meta'sıyla vurgulanan karakterler. */
 .prose [data-rehype-pretty-code-figure] [data-highlighted-chars] {
   border-radius: 0.25rem;
   padding: 0.1em 0.25em;
   background: color-mix(in oklab, var(--primary) 16%, var(--code-surface));
 }
 
-/* Satır içi `kod` — blok değil; prose'un tırnak eklemesini kapatır. */
 .prose :not(pre) > code {
   border-radius: 0.3rem;
   border: 1px solid var(--border);
@@ -718,10 +444,7 @@
   font-family: var(--font-sans);
 }
 
-/* Başlık çapaları — başlık metni LİNK DEĞİL. Anchor başlığın önüne eklenir;
-   hover'da başlığın solunda link simgesi belirir, tıklanınca #id'ye gider.
-   Offset rem tabanlı (başlık font boyutundan bağımsız) ki dar gutter'da kırpılma
-   olmasın; yalnız hover yeteneği olan cihazlarda görünür (dokunmatikte gizli). */
+/* Başlık çapaları: yalnız hover olan cihazlarda */
 .prose :where(h1, h2, h3, h4, h5, h6) {
   position: relative;
   scroll-margin-top: 2rem;
@@ -730,8 +453,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  /* 1.5rem = 24px: WCAG 2.5.8 (AA) hedef boyutu tabanı. 1.45rem'de genişlik
-     23px'e düşüyor ve tabanın altında kalıyordu. */
+  /* 24px: WCAG 2.5.8 */
   inset-inline-start: -1.5rem;
   display: none;
   align-items: center;
@@ -750,7 +472,6 @@
   mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='24'%20height='24'%20viewBox='0%200%2024%2024'%20fill='black'%3E%3Cpath%20d='M13.0607%208.11097L14.4749%209.52518C17.2086%2012.2589%2017.2086%2016.691%2014.4749%2019.4247L14.1214%2019.7782C11.3877%2022.5119%206.95555%2022.5119%204.22188%2019.7782C1.48821%2017.0446%201.48821%2012.6124%204.22188%209.87874L5.6361%2011.293C3.68348%2013.2456%203.68348%2016.4114%205.6361%2018.364C7.58872%2020.3166%2010.7545%2020.3166%2012.7072%2018.364L13.0607%2018.0105C15.0133%2016.0578%2015.0133%2012.892%2013.0607%2010.9394L11.6465%209.52518L13.0607%208.11097ZM19.7782%2014.1214L18.364%2012.7072C20.3166%2010.7545%2020.3166%207.58872%2018.364%205.6361C16.4114%203.68348%2013.2456%203.68348%2011.293%205.6361L10.9394%205.98965C8.98678%207.94227%208.98678%2011.1081%2010.9394%2013.0607L12.3536%2014.4749L10.9394%2015.8891L9.52518%2014.4749C6.79151%2011.7413%206.79151%207.30911%209.52518%204.57544L9.87874%204.22188C12.6124%201.48821%2017.0446%201.48821%2019.7782%204.22188C22.5119%206.95555%2022.5119%2011.3877%2019.7782%2014.1214Z'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
-/* Sadece hover yeteneği olan cihazlarda etkin; mobilde (hover yok) gizli. */
 @media (hover: hover) {
   .prose .heading-anchor {
     display: inline-flex;
@@ -765,28 +486,7 @@
   background-color: var(--primary);
 }
 
-/* Header'ın altındaki yumuşatma bandı (components/app-shell.tsx).
-   İçerideki katmanlar DÜZ RENK ve bileşimleri her zaman tam opak; alfa
-   rampasını burası veriyor. Rampa maskede olduğu için renk geçişinin neresinde
-   olursak olalım profil değişmez — eskiden iki yarı saydam gradient çapraz
-   sönümlenirken rampanın ortasında tepe alfası 0.75'e düşüp header'ın sert
-   kenarını açığa çıkarıyordu. */
-/* ---------------------------------------------------------------------------
-   Header logosunun açık/koyu varyant takası (components/app-shell.tsx)
-
-   Ana sayfada header zemini scroll'a BAĞLI olarak --home-base'e akıyor
-   (0 → 1 arası sürekli bir rampa). Logo ise eskiden `dark:` varyantıyla takas
-   ediliyordu: `dark` sınıfı rampanın tam ortasında (0.5) bir anda düştüğü için
-   logo, zemin yumuşakça kararırken BASAMAK yapıp zıplıyordu. Ölçüldü: zemin
-   0.47 → 0.60 arasında ilerlerken logo 1.00'dan 0.00'a tek karede geçiyordu.
-
-   Çözüm: takas oranı da aynı rampadan beslenir. `--logo-swap` 0 iken koyu
-   mürekkepli logo, 1 iken açık mürekkepli logo görünür; ara değerlerde ikisi
-   çapraz sönümlenir.
-
-   Değişkenin CSS'te varsayılanı olmalı ki JS çalışmadan da (ilk boyama, JS
-   kapalı) doğru logo görünsün. Rampanın başında CSS varsayılanı ile JS'in
-   yazacağı değer zaten aynıdır, o yüzden JS devreye girince sıçrama olmaz. */
+/* Header logo takası: --logo-swap scroll rampasıyla çapraz söner (app-shell.tsx) */
 :root {
   --logo-swap: 0;
 }
@@ -794,59 +494,8 @@
   --logo-swap: 1;
 }
 
-/* ---------------------------------------------------------------------------
-   Yüzey derinliği — "flat" görünümü kıran katmanlar
-   ---------------------------------------------------------------------------
-   Referans arayüzlerden piksel ölçümüyle çıkarıldı. Üç kural:
-
-   1. Dolgu düz renk değil, dikey gradyan (üst açık → alt koyu). Fark %5-8.
-      DİKKAT: bu gradyan üste NÖTR BEYAZ bindirilerek yapılmaz. Yarı saydam
-      beyaz doygunluğu düşürür; sıcak/doygun bir palette yüzeyin üstü
-      tebeşirli, "tozlu" görünür. Referans buton nötr siyah olduğu için
-      orada fark edilmiyordu.
-
-      Alfalar kasten DÜŞÜK tutulur. Ölçüm: referansta üst rim, dolgunun
-      +55 seviye üstünde; %75'lik bir karışım kahve üzerinde +109 veriyordu,
-      yani iki katı. Sıcak kahve bir yüzeyde parlak beyaz çizgi en çabuk
-      göze batan şey — buradaki hedef referanstan bile bir tık altı (+38).
-
-      Bunun yerine RİM paletin kendi sıcak ucundan türetilir: light'ta
-      `--background` (krem), dark'ta `--foreground` (sıcak açık ton). Rim
-      1px'lik ve yüksek alfalı olduğu için rengi gerçekten okunur.
-      Fizik de bunu söylüyor — aydınlanan yüzey beyazlaşmaz, kendi renginin
-      daha parlak hâline döner. Karakteri daha güçlü, altın bir rim isteniyorsa
-      bu iki satırda `--primary`ye çevirmek yeterli.
-
-      Gövdede yalnız ALTA doğru hafif bir koyulaşma var; yukarıdaki aydınlık
-      hissini 1px'lik üst rim taşıyor. Ara ton çamurlanmasın diye
-      interpolasyon oklab'da.
-   2. Kenar üniform DEĞİL: üst rim, alt rimin ~iki katı parlaklıkta. Işık
-      tepeden gelir; nesnenin üst kenarı onu yakalar, alt kenar zeminden
-      sekeni alır.
-   3. Gölge iki katman: 1px'lik sert "temas" (nesneyi zemine oturtur) +
-      geniş yumuşak "ortam" (yüksekliği anlatır). Tek katman ya yapışık ya
-      uçuyor görünür.
-
-   İki kutup var ve karıştırılmamalı:
-     surface-raised → yukarı çıkan nesne (buton, thumb, aktif segment, kart)
-     surface-inset  → içeri oyulmuş yüzey (input, track, progress yolu).
-   Inset'te aydınlatma TERSİNE döner: üstte gölge, altta sekme. Ölçümde
-   switch track'i tam da böyleydi (üst rim 71, alt rim 87 — alt daha parlak).
-
-   Alt rim `currentColor`dan türetilir, TEMADAN değil. Polarite yüzeyin
-   kendi açıklığına bağlıdır: koyu bir yüzeyde metin açıktır → alt kenar
-   açık çıkar (zeminden seken ışık); açık bir yüzeyde metin koyudur → alt
-   kenar koyu çıkar (gölgede kalan alt kenar). Tek satır, dört kombinasyonun
-   dördünde de doğru — dark temadaki AÇIK primary buton dahil, ki tema
-   tabanlı sabit bir değer tam orada yanlış sonuç veriyordu.
-
-   box-shadow doğrudan yazılmaz; Tailwind'in --tw-* zinciri korunur ki
-   focus-visible:ring-* bu yüzeylerde ezilmesin. */
+/* Yüzey derinliği: surface-raised kabartma, surface-inset oyuk. Tonlar beyaz/siyahla değil paletin uçlarıyla türer; box-shadow --tw-* zinciriyle yazılır ki ring ezilmesin. */
 :root {
-  /* Paletin iki ucu. Derinlik NÖTR siyah/beyazla değil, bunlarla üretilir:
-     oklab'da siyaha karışmak L ile birlikte KROMAYI da düşürür, sıcak bir
-     kahve yüzey griye/çeliğe kayar. Aynı paletin koyu kahvesine karışmak ise
-     tonu koruyup yalnız parlaklığı indirir. */
   --surface-ink: var(--foreground);
   --surface-paper: var(--background);
   --surface-shade: color-mix(in oklab, var(--surface-ink) 8%, transparent);
@@ -860,67 +509,29 @@
     var(--surface-ink) 12%,
     transparent
   );
-  /* Türetme oranları: koyu bir zeminde aynı oran çok daha sert okunur,
-     bu yüzden dark'ta hem karışım hem alfa düşer. */
   --surface-shade-depth: 82%;
   --surface-shade-alpha: 60%;
   --surface-rim-lift: 74%;
   --surface-rim-alpha: 55%;
-  /* Oyuğun iki rim'i. Kabartmanınkilerden farklı olarak yüzeyin RENGİNDEN değil
-     mürekkep/kâğıttan türeyen saydam yıkamalar: `surface-inset` taşıyan parçalar
-     dolgusunu kendi getiriyor (`bg-muted`, `bg-primary`, `bg-input`…) ve
-     `--surface-well` onların hiçbirine eşit değil.
-
-     Işık modelini her temada KONTRAST PAYI olan uç taşır; ikisi birden değil.
-     Light'ta kâğıt oyuğun kendi tonu, sekme görünmez → üst gölge anlatır. */
   --surface-well-shade: color-mix(in oklab, var(--surface-ink) 9%, transparent);
   --surface-well-lift: color-mix(in oklab, var(--surface-paper) 2%, transparent);
-  /* OYUK — butonla aynı prensip: tek bir yüzey rengi, ondan türeyen iki uç.
-     Önceki hâlde alanlara nötr mürekkep/krem yıkaması biniyordu; bu doygunluğu
-     düşürüp yüzeyi "tozlu" gösteriyordu. Buton toz yapmıyor çünkü hem gölgesini
-     hem ışığını KENDİ renginden alıyor. Alan da artık öyle.
-
-     `--surface-well` alanın gövde rengi — BUTONUN dolgusuyla aynı ailede
-     durmak zorunda. Sayfadan belirgin koyu bir gövde denenmişti: tozu
-     gidermişti ama alanı butonların yanında donuk bir levha gibi
-     gösteriyordu. Artık sayfadan yalnız bir tık aşağıda; oyuğu ANLATAN şey
-     gövdenin koyuluğu değil, gradyanının ve dış gölgesinin olmaması.
-
-     %94 denendi ve light'ta fazla koyu kaldı — gradyan kalkınca gövdenin
-     tamamı o tek tonda okunuyor, oysa gradyanlı hâlde yalnız alt ucu o
-     koyulukta. %98: sayfadan ayırt edilecek kadar, levha gibi durmayacak
-     kadar. Üst rim buna bağlı olarak neredeyse görünmez hâle geliyor; butonun
-     light'taki üst rim'i de zaten görünmüyor (tabanı sayfanın kendisi), yani
-     iki yüzey bu konuda da aynı yere düşüyor. */
   --surface-well: color-mix(
     in oklab,
     var(--background) 98%,
     var(--surface-ink)
   );
-  /* Etkileşimli alanların (select tetikleyicisi gibi) hover yüzeyi. Ayrı bir
-     token gerekiyor: `surface-inset` dolguyu OPAK bir `background-image`
-     katmanıyla basıyor, dolayısıyla `hover:bg-*` sınıfları bu yüzeylerde
-     görünmez — hover'ı ancak yüzeyin kendi rengini değiştirerek anlatabiliriz. */
+  /* hover:bg-* surface-inset'te görünmez, hover yüzeyi bununla */
   --surface-well-hover: color-mix(
     in oklab,
     var(--background) 92%,
     var(--surface-ink)
   );
-  /* Kabartmanın KENARI (`surface-raised`ın 1px'lik dış halkası) — tabanın
-     mürekkebe doğru koyulaşmış hâli. Kenar her zaman dolgudan KOYU: açık bir
-     kenar iç rim'le yan yana gelince iki paralel çizgi gibi okunuyordu. */
   --surface-edge-depth: 86%;
-  /* İç kontur: kâğıdın saydam hâli, dört kenar boyunca 1px. Light'ta kâğıt
-     zeminin kendisi olduğu için yalnız koyu (birincil) dolguda görünür. */
   --surface-highlight: color-mix(
     in oklab,
     var(--surface-paper) 12%,
     transparent
   );
-  /* Buton varyantlarının dolguları. Dolgu ve ışığın türetildiği taban AYNI
-     token: ikisi ayrı yazıldığında (`bg-destructive/10` + elle hesaplanmış
-     taban) biri değişip diğeri unutuluyordu. Hepsi opak, yani harita gibi
-     desenli bir zeminin üstünde de aynı renkte durur. */
   --surface-outline: var(--background);
   --surface-outline-hover: var(--muted);
   --surface-secondary-hover: color-mix(
@@ -938,11 +549,11 @@
     var(--destructive) 20%,
     var(--background)
   );
+  --surface-gloss-contact: color-mix(in oklab, var(--surface-ink) 14%, transparent);
+  --surface-gloss-ambient: color-mix(in oklab, var(--surface-ink) 18%, transparent);
 }
 
 .dark {
-  /* Dark'ta mürekkep sayfanın KENDİSİNDEN de koyu olmalı ki gölge okunsun;
-     saf siyah yerine zeminin sıcak, daha karanlık hâli kullanılır. */
   --surface-ink: color-mix(in oklab, var(--background) 40%, black);
   --surface-paper: var(--foreground);
   --surface-shade: color-mix(in oklab, var(--surface-ink) 10%, transparent);
@@ -960,25 +571,14 @@
   --surface-shade-alpha: 40%;
   --surface-rim-lift: 88%;
   --surface-rim-alpha: 34%;
-  /* Dark'ta polarite TERSİNE dönmez, taşıyıcı uç değişir. Mürekkep burada
-     popover'ın (#221A14) tonuna düşüyor: görünür bir üst gölge oyuğun İÇİ değil
-     DIŞI gibi okunup üst oluğu yutuyordu (menüdeki tema segmenti tam buydu).
-     Koyulaşacak pay yok, o yüzden oyuğu alt sekme anlatır. */
   --surface-well-shade: color-mix(in oklab, var(--surface-ink) 2%, transparent);
   --surface-well-lift: color-mix(in oklab, var(--surface-paper) 4%, transparent);
-  /* Dark'ta alan da butonun outline varyantıyla AYNI dolguyu taşır
-     (`bg-input/30`), yani sayfadan bir tık AÇIK. Daha koyu bir gövde
-     denenmişti; alanı butonların yanında bir delik gibi gösteriyordu. */
   --surface-well: color-mix(in oklab, var(--input) 30%, var(--background));
-  /* Dinlenme %30; hover'da %50 — kaldırılan `dark:hover:bg-input/50`in
-     amaçladığı değerin aynısı, bu sefer gerçekten görünür yerden. */
   --surface-well-hover: color-mix(
     in oklab,
     var(--input) 50%,
     var(--background)
   );
-  /* Dark'ta kenar sayfadan da koyu bir halka: zeminin altına inen bir
-     çerçeve gibi durur, ışığı iç rim taşır. */
   --surface-edge-depth: 30%;
   --surface-highlight: color-mix(
     in oklab,
@@ -1001,135 +601,17 @@
     var(--destructive) 30%,
     var(--background)
   );
+  --surface-gloss-contact: color-mix(in oklab, var(--surface-ink) 35%, transparent);
+  --surface-gloss-ambient: color-mix(in oklab, var(--surface-ink) 30%, transparent);
 }
 
-/* Tailwind'in box-shadow zinciri. Halkalar (ring) ve gölge ayrı değişkenlerde
-   tutulduğu için ikisi birlikte yaşayabilir; fallback'ler @property tanımı
-   gelmese de kuralın geçersiz olmamasını sağlar. */
-/* ─── Yüzeyin kendi renginden türetilen ışık/gölge ───
-   Nötr beyaz/siyah bindirmek en kolay yol ama yanlış olanı: yarı saydam siyah
-   bir yüzeyi karartırken KROMA katmaz, dolayısıyla düşük kromalı krem bir
-   zeminde sonuç "gri" okunur; yarı saydam beyaz da tersini yapıp tebeşirler.
-   Fiziksel doğrusu, aydınlanan yüzeyin kendi renginin daha parlak, gölgede
-   kalanın da daha koyu hâline dönmesi.
-
-   CSS bir elemanın kendi background-color'ını okuyamaz, bu yüzden her varyant
-   kendi taban rengini `--surface-base` olarak bildirir; türetme tek yerde.
-   Butonlar tabanı cva varyantında yazar ve dolgusunu da ondan alır
-   (`bg-(--surface-base)`, bkz. ui/button.tsx); türetme `surface-raised`ın
-   içinde. Rozet `data-variant` yazdığı için onun eşlemesi öznitelik üzerinden
-   kurulur. */
-[data-slot="badge"][data-variant="default"] {
-  --surface-base: var(--primary);
-}
-[data-slot="badge"][data-variant="secondary"] {
-  --surface-base: var(--secondary);
-}
-[data-slot="badge"][data-variant="destructive"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--destructive) 10%,
-    var(--background)
-  );
-}
-.dark [data-slot="badge"][data-variant="destructive"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--destructive) 20%,
-    var(--background)
-  );
-}
-
-/* Outline rozet, outline BUTONLA aynı yüzeyi taşır: ikisi de zeminin
-   üzerinde duran, kenarlıklı, dolgusuz kontrollerdir. Rozet tarafı
-   atlanmıştı, bu yüzden footer'daki "Sistem Durumu" rozeti düz kalıyordu. */
-[data-slot="badge"][data-variant="outline"] {
-  --surface-base: var(--background);
-}
-
-/* Success/warning, destructive ile AYNI kalıp: dolgu alfalı (`/15`, dark'ta
-   `/20`), yani görünen yüzey saf emerald/amber değil onun zeminle karışmış
-   hâli. Taban buradan kurulmazsa `--surface-base` tanımsız kalır, rim de
-   `:root`un genel değerine düşüp varyantın rengini bilmez.
-   Bu iki varyant `surface-raised-chip`i yeni aldı (bkz. ui/badge.tsx); onsuz
-   sayfadaki tek düz rozetlerdi. */
-[data-slot="badge"][data-variant="success"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--color-emerald-500) 15%,
-    var(--background)
-  );
-}
-.dark [data-slot="badge"][data-variant="success"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--color-emerald-500) 20%,
-    var(--background)
-  );
-}
-[data-slot="badge"][data-variant="warning"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--color-amber-500) 15%,
-    var(--background)
-  );
-}
-.dark [data-slot="badge"][data-variant="warning"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--color-amber-500) 20%,
-    var(--background)
-  );
-}
-
-[data-slot="badge"][data-variant] {
-  /* Alt gölge: aynı rengin %18 siyaha çekilmiş hâli, %60 alfayla. */
-  --surface-shade: color-mix(
-    in oklab,
-    color-mix(
-        in oklab,
-        var(--surface-base) var(--surface-shade-depth),
-        var(--surface-ink)
-      )
-      var(--surface-shade-alpha),
-    transparent
-  );
-  /* Üst rim: aynı rengin %26 beyaza çekilmiş hâli. Nötr beyaz değil, yani
-     kahve bir butonda rim de sıcak kahve kalır. */
-  --surface-rim-top: color-mix(
-    in oklab,
-    color-mix(
-        in oklab,
-        var(--surface-base) var(--surface-rim-lift),
-        var(--surface-paper)
-      )
-      var(--surface-rim-alpha),
-    transparent
-  );
-}
-
-/* Tıklanabilir alanlar (select tetikleyicisi, native select, combobox) için
-   hover. `surface-inset` ile birlikte kullanılır. */
 @utility surface-inset-interactive {
   &:hover:not(:disabled):not([data-disabled]) {
     --surface-well: var(--surface-well-hover);
   }
 }
 
-/* Kabartma (buton). Tamamı TEK bir gölge zinciri; `border` da gövde gradyanı
-   da yok.
-
-   - Kenar: dış 1px halka (`0 0 0 1px`). Gerçek bir `border` + `bg-clip-padding`
-     ikilisi hover'da 1px açık halka bırakıyor, iç rim'le yan yana gelince çift
-     çizgi çiziyordu. Halka gölgenin içinde olunca kenar ile ışık aynı yerde,
-     aynı sırada boyanır.
-   - Derinlik: alttaki BULANIK iç gölge. Doğrusal gradyan border-radius'u
-     bilmez (koyu ucu alt kenarın eğrisine düşer); iç gölge eğriyi takip eder.
-     `em` cinsinden: yazısı küçük butonda (xs) gölge de küçülür.
-   - Işık: üstte 1px rim + dört kenarda saydam kâğıt konturu.
-
-   Hepsi `--surface-base`ten türer ve burada, elemanın KENDİSİNDE hesaplanır:
-   hover tabanı değiştirince dolgu, kenar ve gölge birlikte döner. */
+/* Kabartma: kenar, ışık ve gölge tek gölge zincirinde, hepsi --surface-base'ten */
 @utility surface-raised {
   --surface-shade: color-mix(
     in oklab,
@@ -1169,20 +651,26 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
-/* Gölgesiz kabartma: bir oyuğun İÇİNDE oturan parçalar (switch thumb, aktif
-   sekme) için. Kendi gölgesini taşır ama sayfaya değil, içinde durduğu
-   yuvaya düşürür — bu yüzden ortam katmanı yok, yalnız sıkı temas.
+/* Birincil buton: tonlar tabandan kroma artırılarak türer */
+@utility surface-glossy {
+  --surface-edge: oklch(from var(--surface-base) calc(l - 0.12) c h);
+  --surface-ambient: var(--surface-gloss-ambient);
+  background-image: linear-gradient(
+    oklch(from var(--surface-base) calc(l + 0.05) calc(c * 1.3) h),
+    oklch(from var(--surface-base) calc(l - 0.02) calc(c * 1.2) h)
+  );
+  --tw-inset-shadow: inset 0 1.5px 0 0
+    oklch(from var(--surface-base) calc(l + 0.3) calc(c * 0.6) h / 0.55);
+  --tw-shadow:
+    0 0 0 1px var(--surface-edge), 0 1.5px 2px -1px var(--surface-gloss-contact),
+    0 6px 14px -6px var(--surface-ambient);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow, 0 0 #0000);
+}
 
-   Gövde gradyanı YOK, `surface-raised-chip`teki gerekçeyle: bu utility'yi alan
-   parçaların hepsi ≤28px (sekme, segment, checkbox, radio, slider thumb) ve o
-   ölçekte doğrusal gradyanın koyu ucu alt kenarın EĞRİSİNE düşüyor. Light'ta
-   dahası var: parçanın dolgusu `--background`, gradyanın alt ucu da tam olarak
-   track'in `--muted` tonuna iniyor, yani alt kenar yuvaya karışıp kayboluyordu.
-   Işık modelini rim'ler taşır; onlar border-radius'u takip eder.
-
-   Temas gölgesi `surface-raised-chip` ölçüsünde (2px değil 1.5px blur): bu
-   parçaların oluğu 2-3px ve daha geniş bir gölge oluğun tamamını kaplayıp alt
-   boşluğu üsttekinden koyu gösteriyordu — asimetriyi üreten tek yön buydu. */
+/* Oyuk içindeki parçalar (thumb, aktif sekme): ortam gölgesi yok */
 @utility surface-raised-tight {
   --tw-inset-shadow:
     inset 0 1px 0 0 var(--surface-rim-top),
@@ -1194,22 +682,8 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
-/* Düğme/knob — switch thumb'ı gibi AÇIK, küçük ve bir oyuğun içinde yüzen
-   parçalar. Genel `surface-raised` burada çalışmaz: onun rim'i paletin sıcak
-   ucundan türer ve neredeyse beyaz bir yüzeyde kaybolur.
-
-   Referans ölçümü (thumb yatay kesiti): kenarlar 255, gövde 240-245, yani
-   halka gövdeden PARLAK. Dikeyde gövde 255 → 227 koyulaşıyor, en altta yine
-   255'lik bir sekme çizgisi var. Track dolgusu thumb'ın iki yanında da
-   57'den 51'e düşüyor — yani düğme çepeçevre gölge düşürüyor, yalnız aşağı
-   değil. Üçü birlikte parçayı "yüzüyor" gösteren şey. */
+/* Açık, küçük knob'lar (switch thumb) */
 @utility surface-knob {
-  /* İki katman. Radyal olan İÇERİYİ koyultur, en dış 1px'i boyamaz — böylece
-     kenar çepeçevre parlak kalır (ölçüm: referans thumb kenarları 255, gövde
-     240). Halkayı BEYAZLA çizmiyoruz: beyaz halka düğmenin açık olduğunu
-     varsayar ve koyu bir thumb'da gümüş bir çembere dönüşür. Koyultma ise
-     rengi ne olursa olsun doğru çalışır, yani polariteden bağımsız 360°
-     kabartma. Doğrusal olan ışığın tepeden geldiğini söyler. */
   background-image:
     radial-gradient(
       closest-side circle at 50% 50%,
@@ -1221,12 +695,10 @@
       transparent 45%,
       color-mix(in oklab, var(--surface-ink) 10%, transparent)
     ),
-    /* Düz koyultma: diskin toplam beyazlığını indirir ama radyal katmanın
-       ürettiği kenar-gövde FARKI korunur, yani 360° kabartma kaybolmaz. */
-      linear-gradient(
-        color-mix(in oklab, var(--surface-ink) 7%, transparent),
-        color-mix(in oklab, var(--surface-ink) 7%, transparent)
-      );
+    linear-gradient(
+      color-mix(in oklab, var(--surface-ink) 7%, transparent),
+      color-mix(in oklab, var(--surface-ink) 7%, transparent)
+    );
   --tw-shadow:
     0 1px 3px -0.5px var(--surface-knob-cast),
     0 0 3px -1px var(--surface-knob-cast);
@@ -1236,53 +708,8 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
-/* Çip ölçeği — badge gibi ~20px yüksekliğindeki küçük yüzeyler. Burada 1px'lik
-   rim ORANTISIZ: yükseklik 20px iken üstte ve altta birer çizgi, yüzeyin
-   onda birini kaplayıp bevel değil sert bir kontur gibi okunuyor (hele büyük
-   radius'ta, çünkü rim yuvarlağı takip edip tam bir halkaya dönüşüyor).
-   Bu ölçekte derinliği rim değil GÖLGE taşımalı: yalnız gövde gradyanı +
-   sıkı temas gölgesi. */
-@utility surface-raised-chip {
-  /* Butonla AYNI ışık modeli (üstte ışık, altta gölge), farklı primitif.
-     Butonda bunu doğrusal gövde gradyanı taşır; kenarları düz bir yüzeyde
-     doğru sonuç verir. Çipte geometri başka: yükseklik 20px, radius 8px —
-     yarıçap yüksekliğin ~%40'ı, yani alt kenar düz değil EĞRİ. Doğrusal
-     gradyan radius'u bilmez, koyu ucu eğrinin üstüne düşüp köşelerde
-     toplanır ve kalın bir yay çizer (kısa rozette düz bölüm kalmadığı için
-     daha da belirgin).
-
-     `inset` gölge ise border-radius'u takip eder: eğri boyunca 1px kalır.
-     Bu yüzden çipte ışık modeli gradyanla değil rim'le anlatılır. Alfalar
-     buton ölçeğinin altında, çünkü 20px'te 1px yüksekliğin %5'i. */
-  --tw-inset-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, var(--surface-rim-top) 22%, transparent),
-    inset 0 -1px 0 0 color-mix(in oklab, var(--surface-shade) 45%, transparent);
-  --tw-shadow: 0 1px 1.5px -1px var(--surface-contact);
-  box-shadow:
-    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
-    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
-    var(--tw-shadow, 0 0 #0000);
-}
-
 @utility surface-inset {
-  /* Oyuk: üstte GÖLGE, altta sekme — kabartmanın tam TERSİ. Gövde gradyanı ve
-     dış gölge YOK; kabartmayı alandan ayıran şey bu ikisi.
-
-     DOLGU BASMAZ. Bir ara buraya opak bir `background-image` katmanı konmuştu
-     ve `surface-inset` taşıyan 22 parçanın çoğu kendi rengini getirdiği için
-     (`bg-muted`, `bg-primary`, `bg-input`…) hepsini örttü: switch açık/kapalı
-     aynı renge düştü, sekme şeridi `--muted`ini kaybetti. Kendi zemini olmayan
-     alanlar dolguyu `surface-well-fill` ile ayrıca ister.
-
-     Rimler `--surface-rim-*`ı DEĞİL kendi adlarını kullanır. Onlar kabartmanın
-     tokenları ve miras alınıyor: burada ezilince oyuğun İÇİNDE oturan parçalar
-     (switch thumb'ı, aktif sekme) kendi renginin rim'i yerine oyuğunkini alır.
-
-     Alt rim eskiden global `--surface-rim-bottom`tu (currentColor türevi). Bir
-     oyukta bu yanlış: metin rengi oyuğun derinliğini bilmez, light'ta üste değil
-     ALTA koyu çizgi çizip polariteyi kabartmaya çeviriyordu. Aktif sekme/thumb
-     zaten aşağı gölge düşürdüğü için alt oluk iki kat koyulaşıyor, üst oluk boş
-     kalıyordu — parça yukarı yapışmış görünüyordu. */
+  /* Oyuk: üstte gölge, altta sekme. Dolgu basmaz (surface-well-fill ayrı). */
   --tw-inset-shadow:
     inset 0 1px 0 0 var(--surface-well-shade),
     inset 0 -1px 0 0 var(--surface-well-lift);
@@ -1292,25 +719,12 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
-/* Alanın gövde rengi. Yalnız KENDİ zemini olmayan alanlar (`bg-transparent`
-   input, textarea, select, combobox) ekler. `background-image` seçildi çünkü
-   `background-color`ın üstünde durur, yani sınıf sırası yarışına girmez. */
+/* kendi zemini olmayan alanlar için */
 @utility surface-well-fill {
   background-image: linear-gradient(var(--surface-well), var(--surface-well));
 }
 
-/* ─── Harita (MapLibre) ───
-   Kütüphanenin kendi CSS'i nötr beyaz bir atıf bandı çiziyor (hsla(0,0%,100%,.5),
-   12px) — sıcak palette yamalı duruyor ve haritanın altını kaplıyor.
-   Metnin KENDİSİ değişmez: "© OpenStreetMap contributors" atfı hukuken
-   gerekli, yalnız sunumu tokenlara bağlanır (bkz. lib/map/style.ts).
-   MapLibre'nin kendi "MapLibre" bağlantısı zorunlu olmadığı için haritada
-   eklenmiyor (bkz. lib/map/maplibre.ts).
-
-   Seçicinin başında `.maplibregl-map` var: MapLibre zemini
-   `.maplibregl-ctrl.maplibregl-ctrl-attrib` (0,2,0) ile yazıyor ve kendi CSS'i
-   bileşende import edildiği için bizden SONRA yükleniyor — eşit özgüllükte
-   kaybederdik. (0,3,0)'a çıkmak yetiyor; !important gerekmiyor. */
+/* MapLibre atıf bandı; (0,3,0) özgüllük kütüphane CSS'ini yener */
 .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background: color-mix(in oklab, var(--background) 78%, transparent);
   color: var(--muted-foreground);
@@ -1327,31 +741,19 @@
   text-underline-offset: 2px;
 }
 
-/* İşaretçiler enleme göre büyük z-index'ler alıyor (bkz. lib/map/markers.ts);
-   kendi katmanlarında kalsınlar ki atıf bandının ve haritanın üstündeki
-   kontrollerin önüne geçmesinler. */
 .maplibregl-canvas-container {
   isolation: isolate;
 }
 
 @utility logo-on-light {
-  /* Koyu mürekkepli logo: açık zeminde görünür. */
   opacity: calc(1 - var(--logo-swap));
 }
 
 @utility logo-on-dark {
-  /* Açık mürekkepli logo: koyu zeminde görünür. */
   opacity: var(--logo-swap);
 }
 
-/* Avatar grubunda bindirme boşluğu (bkz. ui/avatar.tsx AvatarGroup). Boşluk
-   zemin renginde boyanmış bir halka değil, alttaki avatardan oyulan saydam
-   bir yay: yarı saydam menüde, sidebar'da, üzerine gelinmiş satırda ve iki
-   temada da arkadaki zemin görünür. Sağdaki komşunun merkezi bu kutuya göre
-   150% − bindirme noktasında; oyuk yarıçapı yarım kutu + boşluk.
-   Yarıçap boyutta değil durakta: elips boyutuna `calc(% + px)` yazılınca
-   Chromium tüm bildirimi geçersiz sayıyor. Kare kutuda 100% 100% bir daire,
-   duraktaki yüzde de kutu kenarına göre. */
+/* Avatar grubu bindirme oyuğu (ui/avatar.tsx) */
 @utility avatar-cut {
   mask-image: radial-gradient(
     100% 100% at calc(150% - var(--avatar-overlap)) 50%,
@@ -1370,37 +772,23 @@
   );
 }
 
-/* Ürün Ara harita kartında konumdan şubelere akan kesik yaylar. */
-@keyframes map-arc-dash {
-  to {
-    stroke-dashoffset: -14;
+/* market-logo-cycle kenar soluması */
+@keyframes logo-edge-fade {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  28% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
   }
 }
 
-/* Ürün Ara market logosu şeridi: liste iki kez dizili, yarısı kadar sağa kayınca dikişsiz döner. */
-@keyframes logo-loop-right {
-  from {
-    transform: translateX(-50%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-/* Fiyat tablosunda Pro başlığının vurgusu (home-pricing-section.tsx). Kendi
-   katmanında durur: maske <th> üzerinde olsaydı "Pro" yazısını da soldururdu.
-   Tepeden inen sıcak yıkama + ince köşegen tarama; ikisi de --primary'den
-   türer, yani tema ile birlikte döner. Maske dokuyu aşağı doğru söndürüp
-   tablonun gövdesine bağlar, alt kenarda sert bir kesik bırakmaz. */
+/* Fiyat tablosu Pro başlığı vurgusu */
 @utility pro-sheen {
-  /* Üç katman, üstten alta: tarama → sıcak parıltı → taban.
-     Renkler paletin SICAK ucundan gelir, nötr griden değil: `--accent` (gündüz
-     kum, gece kahve) tabanı kurar, `--primary` (gündüz koyu kahve, gece ten)
-     parıltıyı verir, `--ring` (#c08552, iki temada da aynı karamel) aradaki
-     halkada doygunluğu tutar — onsuz düşük alfalı kahve kremin üstünde griye
-     kaçıyordu. Gece/gündüz uyumu tokenların kendi yönünden gelir: gündüz
-     `--primary` koyu olduğu için hücreyi koyultur, gece açık olduğu için
-     aydınlatır; her iki durumda da yön "sıcağa doğru"dur. */
   background-image:
     repeating-linear-gradient(
       -45deg,
@@ -1420,34 +808,15 @@
   mask-image: linear-gradient(to bottom, rgb(0 0 0 / 1) 30%, rgb(0 0 0 / 0));
 }
 
-/* Dalgalı ayraç: rengi elemanın zemininden (`bg-border`), deseni 12px'lik
-   SVG maskesinden gelir. Döşeme ucu yatay teğetle biter, ek yeri görünmez. */
+/* Dalgalı ayraç: renk bg-*'dan, desen maskeden */
 @utility divider-wave {
   height: 6px;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6' viewBox='0 0 12 6'%3E%3Cpath d='M0 3C1.5 3 1.5 1 3 1S4.5 3 6 3S7.5 5 9 5S10.5 3 12 3' fill='none' stroke='%23000' stroke-width='1.25'/%3E%3C/svg%3E") left center / 12px 6px repeat-x;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6' viewBox='0 0 12 6'%3E%3Cpath d='M0 3C1.5 3 1.5 1 3 1S4.5 3 6 3S7.5 5 9 5S10.5 3 12 3' fill='none' stroke='%23000' stroke-width='1.25'/%3E%3C/svg%3E") left center / 12px 6px repeat-x;
 }
 
-/* ---------------------------------------------------------------------------
-   Giriş animasyonu (components/motion/animate-enter.tsx)
-
-   Animasyon BİLEREK CSS'te, JS'te değil: CSS animasyonları compositor'da koşar,
-   `initial={{opacity:0}}` ile kurulan bir JS reveal'de main thread tıkanırsa
-   animasyon hiç başlamaz ve içerik sonsuza kadar görünmez kalırdı.
-
-   Tetikleyici scroll DEĞİL, yalnızca gecikme; kapsam da ilk ekranla sınırlı
-   (bkz. `HOME_ENTER`, lib/motion.ts).
-
-   Eğri `EASE_OUT_EXPO` ile aynı sayıdır (lib/motion.ts) — biri değişirse
-   diğeri de değişmelidir.
-
-   `filter` bitiş değeri `blur(0)` değil `none`: `blur(0)` bile bir filtre
-   değeridir ve elemanda kalıcı bir stacking/containing block yaratır. `none`
-   ile interpolasyon spec'te tanımlı (identity = blur(0)), dolayısıyla geçiş
-   aynı görünür ama animasyon bittiğinde eleman tertemiz kalır.
---------------------------------------------------------------------------- */
+/* Giriş animasyonu (animate-enter.tsx). CSS'te: main thread tıkansa da çalışır. */
 @utility enter-fx {
-  /* Sayfa açılışı girişi: yüksel + netleş. */
   animation: enter-fx 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   @media (prefers-reduced-motion: reduce) {
     animation-name: enter-fx-fade;
@@ -1455,10 +824,6 @@
   }
 }
 
-/* Keyframe'ler `@theme` DIŞINDA: Tailwind v4 `@theme` içindeki keyframe'leri
-   yalnızca eşleşen bir `--animate-*` değişkeni kullanıldığında çıktıya yazar.
-   Burada `--animate-*` üretmiyoruz (animasyon doğrudan utility içinde
-   kuruluyor), o yüzden düz üst seviye tanım kullanılır. */
 @keyframes enter-fx {
   from {
     opacity: 0;
@@ -1472,7 +837,6 @@
   }
 }
 
-/* Hareket azaltma tercihinde yalnızca sönümleme kalır. */
 @keyframes enter-fx-fade {
   from {
     opacity: 0;
@@ -1482,16 +846,6 @@
   }
 }
 
-/* Hero shader'ının bir giriş animasyonu (`hero-shader-fx`) vardı: 40px'lik
-   yükselme + 0.9s sönümleme, `both` doldurmasıyla. KALDIRILDI — zemin, hero'nun
-   geri kalanı yerine oturduktan çok sonra beliriyor gibi okunuyordu. Canvas
-   zaten hidrasyon + tema çözümü sonrası geliyor (hero-shader.tsx), yani doğal
-   bir bekleme var; animasyon onun üstüne 0.9s daha bindiriyordu. Şimdi
-   mount olduğu karede tam görünür.
-
-   Yeniden bir giriş isteniyorsa `enter-fx` KULLANILMAZ: o, bitişe kadar
-   `filter: blur(6px)` sürdürüyor ve tam ekran bir WebGL yüzeyinde bu, main
-   thread'in en yoğun olduğu açılış anında her kareyi bulanıklaştırmak demek. */
 
 /* Prevent sticky hover on touch devices */
 @media (hover: none) {
@@ -1501,13 +855,7 @@
   }
 }
 
-/* Shimmer — shadcn'in `shadcn/tailwind.css` dosyasından birebir alındı. Kurulu
-   shadcn@4.7.0 (Mart build) June 2026 chat componentlerinden eski olduğu için
-   bundle'ında `shimmer` yok; bu yüzden burada vendor'luyoruz. `currentColor`
-   tabanlı: metin kendi rengini korur, üzerinden ince bir parlaklık bandı geçer
-   (light/dark için ayrı ayarlı). <MarkerContent className="shimmer"> ve
-   Attachment'ın uploading/processing başlıklarını besler. `shadcn` paketini
-   güncellersen bu blok kaldırılabilir (import zaten `.shimmer` sağlar). */
+/* shadcn/tailwind.css'ten vendor (kurulu sürümde yok) */
 @property --shimmer-angle {
   syntax: "<angle>";
   inherits: true;
@@ -1617,11 +965,7 @@
   }
 }
 
-/* Tablo başlık şeridi ve sıra sıra satır zemini (Aktif oturumlar, Sepetindeki
-   Kalemler). Zemin `background` değil satırın iç gölgesi: Chrome satır
-   zeminini hücre hücre boyuyor ve telefonda (2,625x) kesirli piksele düşen
-   hücre sınırlarında 1px'lik dikişler kalıyordu. Gölge satırı tek parça
-   boyar. */
+/* Tablo şerit/zebra zemini iç gölgeyle: hücre dikişi olmaz */
 .table-head-fill {
   box-shadow: inset 0 0 0 9999px var(--muted);
 }
@@ -1629,9 +973,6 @@
   box-shadow: inset 0 0 0 9999px
     color-mix(in oklab, var(--accent) 60%, transparent);
 }
-/* Sıra sıra satır zemini hafif: satırı izlemeye yetecek kadar, keskin
-   şeritler gibi görünmeyecek kadar (yarım ton keskin geliyordu). Yalnız
-   `.table-zebra` satırları sayılır (`of`). */
 .table-zebra:nth-child(even of .table-zebra) {
   box-shadow: inset 0 0 0 9999px
     color-mix(in oklab, var(--muted) 30%, transparent);
@@ -1648,13 +989,8 @@
   }
 }
 
-/* Tek satırlık kayan metin — bkz. components/ui/marquee-text.tsx. Sığmayan
-   metin bekler, gizli ucuna kayar, bekler, geri döner. Sağdaki solma, satırın
-   devam ettiğini söyler; kayma solma payı kadar fazla gittiği için son harfler
-   uçta tam okunur. */
+/* Kayan tek satır metin (ui/marquee-text.tsx) */
 @keyframes marquee-pingpong {
-  /* Uzun bekleme, yavaş gidiş, bekleme, yavaş dönüş, kısa bekleme. Gidiş ve
-     dönüş sürenin %25'er'i (bkz. marquee-text.tsx). */
   0%,
   30% {
     transform: translateX(0);
@@ -1782,13 +1118,7 @@
   background: var(--muted-foreground);
 }
 
-/* Oturum ipucu kapıları — bkz. lib/auth/session-snapshot.ts.
-   Layout'taki inline script ilk boyamadan ÖNCE <html data-session> yazar;
-   header/sidebar hem misafir hem oturum varyantını statik HTML'e basar, bu
-   kurallar yanlış olanı gizler. Böylece statik sayfalarda "skeleton → doğru
-   durum" çakması yaşanmaz. Attribute sonrasında SessionProvider tarafından
-   çözümlenen gerçek durumla senkron tutulur. display:contents ile
-   sarmalayıcılar flex/gap düzenini bozmaz. */
+/* Oturum kapıları (lib/auth/session-snapshot.ts): yanlış varyant ilk boyamadan gizlenir */
 [data-session-guest],
 [data-session-authed] {
   display: contents;
@@ -1796,7 +1126,21 @@
 html[data-session="authed"] [data-session-guest] {
   display: none;
 }
-/* Attribute yokken (JS kapalı / script engellendi) misafir varyantı görünür. */
 html:not([data-session="authed"]) [data-session-authed] {
   display: none;
+}
+
+/* Misafir kart kapıları (lib/guest-notices.ts) */
+html[data-notice-mcp="off"] [data-notice="mcp"],
+html[data-notice-feedback="off"] [data-notice="feedback"],
+html[data-notice-mcp="off"][data-notice-feedback="off"] [data-notice-stack] {
+  display: none;
+}
+html[data-notice-mcp="off"] [data-notice="feedback"] {
+  position: static;
+  transform: none !important;
+  opacity: 1 !important;
+}
+html[data-notice-feedback="off"] [data-notice="mcp"] {
+  margin-top: 0;
 }

@@ -26,6 +26,7 @@ import type { ReceiptOCR, ReceiptOCRItem } from "@/lib/ai/schemas"
 import { UNIT_VALUES } from "@/lib/ai/schemas"
 import { stripQuantityTokens } from "@/lib/ai/normalize"
 import { MarketLogo } from "@/components/market-logo"
+import { formatMarketName } from "@/lib/markets/registry"
 import { formatTLOrDash } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
@@ -78,7 +79,9 @@ export function ReceiptApprovalCard({
 }: Props) {
   const { ocr, receiptImageUrl, receiptImageR2Key } = data
 
-  const [marketName, setMarketName] = React.useState(ocr.marketName ?? "")
+  const [marketName, setMarketName] = React.useState(
+    () => formatMarketName(ocr.marketName) ?? "",
+  )
   const [purchaseDate, setPurchaseDate] = React.useState(
     ocr.purchaseDate ?? "",
   )
@@ -246,7 +249,7 @@ export function ReceiptApprovalCard({
                       className={cn("text-right", STACK_CELL)}
                     >
                       {readOnly ? (
-                        <span className="tabular-nums">
+                        <span>
                           {formatQty(it.quantity)}
                         </span>
                       ) : (
@@ -260,7 +263,7 @@ export function ReceiptApprovalCard({
                             })
                           }
                           aria-label="Adet"
-                          className="h-8 w-full text-right text-sm tabular-nums"
+                          className="h-8 w-full text-right text-sm"
                         />
                       )}
                     </TableCell>
@@ -291,7 +294,7 @@ export function ReceiptApprovalCard({
                     </TableCell>
                     <TableCell
                       data-label="B. FİYAT"
-                      className={cn("text-right tabular-nums", STACK_CELL)}
+                      className={cn("text-right", STACK_CELL)}
                     >
                       {readOnly ? (
                         <span>{formatTLOrDash(it.unitPrice)}</span>
@@ -309,14 +312,14 @@ export function ReceiptApprovalCard({
                             })
                           }
                           aria-label="Birim fiyat"
-                          className="h-8 w-full text-right text-sm tabular-nums"
+                          className="h-8 w-full text-right text-sm"
                         />
                       )}
                     </TableCell>
                     <TableCell
                       data-label="TUTAR"
                       className={cn(
-                        "text-right tabular-nums",
+                        "text-right",
                         STACK_CELL,
                         !readOnly && "max-sm:col-span-2",
                       )}
@@ -373,7 +376,7 @@ export function ReceiptApprovalCard({
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="text-right text-sm font-medium text-foreground tabular-nums">
+                <TableCell className="text-right text-sm font-medium text-foreground">
                   {formatTLOrDash(ocr.totalAmount ?? totalReceipt)}
                 </TableCell>
                 {!readOnly && <TableCell className="max-sm:hidden" />}

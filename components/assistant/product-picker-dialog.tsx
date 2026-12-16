@@ -396,7 +396,7 @@ function PickerBody({
             <section key={s.key} className="pb-2">
               <h3 className="px-2 pt-2 pb-1 text-[0.6875rem] font-medium tracking-wide text-muted-foreground uppercase">
                 {s.title}{" "}
-                <span className="font-normal tabular-nums">
+                <span className="font-normal">
                   ({s.items.length})
                 </span>
               </h3>
@@ -529,7 +529,7 @@ function CandidateRow({
               className={cn(
                 // İç içe yarıçap: logo 20px'lik daire, çevresinde 2px dolgu →
                 // dış yarıçap 10 + 2 = 12px, yani 24px yükseklikte tam hap.
-                "inline-flex items-center gap-1 rounded-full bg-muted/70 p-0.5 pr-2 text-[0.6875rem] tabular-nums",
+                "inline-flex items-center gap-1 rounded-full bg-muted/70 p-0.5 pr-2 text-[0.6875rem]",
                 i === 0 && "font-medium"
               )}
             >
@@ -671,7 +671,7 @@ function PreviewLine({
               </span>
             )}
           </span>
-          <span className="flex shrink-0 items-center gap-1 tabular-nums">
+          <span className="flex shrink-0 items-center gap-1">
             {!sameAsNow(p) && p.before != null && (
               <>
                 <span className="text-xs text-muted-foreground">

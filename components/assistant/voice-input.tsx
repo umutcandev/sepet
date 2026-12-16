@@ -53,7 +53,9 @@ export function VoiceInput({
   disabled,
   className,
 }: VoiceInputProps) {
-  const { isAuthenticated } = useCurrentUser()
+  const { isAuthenticated: authed, loading, displayUser } = useCurrentUser()
+  // useRequireAuth ile aynı ölçü: /api/me beklenirken snapshot'taki kullanıcıya güven.
+  const isAuthenticated = authed || (loading && displayUser !== null)
   const [state, setState] = React.useState<VoiceState>({ kind: "idle" })
   const [elapsedMs, setElapsedMs] = React.useState(0)
 
@@ -402,7 +404,8 @@ export function VoiceInput({
         />
         <span
           className={cn(
-            "px-1 text-xs tabular-nums",
+            // Sabit genişlik: rakamlar değiştikçe durdur butonu kaymasın.
+            "min-w-[5ch] px-1 text-center text-xs",
             warn ? "text-destructive" : "text-muted-foreground",
           )}
         >

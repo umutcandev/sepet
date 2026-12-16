@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto"
 import { NextResponse } from "next/server"
-import { and, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm"
+import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm"
 
 import {
   db,
@@ -12,6 +12,10 @@ import {
   passwordReset,
   pendingLogin,
   userSessions,
+  mcpCallLogs,
+  oauthClients,
+  oauthGrants,
+  oauthTokens,
 } from "@/lib/db"
 import { deletePolarCustomer } from "@/lib/polar/account"
 import {
@@ -20,6 +24,8 @@ import {
   listReceiptObjectsPage,
 } from "@/lib/storage/r2"
 import { redis } from "@/lib/redis"
+import { DCR_UNUSED_TTL_DAYS } from "@/lib/oauth/config"
+import { purgeExpiredTokens } from "@/lib/oauth/tokens"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -106,7 +112,7 @@ async function deleteOrphansIn(keys: string[]): Promise<number> {
       .select({ key: receipts.imageR2Key })
       .from(receipts)
       .where(inArray(receipts.imageR2Key, keys.slice(i, i + 500)))
-    for (const r of rows) referenced.add(r.key)
+    for (const r of rows) if (r.key) referenced.add(r.key)
   }
 
   // 2) Sohbete gömülü görseller — yalnızca 1'de eşleşmeyen adaylar için.
@@ -200,6 +206,40 @@ export async function GET(req: Request) {
         lt(userSessions.lastSeenAt, sessionCutoff),
       ),
     )
+
+  // MCP: süresi dolmuş token'lar, 90 günü geçen çağrı metrikleri, 30 gündür
+  // kullanılmayan DCR istemcileri ve 90 gün önce kapatılmış izinler.
+  try {
+    await purgeExpiredTokens()
+    await db.delete(mcpCallLogs).where(lt(mcpCallLogs.createdAt, sessionCutoff))
+    const dcrCutoff = new Date(Date.now() - DCR_UNUSED_TTL_DAYS * DAY_MS)
+    await db
+      .delete(oauthClients)
+      .where(
+        and(
+          eq(oauthClients.kind, "dcr"),
+          lt(oauthClients.createdAt, dcrCutoff),
+          or(isNull(oauthClients.lastUsedAt), lt(oauthClients.lastUsedAt, dcrCutoff)),
+          sql`NOT EXISTS (SELECT 1 FROM ${oauthGrants} WHERE ${oauthGrants.clientId} = ${oauthClients.clientId} AND ${oauthGrants.revokedAt} IS NULL)`,
+        ),
+      )
+    // Canlı token'ı kalmamış ve 60 gündür kullanılmayan izin 10'luk sınırı doldurmasın.
+    const nowIso = new Date().toISOString()
+    const idleIso = new Date(Date.now() - 60 * DAY_MS).toISOString()
+    await db
+      .update(oauthGrants)
+      .set({ revokedAt: new Date(), revokedReason: "expired" })
+      .where(
+        and(
+          isNull(oauthGrants.revokedAt),
+          sql`coalesce(${oauthGrants.lastUsedAt}, ${oauthGrants.createdAt}) < ${idleIso}`,
+          sql`NOT EXISTS (SELECT 1 FROM ${oauthTokens} WHERE ${oauthTokens.grantId} = ${oauthGrants.id} AND ${oauthTokens.expiresAt} > ${nowIso})`,
+        ),
+      )
+    await db.delete(oauthGrants).where(lt(oauthGrants.revokedAt, sessionCutoff))
+  } catch (err) {
+    console.error("[cron/purge-archived] mcp cleanup failed", err)
+  }
 
   const cutoff = new Date(Date.now() - GRACE_DAYS * DAY_MS)
   const rows = await db

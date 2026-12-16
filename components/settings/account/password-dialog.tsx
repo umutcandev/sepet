@@ -79,7 +79,11 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
     })
     setBusy(false)
     if (res.ok) {
-      toast.success("Şifren güncellendi. Diğer cihazlar çıkış yaptı.")
+      toast.success(
+        res.appsRevoked > 0
+          ? "Şifren güncellendi. Diğer cihazlar çıkış yaptı, bağlı uygulamaların erişimi kaldırıldı."
+          : "Şifren güncellendi. Diğer cihazlar çıkış yaptı."
+      )
       // Şifre değişikliği geçiş anahtarlarını silmez (bkz. changePasswordAction).
       if (res.passkeys > 0) {
         toast.warning(

@@ -5,14 +5,20 @@ import * as React from "react"
 // pendingToken: Google'ın TOTP'li hesaba ilk bağlanışında modal doğrudan 2FA
 // aşamasında açılır (bkz. LoginDialogHost). Modal kapanınca temizlenir ki bir
 // sonraki açılış normal giriş ekranıyla başlasın.
-type Snapshot = { open: boolean; pendingToken: string | null }
+// returnTo: giriş sonrası mevcut adres yerine dönülecek yol (ör. henüz URL'e yazılmamış arama).
+type Snapshot = { open: boolean; pendingToken: string | null; returnTo: string | null }
 type Listener = (snapshot: Snapshot) => void
 
-let state: Snapshot = { open: false, pendingToken: null }
+const CLOSED: Snapshot = { open: false, pendingToken: null, returnTo: null }
+let state: Snapshot = CLOSED
 const listeners = new Set<Listener>()
 
 function update(next: Snapshot) {
-  if (next.open === state.open && next.pendingToken === state.pendingToken) {
+  if (
+    next.open === state.open &&
+    next.pendingToken === state.pendingToken &&
+    next.returnTo === state.returnTo
+  ) {
     return
   }
   state = next
@@ -20,18 +26,18 @@ function update(next: Snapshot) {
 }
 
 export const loginDialog = {
-  open() {
-    update({ ...state, open: true })
+  open(returnTo?: string) {
+    update({ ...state, open: true, returnTo: returnTo ?? null })
   },
   close() {
-    update({ open: false, pendingToken: null })
+    update(CLOSED)
   },
   set(open: boolean) {
-    update(open ? { ...state, open } : { open, pendingToken: null })
+    update(open ? { ...state, open } : CLOSED)
   },
   /** Modalı 2FA aşamasında, bu pending token'la aç. */
   openTwoFactor(pendingToken: string) {
-    update({ open: true, pendingToken })
+    update({ open: true, pendingToken, returnTo: null })
   },
   subscribe(l: Listener) {
     listeners.add(l)
@@ -50,7 +56,8 @@ export function useLoginDialog() {
   return {
     open: snapshot.open,
     pendingToken: snapshot.pendingToken,
-    openDialog: loginDialog.open,
+    returnTo: snapshot.returnTo,
+    openDialog: () => loginDialog.open(),
     closeDialog: loginDialog.close,
     setOpen: loginDialog.set,
     openTwoFactor: loginDialog.openTwoFactor,

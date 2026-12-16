@@ -102,7 +102,7 @@ export function ArticleToc({
                   >
                     <span
                       className={cn(
-                        "shrink-0 tabular-nums",
+                        "shrink-0",
                         top
                           ? "min-w-5 text-primary"
                           : "min-w-7 text-muted-foreground/70"

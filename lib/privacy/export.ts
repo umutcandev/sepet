@@ -8,6 +8,8 @@ import {
   passkeys,
   userSessions,
   usageCounters,
+  oauthGrants,
+  mcpCallLogs,
   baskets,
   basketItems,
   receipts,
@@ -186,6 +188,7 @@ export function buildUserExportStream(
               period: usageCounters.period,
               textMessages: usageCounters.textMessages,
               imageAnalyses: usageCounters.imageAnalyses,
+              mcpLookups: usageCounters.mcpLookups,
               updatedAt: usageCounters.updatedAt,
             })
             .from(usageCounters)
@@ -203,6 +206,28 @@ export function buildUserExportStream(
           })
           .from(passkeys)
           .where(eq(passkeys.userId, userId))
+        // Yapay zekâ uygulaması izinleri ve içeriksiz çağrı metrikleri.
+        const [grantRows, mcpRows] = await Promise.all([
+          db
+            .select({
+              uygulama: oauthGrants.clientName,
+              izinler: oauthGrants.scopes,
+              baglanti: oauthGrants.createdAt,
+              sonKullanim: oauthGrants.lastUsedAt,
+              kaldirilma: oauthGrants.revokedAt,
+            })
+            .from(oauthGrants)
+            .where(eq(oauthGrants.userId, userId)),
+          db
+            .select({
+              uygulama: mcpCallLogs.clientName,
+              arac: mcpCallLogs.tool,
+              durum: mcpCallLogs.status,
+              zaman: mcpCallLogs.createdAt,
+            })
+            .from(mcpCallLogs)
+            .where(eq(mcpCallLogs.userId, userId)),
+        ])
 
         addJson(`${ROOT}/profil.json`, {
           profil: user ?? null,
@@ -210,9 +235,11 @@ export function buildUserExportStream(
           gecisAnahtarlari: passkeyRows,
           oturumlar: sessionRows,
           kullanim: usageRows,
+          bagliUygulamalar: grantRows,
+          yapayZekaCagrilari: mcpRows,
         })
         includedSections.push(
-          "profil.json — profil, bağlı hesaplar, geçiş anahtarları, oturumlar, kullanım",
+          "profil.json — profil, bağlı hesaplar, geçiş anahtarları, oturumlar, kullanım, bağlı uygulamalar",
         )
       }
 
@@ -277,7 +304,11 @@ export function buildUserExportStream(
         // dosyayı gösterir. Aksi halde tek yükleme N fişle N kat arşive
         // dönüşürdü.
         const imagePathById = new Map<string, string>()
-        const receiptsByKey = groupBy(receiptRows, (r) => r.imageR2Key)
+        // Görselsiz (MCP) fişler arşive görsel eklemez.
+        const receiptsByKey = groupBy(
+          receiptRows.filter((r) => r.imageR2Key !== null),
+          (r) => r.imageR2Key as string,
+        )
         const keys = [...receiptsByKey.keys()]
         for (let i = 0; i < keys.length; i += IMAGE_CONCURRENCY) {
           await waitForDemand()

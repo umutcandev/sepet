@@ -17,6 +17,12 @@ export function nextPeriodStart(now: Date = new Date()): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
 }
 
+/** Dönem anahtarının ("YYYY-MM" ya da Pro "YYYY-MM-DD") başladığı an (UTC). */
+export function periodStartOf(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d || 1))
+}
+
 // Verilen aydaki gün sayısı (gün 0 of next month = bu ayın son günü). monthIndex
 // 0-11; taşma/eksilme Date.UTC tarafından doğal olarak ele alınır.
 function daysInMonth(year: number, monthIndex: number): number {
