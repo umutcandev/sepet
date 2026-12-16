@@ -24,6 +24,7 @@ import {
 } from "@/components/assistant/optimization-card"
 import { COMPACT_BADGE } from "@/components/assistant/compact-badge"
 import { MarketLogo } from "@/components/market-logo"
+import { formatMarketName } from "@/lib/markets/registry"
 import { cn } from "@/lib/utils"
 import { formatTL, formatTLOrDash } from "@/lib/format"
 import type {
@@ -80,7 +81,7 @@ export function ReceiptComparisonCard({
       hour: "2-digit",
       minute: "2-digit",
     })
-    return `${receiptContext.marketName ?? "Fiş"} · ${fmt.format(new Date())}`
+    return `${formatMarketName(receiptContext.marketName) ?? "Fiş"} · ${fmt.format(new Date())}`
   }, [receiptContext.marketName])
 
   return (
@@ -233,7 +234,12 @@ function ComparisonRow({
           />
         )}
         <div className="pointer-events-none relative flex items-start gap-3 px-4 py-3">
-          <AllocationThumb url={bestImage} />
+          {/* Satır katmanı tıklamaları yutmasın: görsel kendi düğmesi. */}
+          <AllocationThumb
+            url={bestImage}
+            name={item.matchedName ?? item.rawName}
+            className="pointer-events-auto"
+          />
           <div className="min-w-0 flex-1">
             <MarqueeText className="text-sm font-medium">
               <span id={nameId}>{item.rawName}</span>

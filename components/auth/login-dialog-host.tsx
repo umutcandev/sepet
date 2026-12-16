@@ -67,7 +67,7 @@ function looksSignedIn(): boolean {
 }
 
 export function LoginDialogHost() {
-  const { open, setOpen, pendingToken, openTwoFactor } = useLoginDialog()
+  const { open, setOpen, pendingToken, returnTo, openTwoFactor } = useLoginDialog()
   const pathname = usePathname()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -165,7 +165,7 @@ export function LoginDialogHost() {
     <LoginDialog
       open={open}
       onOpenChange={setOpen}
-      callbackUrl={callbackUrl}
+      callbackUrl={returnTo ?? callbackUrl}
       pendingToken={pendingToken ?? undefined}
     />
   )

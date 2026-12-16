@@ -81,9 +81,6 @@ export function BasketRecordBody({
             <RecordInfoNote className="bg-muted/40">
               Bu sepet, kalem bazlı fiyat dökümü eklenmeden önce kaydedilmiş.
               Toplamlar kayıtlı, tek tek kalem fiyatları yok.
-              {readOnly
-                ? null
-                : " Güncel fiyatlar için \"Fiyatları yenile\" ile aynı listeyi yeniden hesaplat."}
             </RecordInfoNote>
           )}
         </RecordInfoList>

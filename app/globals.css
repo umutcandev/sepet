@@ -1002,111 +1002,6 @@
   );
 }
 
-/* Tailwind'in box-shadow zinciri. Halkalar (ring) ve gölge ayrı değişkenlerde
-   tutulduğu için ikisi birlikte yaşayabilir; fallback'ler @property tanımı
-   gelmese de kuralın geçersiz olmamasını sağlar. */
-/* ─── Yüzeyin kendi renginden türetilen ışık/gölge ───
-   Nötr beyaz/siyah bindirmek en kolay yol ama yanlış olanı: yarı saydam siyah
-   bir yüzeyi karartırken KROMA katmaz, dolayısıyla düşük kromalı krem bir
-   zeminde sonuç "gri" okunur; yarı saydam beyaz da tersini yapıp tebeşirler.
-   Fiziksel doğrusu, aydınlanan yüzeyin kendi renginin daha parlak, gölgede
-   kalanın da daha koyu hâline dönmesi.
-
-   CSS bir elemanın kendi background-color'ını okuyamaz, bu yüzden her varyant
-   kendi taban rengini `--surface-base` olarak bildirir; türetme tek yerde.
-   Butonlar tabanı cva varyantında yazar ve dolgusunu da ondan alır
-   (`bg-(--surface-base)`, bkz. ui/button.tsx); türetme `surface-raised`ın
-   içinde. Rozet `data-variant` yazdığı için onun eşlemesi öznitelik üzerinden
-   kurulur. */
-[data-slot="badge"][data-variant="default"] {
-  --surface-base: var(--primary);
-}
-[data-slot="badge"][data-variant="secondary"] {
-  --surface-base: var(--secondary);
-}
-[data-slot="badge"][data-variant="destructive"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--destructive) 10%,
-    var(--background)
-  );
-}
-.dark [data-slot="badge"][data-variant="destructive"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--destructive) 20%,
-    var(--background)
-  );
-}
-
-/* Outline rozet, outline BUTONLA aynı yüzeyi taşır: ikisi de zeminin
-   üzerinde duran, kenarlıklı, dolgusuz kontrollerdir. Rozet tarafı
-   atlanmıştı, bu yüzden footer'daki "Sistem Durumu" rozeti düz kalıyordu. */
-[data-slot="badge"][data-variant="outline"] {
-  --surface-base: var(--background);
-}
-
-/* Success/warning, destructive ile AYNI kalıp: dolgu alfalı (`/15`, dark'ta
-   `/20`), yani görünen yüzey saf emerald/amber değil onun zeminle karışmış
-   hâli. Taban buradan kurulmazsa `--surface-base` tanımsız kalır, rim de
-   `:root`un genel değerine düşüp varyantın rengini bilmez.
-   Bu iki varyant `surface-raised-chip`i yeni aldı (bkz. ui/badge.tsx); onsuz
-   sayfadaki tek düz rozetlerdi. */
-[data-slot="badge"][data-variant="success"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--color-emerald-500) 15%,
-    var(--background)
-  );
-}
-.dark [data-slot="badge"][data-variant="success"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--color-emerald-500) 20%,
-    var(--background)
-  );
-}
-[data-slot="badge"][data-variant="warning"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--color-amber-500) 15%,
-    var(--background)
-  );
-}
-.dark [data-slot="badge"][data-variant="warning"] {
-  --surface-base: color-mix(
-    in oklab,
-    var(--color-amber-500) 20%,
-    var(--background)
-  );
-}
-
-[data-slot="badge"][data-variant] {
-  /* Alt gölge: aynı rengin %18 siyaha çekilmiş hâli, %60 alfayla. */
-  --surface-shade: color-mix(
-    in oklab,
-    color-mix(
-        in oklab,
-        var(--surface-base) var(--surface-shade-depth),
-        var(--surface-ink)
-      )
-      var(--surface-shade-alpha),
-    transparent
-  );
-  /* Üst rim: aynı rengin %26 beyaza çekilmiş hâli. Nötr beyaz değil, yani
-     kahve bir butonda rim de sıcak kahve kalır. */
-  --surface-rim-top: color-mix(
-    in oklab,
-    color-mix(
-        in oklab,
-        var(--surface-base) var(--surface-rim-lift),
-        var(--surface-paper)
-      )
-      var(--surface-rim-alpha),
-    transparent
-  );
-}
-
 /* Tıklanabilir alanlar (select tetikleyicisi, native select, combobox) için
    hover. `surface-inset` ile birlikte kullanılır. */
 @utility surface-inset-interactive {
@@ -1172,14 +1067,14 @@
    sekme) için. Kendi gölgesini taşır ama sayfaya değil, içinde durduğu
    yuvaya düşürür — bu yüzden ortam katmanı yok, yalnız sıkı temas.
 
-   Gövde gradyanı YOK, `surface-raised-chip`teki gerekçeyle: bu utility'yi alan
+   Gövde gradyanı YOK: bu utility'yi alan
    parçaların hepsi ≤28px (sekme, segment, checkbox, radio, slider thumb) ve o
    ölçekte doğrusal gradyanın koyu ucu alt kenarın EĞRİSİNE düşüyor. Light'ta
    dahası var: parçanın dolgusu `--background`, gradyanın alt ucu da tam olarak
    track'in `--muted` tonuna iniyor, yani alt kenar yuvaya karışıp kayboluyordu.
    Işık modelini rim'ler taşır; onlar border-radius'u takip eder.
 
-   Temas gölgesi `surface-raised-chip` ölçüsünde (2px değil 1.5px blur): bu
+   Temas gölgesi 2px değil 1.5px blur: bu
    parçaların oluğu 2-3px ve daha geniş bir gölge oluğun tamamını kaplayıp alt
    boşluğu üsttekinden koyu gösteriyordu — asimetriyi üreten tek yön buydu. */
 @utility surface-raised-tight {
@@ -1229,34 +1124,6 @@
   --tw-shadow:
     0 1px 3px -0.5px var(--surface-knob-cast),
     0 0 3px -1px var(--surface-knob-cast);
-  box-shadow:
-    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
-    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
-    var(--tw-shadow, 0 0 #0000);
-}
-
-/* Çip ölçeği — badge gibi ~20px yüksekliğindeki küçük yüzeyler. Burada 1px'lik
-   rim ORANTISIZ: yükseklik 20px iken üstte ve altta birer çizgi, yüzeyin
-   onda birini kaplayıp bevel değil sert bir kontur gibi okunuyor (hele büyük
-   radius'ta, çünkü rim yuvarlağı takip edip tam bir halkaya dönüşüyor).
-   Bu ölçekte derinliği rim değil GÖLGE taşımalı: yalnız gövde gradyanı +
-   sıkı temas gölgesi. */
-@utility surface-raised-chip {
-  /* Butonla AYNI ışık modeli (üstte ışık, altta gölge), farklı primitif.
-     Butonda bunu doğrusal gövde gradyanı taşır; kenarları düz bir yüzeyde
-     doğru sonuç verir. Çipte geometri başka: yükseklik 20px, radius 8px —
-     yarıçap yüksekliğin ~%40'ı, yani alt kenar düz değil EĞRİ. Doğrusal
-     gradyan radius'u bilmez, koyu ucu eğrinin üstüne düşüp köşelerde
-     toplanır ve kalın bir yay çizer (kısa rozette düz bölüm kalmadığı için
-     daha da belirgin).
-
-     `inset` gölge ise border-radius'u takip eder: eğri boyunca 1px kalır.
-     Bu yüzden çipte ışık modeli gradyanla değil rim'le anlatılır. Alfalar
-     buton ölçeğinin altında, çünkü 20px'te 1px yüksekliğin %5'i. */
-  --tw-inset-shadow:
-    inset 0 1px 0 0 color-mix(in oklab, var(--surface-rim-top) 22%, transparent),
-    inset 0 -1px 0 0 color-mix(in oklab, var(--surface-shade) 45%, transparent);
-  --tw-shadow: 0 1px 1.5px -1px var(--surface-contact);
   box-shadow:
     var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
@@ -1369,20 +1236,18 @@
   );
 }
 
-/* Ürün Ara harita kartında konumdan şubelere akan kesik yaylar. */
-@keyframes map-arc-dash {
-  to {
-    stroke-dashoffset: -14;
+/* market-logo-cycle kenar soluması. Kayma ease-out (0.22, 1, 0.36, 1): yolun ~%90'ı ilk %45'te, solma da orada biter. */
+@keyframes logo-edge-fade {
+  0% {
+    opacity: 0;
   }
-}
-
-/* Ürün Ara market logosu şeridi: liste iki kez dizili, yarısı kadar sağa kayınca dikişsiz döner. */
-@keyframes logo-loop-right {
-  from {
-    transform: translateX(-50%);
+  10%,
+  28% {
+    opacity: 1;
   }
-  to {
-    transform: translateX(0);
+  50%,
+  100% {
+    opacity: 0;
   }
 }
 
@@ -1798,4 +1663,20 @@ html[data-session="authed"] [data-session-guest] {
 /* Attribute yokken (JS kapalı / script engellendi) misafir varyantı görünür. */
 html:not([data-session="authed"]) [data-session-authed] {
   display: none;
+}
+
+/* Misafir kart yığını kapıları — bkz. lib/guest-notices.ts. Hidrasyona kadar
+   React ikisini de açık çizer; önceden kapatılanı bu kurallar gizler. */
+html[data-notice-mcp="off"] [data-notice="mcp"],
+html[data-notice-feedback="off"] [data-notice="feedback"],
+html[data-notice-mcp="off"][data-notice-feedback="off"] [data-notice-stack] {
+  display: none;
+}
+html[data-notice-mcp="off"] [data-notice="feedback"] {
+  position: static;
+  transform: none !important;
+  opacity: 1 !important;
+}
+html[data-notice-feedback="off"] [data-notice="mcp"] {
+  margin-top: 0;
 }

@@ -631,7 +631,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                         {c.clientName ? (
                           <Badge
                             variant="secondary"
-                            className="shrink-0 gap-1.5 pl-1.5 font-normal"
+                            className="shrink-0 gap-1.5 pl-0.5 font-normal"
                           >
                             <ClientLogo name={c.clientName} className="size-3.5" />
                             <span className="max-sm:sr-only">{c.clientName}</span>
@@ -660,7 +660,7 @@ export function ConversationsBrowser({ initial, initialHasMore }: Props) {
                           {c.clientName ? (
                             <Badge
                               variant="secondary"
-                              className="shrink-0 gap-1.5 pl-1.5 font-normal"
+                              className="shrink-0 gap-1.5 pl-0.5 font-normal"
                             >
                               <ClientLogo name={c.clientName} className="size-3.5" />
                               <span className="max-sm:sr-only">{c.clientName}</span>

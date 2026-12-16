@@ -53,7 +53,9 @@ export function VoiceInput({
   disabled,
   className,
 }: VoiceInputProps) {
-  const { isAuthenticated } = useCurrentUser()
+  const { isAuthenticated: authed, loading, displayUser } = useCurrentUser()
+  // useRequireAuth ile aynı ölçü: /api/me beklenirken snapshot'taki kullanıcıya güven.
+  const isAuthenticated = authed || (loading && displayUser !== null)
   const [state, setState] = React.useState<VoiceState>({ kind: "idle" })
   const [elapsedMs, setElapsedMs] = React.useState(0)
 

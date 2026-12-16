@@ -1,6 +1,7 @@
 import { UNIT_VALUES, type OptimizationSummary, type Unit } from "@/lib/ai/schemas"
 import { parseSummary } from "@/lib/basket-plan"
 import { formatDate } from "@/lib/format"
+import { formatMarketName } from "@/lib/markets/registry"
 
 // Sepet/fiş detayının görünüm verisi; kayıt sayfası ile paylaşılan sayfa ortak.
 // Paylaşılan kopya bunun temizlenmiş hâli, tarihler bu yüzden ISO metin.
@@ -182,5 +183,5 @@ export function receiptTitle(receipt: {
 }): string {
   if (receipt.name?.trim()) return receipt.name.trim()
   const date = receipt.purchaseDate ?? receipt.createdAt
-  return `${receipt.marketName ?? "Fiş"} · ${formatDate(date)}`
+  return `${formatMarketName(receipt.marketName) ?? "Fiş"} · ${formatDate(date)}`
 }

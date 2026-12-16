@@ -13,6 +13,7 @@ import { MarketCell } from "@/components/market-cell"
 import { DepotInfo } from "@/components/assistant/depot-info"
 import { NoImageLabel } from "@/components/no-image-label"
 import { ProductImage } from "@/components/product-image"
+import { ProductImageZoom } from "@/components/product-image-zoom"
 import { formatTL } from "@/lib/format"
 
 export type RecordItemView = {
@@ -109,7 +110,12 @@ function RecordItemRow({
 
   return (
     <li className="flex items-start gap-3 px-4 py-3">
-      <Thumb key={item.matchedImageUrl ?? ""} url={item.matchedImageUrl} />
+      <ProductImageZoom
+        url={item.matchedImageUrl}
+        name={[item.matchedBrand, item.matchedName].filter(Boolean).join(" ") || item.rawName}
+      >
+        <Thumb key={item.matchedImageUrl ?? ""} url={item.matchedImageUrl} />
+      </ProductImageZoom>
 
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

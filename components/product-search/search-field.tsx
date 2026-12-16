@@ -365,7 +365,7 @@ function ProductOption({
         // Sonuç listesindeki market rozetleriyle aynı biçim; mobilde yalnız logo.
         <Badge
           variant="secondary"
-          className="h-6 gap-1.5 rounded-full ps-0.5 pe-0.5 font-normal sm:pe-2.5"
+          className="h-6 gap-1.5 rounded-full ps-0.5 pe-0.5 font-normal sm:pe-2"
         >
           <MarketLogo name={cheapest.market} size="xs" />
           <span className="hidden sm:inline">{cheapest.market}</span>

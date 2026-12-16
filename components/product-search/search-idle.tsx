@@ -64,7 +64,8 @@ export function SearchIdle({
           <AnimateEnter delay={HOME_ENTER.heroBadge}>
             <HeroAvatarBadge
               items={BADGE_PRODUCTS}
-              label="Binlerce ürün tek aramada"
+              label="Fiyatları karşılaştır"
+              highlight="Ara"
               onSelect={(i) => onSearch(BADGE_PRODUCTS[i].query)}
               actionLabel={(i) => `“${BADGE_PRODUCTS[i].query}” ara`}
             />
@@ -151,12 +152,12 @@ function ChipList({
               </Button>
               {recent ? (
                 // Çarpı metnin üstüne biner; solundaki hafif rampa metni altına soldurur.
-                <div className="pointer-events-none absolute inset-y-px end-px flex items-center rounded-e-[min(var(--radius-md),12px)] bg-(--control) pe-1 opacity-0 transition-opacity group-focus-within/chip:opacity-100 group-hover/chip:opacity-100 pointer-coarse:opacity-100 before:absolute before:inset-y-0 before:end-full before:w-3 before:bg-linear-to-l before:from-(--control) before:to-transparent">
+                <div className="pointer-events-none absolute inset-y-px end-px flex items-center rounded-e-[calc(min(var(--radius-md),12px)-1px)] bg-(--control) pe-0.75 opacity-0 transition-opacity group-focus-within/chip:opacity-100 group-hover/chip:opacity-100 pointer-coarse:opacity-100 before:absolute before:inset-y-0 before:end-full before:w-3 before:bg-linear-to-l before:from-(--control) before:to-transparent">
                   <button
                     type="button"
                     aria-label={`"${query}" aramasını sil`}
                     onClick={() => recentSearches.remove(query)}
-                    className="pointer-events-auto grid size-5 place-items-center rounded-md bg-foreground/8 text-muted-foreground transition-colors outline-none hover:bg-foreground/14 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className="pointer-events-auto grid size-5 place-items-center rounded-[calc(min(var(--radius-md),12px)-4px)] bg-foreground/8 text-muted-foreground transition-colors outline-none hover:bg-foreground/14 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <RiCloseLine className="size-3" />
                   </button>

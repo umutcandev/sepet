@@ -321,7 +321,7 @@ function ProductRow({ product }: { product: ProductDetail }) {
               <li key={m.market}>
                 <Badge
                   variant={priceTier(m.price, min)}
-                  className="h-6 gap-1.5 rounded-full ps-0.5 pe-2.5"
+                  className="h-6 gap-1.5 rounded-full ps-0.5 pe-2"
                 >
                   {/* Logonun alt'ı yerine tek ad: yedek baş harfte de doğru okunur. */}
                   <span aria-hidden className="flex">

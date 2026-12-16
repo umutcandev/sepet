@@ -434,7 +434,7 @@ function RootPage({
   return (
     <>
       <PageBody>
-        <PromptInputActionMenuItem onSelect={onUpload}>
+        <PromptInputActionMenuItem onSelect={authed ? onUpload : () => loginDialog.open()}>
           Fiş görseli yükle
           <RiAttachment2 />
         </PromptInputActionMenuItem>

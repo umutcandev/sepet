@@ -123,6 +123,34 @@ export function getMarketDisplayName(name: string | null | undefined): string {
   return findMarket(name)?.name ?? (name ?? "")
 }
 
+/**
+ * OCR/istemciden gelen market adını gösterime hazırlar: kayıtlı zincir kanonik
+ * adına döner ("MİGROS TİC. A.Ş." → "Migros"), tamamı büyük harfli kayıtsız ad
+ * Türkçe baş harf büyütmeye çevrilir ("TOPTAN GIDA MARKET" → "Toptan Gıda Market").
+ */
+export function formatMarketName(name: string | null | undefined): string | null {
+  const trimmed = name?.trim()
+  if (!trimmed) return null
+  const entry = findMarket(trimmed)
+  if (entry) return entry.name
+  const isAllCaps =
+    /\p{L}/u.test(trimmed) && trimmed === trimmed.toLocaleUpperCase("tr-TR")
+  if (!isAllCaps) return trimmed
+  // Rakam taşıyan sözcükler ("A101", "3M") olduğu gibi kalır.
+  return trimmed
+    .split(/(\s+)/)
+    .map((word) =>
+      /\d/.test(word)
+        ? word
+        : word
+            .toLocaleLowerCase("tr-TR")
+            .replace(/(^|[-/(.&])(\p{L})/gu, (_, sep: string, ch: string) =>
+              sep + ch.toLocaleUpperCase("tr-TR"),
+            ),
+    )
+    .join("")
+}
+
 export function getMarketInitial(name: string | null | undefined): string {
   if (!name) return "?"
   const trimmed = name.trim()

@@ -3,7 +3,7 @@ import { test, describe, beforeEach } from "node:test"
 
 import { loginDialog } from "./login-dialog"
 
-type Snapshot = { open: boolean; pendingToken: string | null }
+type Snapshot = { open: boolean; pendingToken: string | null; returnTo: string | null }
 
 function capture() {
   const seen: Snapshot[] = []
@@ -18,7 +18,7 @@ describe("loginDialog", () => {
     const { seen, unsubscribe } = capture()
     loginDialog.openTwoFactor("tok")
     unsubscribe()
-    assert.deepEqual(seen, [{ open: true, pendingToken: "tok" }])
+    assert.deepEqual(seen, [{ open: true, pendingToken: "tok", returnTo: null }])
     assert.equal(loginDialog.isOpen, true)
   })
 
@@ -27,13 +27,13 @@ describe("loginDialog", () => {
     const a = capture()
     loginDialog.close()
     a.unsubscribe()
-    assert.deepEqual(a.seen, [{ open: false, pendingToken: null }])
+    assert.deepEqual(a.seen, [{ open: false, pendingToken: null, returnTo: null }])
 
     loginDialog.openTwoFactor("tok")
     const b = capture()
     loginDialog.set(false)
     b.unsubscribe()
-    assert.deepEqual(b.seen, [{ open: false, pendingToken: null }])
+    assert.deepEqual(b.seen, [{ open: false, pendingToken: null, returnTo: null }])
   })
 
   test("normal açılış token taşımaz; değişmeyen durum bildirilmez", () => {
@@ -42,6 +42,17 @@ describe("loginDialog", () => {
     loginDialog.open()
     loginDialog.set(true)
     unsubscribe()
-    assert.deepEqual(seen, [{ open: true, pendingToken: null }])
+    assert.deepEqual(seen, [{ open: true, pendingToken: null, returnTo: null }])
+  })
+
+  test("returnTo açılışta taşınır, kapanınca temizlenir", () => {
+    const { seen, unsubscribe } = capture()
+    loginDialog.open("/urun-ara?q=s%C3%BCt")
+    loginDialog.close()
+    unsubscribe()
+    assert.deepEqual(seen, [
+      { open: true, pendingToken: null, returnTo: "/urun-ara?q=s%C3%BCt" },
+      { open: false, pendingToken: null, returnTo: null },
+    ])
   })
 })

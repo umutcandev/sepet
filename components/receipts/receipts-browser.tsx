@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { AnimatePresence, motion } from "motion/react"
 import {
+  RiArrowDownLine,
   RiArrowRightLine,
   RiCloseLine,
   RiFilter3Line,
@@ -23,6 +24,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -35,14 +37,12 @@ import {
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { MarketCell } from "@/components/market-cell"
-import {
-  RecordListCard,
-  RecordListDot,
-} from "@/components/records/record-list-card"
+import { RecordListCard } from "@/components/records/record-list-card"
 import { RecordRowActions } from "@/components/records/record-row-actions"
 import { ShareRecordDialog } from "@/components/records/share-record-dialog"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { isReceiptStaleByDate } from "@/lib/receipt-staleness"
+import { formatMarketName } from "@/lib/markets/registry"
 import {
   RECEIPT_SORTS,
   type ReceiptSort,
@@ -60,7 +60,7 @@ import { formatDateShort, formatTL } from "@/lib/format"
 /** Fişe ad verilmemişse (eski kayıtlar) market + tarihten türet. */
 function receiptLabel(r: ReceiptListItem): string {
   if (r.name?.trim()) return r.name.trim()
-  return `${r.marketName ?? "Fiş"} · ${formatDateShort(
+  return `${formatMarketName(r.marketName) ?? "Fiş"} · ${formatDateShort(
     r.purchaseDate ?? r.createdAt,
   )}`
 }
@@ -527,12 +527,11 @@ export function ReceiptsBrowser({ initial, initialHasMore }: Props) {
                       primary={
                         <>
                           {savings > 0 ? (
-                            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                              <span className="sr-only">
-                                tasarruf edebilirdin{" "}
-                              </span>
+                            <Badge variant="success">
+                              <RiArrowDownLine data-icon="inline-start" aria-hidden />
                               {formatTL(savings)}
-                            </span>
+                              <span className="max-sm:sr-only">tasarruf</span>
+                            </Badge>
                           ) : null}
                           <span className="text-sm font-medium">
                             {r.totalAmount
@@ -545,22 +544,29 @@ export function ReceiptsBrowser({ initial, initialHasMore }: Props) {
                         <>
                           <MarketCell
                             name={r.marketName}
-                            size="sm"
+                            emptyLabel="Market okunamadı"
+                            // Dar ekranda en ucuz market tam görünsün; fişin marketi başlıkta zaten var.
+                            nameClassName={r.bestSingleMarket ? "max-sm:sr-only" : undefined}
+                            size="xs"
                             clickable={false}
-                            className="min-w-0"
+                            className="min-w-0 font-medium text-foreground"
                           />
                           {r.bestSingleMarket ? (
                             <>
-                              <RecordListDot />
+                              <RiArrowRightLine
+                                aria-hidden
+                                className="size-3.5 shrink-0 text-muted-foreground/60"
+                              />
+                              <span className="sr-only">bugün en ucuz:</span>
                               <span className="flex min-w-0 items-center gap-1.5">
                                 <MarketCell
                                   name={r.bestSingleMarket}
-                                  size="sm"
+                                  size="xs"
                                   clickable={false}
-                                  className="min-w-0"
+                                  className="min-w-0 font-medium text-foreground"
                                 />
                                 {r.bestSingleTotal ? (
-                                  <span className="shrink-0">
+                                  <span className="shrink-0 text-foreground">
                                     {formatTL(Number(r.bestSingleTotal))}
                                   </span>
                                 ) : null}

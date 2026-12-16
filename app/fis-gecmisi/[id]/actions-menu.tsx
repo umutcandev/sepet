@@ -13,11 +13,6 @@ import { ShareRecordDialog } from "@/components/records/share-record-dialog"
 import { deleteReceipt } from "@/lib/actions/receipts"
 import type { ShareStatus } from "@/lib/share/types"
 
-/**
- * Fişte "fiyatları yenile" yok — OCR karşılaştırması tekrar kurulamaz. Menü bu
- * yüzden sepetinkinden bir kalem eksik; yerleşim, etiket dili ve silme akışı
- * ikisinde de aynı (bkz. RecordActionsMenu).
- */
 export function ReceiptActionsMenu({
   id,
   title,

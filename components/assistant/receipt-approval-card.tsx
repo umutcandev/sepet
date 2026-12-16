@@ -26,6 +26,7 @@ import type { ReceiptOCR, ReceiptOCRItem } from "@/lib/ai/schemas"
 import { UNIT_VALUES } from "@/lib/ai/schemas"
 import { stripQuantityTokens } from "@/lib/ai/normalize"
 import { MarketLogo } from "@/components/market-logo"
+import { formatMarketName } from "@/lib/markets/registry"
 import { formatTLOrDash } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import {
@@ -78,7 +79,9 @@ export function ReceiptApprovalCard({
 }: Props) {
   const { ocr, receiptImageUrl, receiptImageR2Key } = data
 
-  const [marketName, setMarketName] = React.useState(ocr.marketName ?? "")
+  const [marketName, setMarketName] = React.useState(
+    () => formatMarketName(ocr.marketName) ?? "",
+  )
   const [purchaseDate, setPurchaseDate] = React.useState(
     ocr.purchaseDate ?? "",
   )

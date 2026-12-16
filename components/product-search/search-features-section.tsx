@@ -114,13 +114,16 @@ function MapDots(props: SVGProps<SVGGElement>) {
 
 const [USER_X, USER_Y] = px([29.15, 41.02])
 const PIN_R = 15
-const PINS: { market: Market; at: readonly [number, number]; arc?: boolean }[] = [
-  { market: "migros", at: [28.98, 41.08], arc: true },
-  { market: "bim", at: [28.8, 41.03], arc: true },
+const PINS: { market: Market; at: readonly [number, number] }[] = [
+  { market: "migros", at: [28.98, 41.08] },
+  { market: "bim", at: [28.8, 41.03] },
   { market: "carrefoursa", at: [28.62, 41.03] },
-  { market: "hakmar-express", at: [28.85, 41.17], arc: true },
+  { market: "hakmar-express", at: [28.85, 41.17] },
   { market: "sok", at: [29.27, 40.9] },
-  { market: "tarim-kredi", at: [29.45, 41.0], arc: true },
+  { market: "tarim-kredi", at: [29.45, 41.0] },
+  { market: "bim", at: [29.13, 41.23] },
+  { market: "migros", at: [29.5, 41.15] },
+  { market: "a101", at: [28.64, 41.16] },
 ]
 // En yakın şube pin yerine hap: logo + mesafe.
 const NEAREST = { market: "a101" as Market, at: px([29.3, 41.09]), label: "1,2 km" }
@@ -153,7 +156,7 @@ function MapArt() {
           <mask id="map-heat-mask">
             <rect width={MAP_W} height={MAP_H} fill="url(#map-heat-falloff)" />
           </mask>
-          {[...PINS.map((p) => p.market), NEAREST.market].map((market) => {
+          {[...new Set([...PINS.map((p) => p.market), NEAREST.market])].map((market) => {
             const { Logo, ratio, scale } = MARKET_LOGOS[market]
             const { w, h } = logoSize(ratio, scale)
             return (
@@ -170,24 +173,21 @@ function MapArt() {
         <use href="#map-dots" className="text-(--map-dot)" />
         <use href="#map-dots" className="text-primary" mask="url(#map-heat-mask)" />
 
-        {PINS.filter((p) => p.arc).map((p) => {
-          const [x, y] = px(p.at)
-          return (
-            <path
-              key={p.market}
-              d={arc(x, y)}
-              className="fill-none stroke-primary/60 [stroke-dasharray:3_4] motion-safe:animate-[map-arc-dash_1.4s_linear_infinite]"
-              strokeWidth="1.25"
-              strokeLinecap="round"
-            />
-          )
-        })}
+        {[...PINS.map((p) => px(p.at)), NEAREST.at].map(([x, y], i) => (
+          <path
+            key={i}
+            d={arc(x, y)}
+            className="fill-none stroke-primary/60 [stroke-dasharray:3_4]"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+          />
+        ))}
 
-        {PINS.map((p) => {
+        {PINS.map((p, i) => {
           const [x, y] = px(p.at)
           return (
             <use
-              key={p.market}
+              key={i}
               href={`#map-pin-${p.market}`}
               transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${PIN_R / UNIT_R})`}
             />
@@ -218,12 +218,6 @@ function MapArt() {
           </text>
         </g>
 
-        <circle
-          cx={USER_X}
-          cy={USER_Y}
-          r="9"
-          className="origin-center fill-primary/25 [transform-box:fill-box] motion-safe:animate-ping"
-        />
         <circle cx={USER_X} cy={USER_Y} r="5" className="fill-primary stroke-card" strokeWidth="2" />
       </svg>
     </div>

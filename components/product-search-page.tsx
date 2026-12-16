@@ -72,7 +72,9 @@ export function ProductSearchPage({
 
   const guard = useRequireAuth()
   const locationGuard = useRequireLocation()
-  const { isAuthenticated, loading: sessionLoading } = useCurrentUser()
+  const { isAuthenticated, loading: sessionLoading, displayUser } = useCurrentUser()
+  // useRequireAuth ile aynı: /api/me beklenirken snapshot'taki kullanıcıya güven.
+  const effectivelyAuthed = isAuthenticated || (sessionLoading && displayUser !== null)
   const { location, hasLocation } = useUserLocation()
 
   const gate = !hasQuery
@@ -163,17 +165,23 @@ export function ProductSearchPage({
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
-  const search = (raw: string) => {
-    const q = clampQuery(raw)
-    if (q.length < 2) return
-    if (window.matchMedia("(pointer: coarse)").matches) inputRef.current?.blur()
+  const go = (q: string, url: URL) => {
     if (q === submitted) {
       if (current && "error" in current) setRetry((r) => r + 1)
       return
     }
+    window.history.pushState(null, "", url)
+  }
+
+  // Kapı sonuç ekranına geçmeden açılır; misafir girişten sonra bu aramaya döner.
+  const search = (raw: string) => {
+    const q = clampQuery(raw)
+    if (q.length < 2) return
+    if (window.matchMedia("(pointer: coarse)").matches) inputRef.current?.blur()
     const url = new URL(window.location.href)
     url.searchParams.set("q", q)
-    window.history.pushState(null, "", url)
+    if (!effectivelyAuthed) return loginDialog.open(`${url.pathname}${url.search}`)
+    locationGuard(go)(q, url)
   }
 
   const current = fetched && fetched.key === fetchKey ? fetched : null

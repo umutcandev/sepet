@@ -17,6 +17,7 @@ import {
 } from "@remixicon/react"
 
 import { Badge } from "@/components/ui/badge"
+import { COMPACT_BADGE } from "@/components/assistant/compact-badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -449,7 +450,7 @@ function ConsentForm({
                       {info.pro && view.plan !== "pro" ? (
                         <Badge
                           variant="secondary"
-                          className="h-4 px-1.5 text-[10px]"
+                          className={COMPACT_BADGE}
                         >
                           Pro
                         </Badge>

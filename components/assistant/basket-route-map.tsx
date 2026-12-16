@@ -84,6 +84,8 @@ const LEG_MIN_MS = 550
 const LEG_MAX_MS = 1400
 const LEG_PAUSE_MS = 220
 const HOLD_MS = 700
+// Karolar bu sürede gelmezse rota yine çizilir; yavaş ağda sonsuza dek gizli kalmasın.
+const TILES_TIMEOUT_MS = 8000
 const ROTATE_MS = 4000
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
@@ -436,6 +438,8 @@ export function BasketRouteMap({ home, stops, compareStops }: RouteMapProps) {
   const [styleLoads, setStyleLoads] = React.useState(0)
   const ready = styleLoads > 0
   const themeRef = useBasicMapTheme(mapRef, ready)
+  // `style.load` karolardan önce gelir; rota boş zemine çizilmesin diye ilk görünür kareyi (`load`) bekler.
+  const [tilesReady, setTilesReady] = React.useState(false)
   const [mode, setMode] = React.useState<RouteMode>("car")
   const [loaded, setLoaded] = React.useState<{
     key: string
@@ -465,6 +469,7 @@ export function BasketRouteMap({ home, stops, compareStops }: RouteMapProps) {
   React.useEffect(() => {
     let cancelled = false
     let map: MapLibreNs.Map | null = null
+    const tilesTimer = window.setTimeout(() => setTilesReady(true), TILES_TIMEOUT_MS)
 
     loadMapLibre().then((ml) => {
       if (cancelled || !containerRef.current) return
@@ -481,10 +486,14 @@ export function BasketRouteMap({ home, stops, compareStops }: RouteMapProps) {
         // Sohbet kaydırılırken tekerlek haritayı yakınlaştırmasın; dokunmatikte tek parmak haritayı kaydırır.
         scrollZoom: false,
       })
-      if (!m) return
+      if (!m) {
+        setTilesReady(true)
+        return
+      }
       map = m
       mapRef.current = m
       m.on("style.load", () => setStyleLoads((n) => n + 1))
+      m.once("load", () => setTilesReady(true))
 
       depotMarkersRef.current = stops.map((s) => {
         const icon = depotIcon(s.market, s.products)
@@ -505,10 +514,11 @@ export function BasketRouteMap({ home, stops, compareStops }: RouteMapProps) {
       requestAnimationFrame(() => {
         if (!cancelled) map?.resize()
       })
-    })
+    }, () => setTilesReady(true))
 
     return () => {
       cancelled = true
+      window.clearTimeout(tilesTimer)
       mapRef.current = null
       mlRef.current = null
       depotMarkersRef.current = []
@@ -556,7 +566,7 @@ export function BasketRouteMap({ home, stops, compareStops }: RouteMapProps) {
     const map = mapRef.current
     const ml = mlRef.current
     const route = current?.route
-    if (!map || !ml || !route || !styleLoads) return
+    if (!map || !ml || !route || !styleLoads || !tilesReady) return
     const restored = drawnLoadsRef.current > 0 && drawnLoadsRef.current !== styleLoads
     drawnLoadsRef.current = styleLoads
 
@@ -722,7 +732,7 @@ export function BasketRouteMap({ home, stops, compareStops }: RouteMapProps) {
       for (const stroke of strokes) removeStroke(map, stroke)
       for (const leg of legs) leg.label?.marker.remove()
     }
-  }, [current, mode, ordered, homePt, reduceMotion, styleLoads])
+  }, [current, mode, ordered, homePt, reduceMotion, styleLoads, tilesReady])
 
   const description =
     state.status === "ok"
@@ -739,7 +749,15 @@ export function BasketRouteMap({ home, stops, compareStops }: RouteMapProps) {
 
   return (
     <div className="absolute inset-0">
-      <div ref={containerRef} role="img" aria-label={description} className="size-full" />
+      <div ref={containerRef} role="img" aria-label={description} className="isolate size-full" />
+      {/* route-map-section'daki yükleme zemininin aynısı; karolar gelince söner. */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 bg-muted transition-opacity duration-300",
+          tilesReady ? "opacity-0" : "motion-safe:animate-pulse",
+        )}
+      />
       <div
         ref={legendRef}
         aria-hidden="true"

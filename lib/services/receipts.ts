@@ -25,6 +25,7 @@ import { planLimit } from "@/lib/usage/limits"
 import { withUserLock } from "@/lib/security/user-lock"
 import { MAX_APPROVAL_ITEMS } from "@/lib/assistant/approval-limits"
 import { isProductId } from "@/lib/products/types"
+import { formatMarketName } from "@/lib/markets/registry"
 import { type ReceiptSort, DEFAULT_RECEIPT_SORT } from "@/lib/receipt-sort"
 import { OCR_MODEL_NAME } from "@/lib/ai/models"
 import { OptimizationSummarySchema } from "@/lib/ai/schemas"
@@ -149,11 +150,13 @@ export async function saveReceipt(
   const receiptLimit = planLimit(await getUserPlan(userId), "savedReceipts")
   const summary = OptimizationSummarySchema.parse(input.summary)
 
+  // MCP istemcisi de OCR'daki gibi büyük harfli ad gönderebilir.
+  const marketName = formatMarketName(input.marketName)
   const trimmedName = input.name?.trim()
   const name =
     trimmedName && trimmedName.length > 0
       ? trimmedName
-      : autoReceiptName(input.marketName)
+      : autoReceiptName(marketName)
 
   const bestSingle =
     summary.singleMarket.itemCount > 0 ? summary.singleMarket : null
@@ -184,7 +187,7 @@ export async function saveReceipt(
         conversationId,
         sourceToolCallId,
         name,
-        marketName: input.marketName,
+        marketName,
         purchaseDate: input.purchaseDate ? new Date(input.purchaseDate) : null,
         totalAmount: totalAmount != null ? totalAmount.toFixed(2) : null,
         imageUrl: input.image?.url ?? null,

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { RiQuestionAnswerLine, RiRefreshLine } from "@remixicon/react"
+import { RiQuestionAnswerLine } from "@remixicon/react"
 
 import { toast } from "@/components/ui/sonner"
 import {
@@ -17,37 +17,17 @@ export function BasketActionsMenu({
   id,
   title,
   conversation,
-  refreshHref,
-  freshnessLabel,
-  isStale,
   shareStatus,
 }: {
   id: string
   title: string
   conversation: { id: string; title: string } | null
-  /** Aynı kalemlerle asistanda yeniden hesaplatma adresi; kalem yoksa null. */
-  refreshHref: string | null
-  /** "bugün" · "7 gün önce" — priceFreshness().ageLabel */
-  freshnessLabel: string | null
-  isStale: boolean
   shareStatus: ShareStatus
 }) {
   const router = useRouter()
   const [shareOpen, setShareOpen] = React.useState(false)
 
   const links: RecordActionLink[] = []
-  if (refreshHref) {
-    links.push({
-      label: "Fiyatları yenile",
-      href: refreshHref,
-      icon: <RiRefreshLine className="size-4" />,
-      // Fiyatların yaşı yenilemenin GEREKÇESİ; eskiden butonun tooltip'indeydi,
-      // dokunmatik ekranda hiç görünmüyordu. Artık kalemin kendi alt satırı.
-      hint: freshnessLabel
-        ? `Fiyatlar ${freshnessLabel} alındı${isStale ? ", güncel olmayabilir" : ""}`
-        : null,
-    })
-  }
   if (conversation) {
     links.push({
       label: "Sohbete git",

@@ -535,9 +535,10 @@ export function BasketsBrowser({ initial, initialHasMore }: Props) {
                       meta={
                         <MarketCell
                           name={b.bestSingleMarket}
-                          size="sm"
+                          emptyLabel="Fiyat bulunamadı"
+                          size="xs"
                           clickable={false}
-                          className="min-w-0"
+                          className="min-w-0 font-medium text-foreground"
                         />
                       }
                       metaTrailing={formatDateShort(b.createdAt)}

@@ -19,6 +19,8 @@ const STEP_MS = 2600
 export function MarketLogoCycle() {
   const [index, setIndex] = React.useState(0)
   const [animate, setAnimate] = React.useState(true)
+  // Yalnız kayan adımlarda artar; başa sarma solmayı yeniden oynatmasın.
+  const [slides, setSlides] = React.useState(0)
   const paused = React.useRef(false)
 
   React.useEffect(() => {
@@ -26,6 +28,7 @@ export function MarketLogoCycle() {
     const id = setInterval(() => {
       if (reduced.matches || document.hidden || paused.current) return
       setAnimate(true)
+      setSlides((s) => s + 1)
       setIndex((i) => i + 1)
     }, STEP_MS)
     return () => clearInterval(id)
@@ -44,10 +47,19 @@ export function MarketLogoCycle() {
   return (
     // p-0.5/-m-0.5: kutu dışına çizilen halka kırpılmasın; üstüne gelince durur.
     <div
-      className="-m-0.5 max-w-81 overflow-hidden p-0.5 [--slots:5]"
+      className="relative -m-0.5 max-w-81 overflow-hidden p-0.5 [--slots:5]"
       onPointerEnter={() => (paused.current = true)}
       onPointerLeave={() => (paused.current = false)}
     >
+      {/* Kenar soluması kaymanın kendisiyle aynı 600ms'de oynar; key her adımda yeniden başlatır. */}
+      {slides > 0 &&
+        (["start-0 bg-linear-to-r", "end-0 bg-linear-to-l"] as const).map((side) => (
+          <span
+            key={`${side}-${slides}`}
+            aria-hidden
+            className={`pointer-events-none absolute inset-y-0 z-10 w-5 from-(--home-panel) to-transparent opacity-0 animate-[logo-edge-fade_600ms_linear] ${side}`}
+          />
+        ))}
       <ul
         aria-label="Fiyatları karşılaştırılan marketler"
         className="-me-3 flex"
