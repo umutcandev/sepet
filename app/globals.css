@@ -1130,6 +1130,11 @@ html:not([data-session="authed"]) [data-session-authed] {
   display: none;
 }
 
+/* Uygulamadan açılan sekmede satın alma yok (lib/app-client-hint.ts) */
+html[data-istemci="android"] [data-purchase] {
+  display: none;
+}
+
 /* Misafir kart kapıları (lib/guest-notices.ts) */
 html[data-notice-mcp="off"] [data-notice="mcp"],
 html[data-notice-feedback="off"] [data-notice="feedback"],

@@ -17,6 +17,7 @@ import {
   firstPartyClient,
   firstPartyDecision,
   parseLoginMethod,
+  trustedPromptLogin,
 } from "@/lib/oauth/first-party"
 import { clientIp } from "@/lib/oauth/http"
 import { isValidChallenge } from "@/lib/oauth/pkce"
@@ -109,7 +110,7 @@ export async function GET(req: Request) {
   const userId = session?.user?.id
   const sid = session?.sid
   const web = userId && sid ? await openWebSession(userId, sid) : null
-  const promptLogin = p.get("prompt") === "login"
+  const promptLogin = trustedPromptLogin(p.get("prompt"), req.headers.get("sec-fetch-site"))
   const backUrl = new URL(url)
   backUrl.searchParams.delete("prompt")
   const back = `${backUrl.pathname}${backUrl.search}`

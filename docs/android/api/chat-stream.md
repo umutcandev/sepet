@@ -2,7 +2,14 @@
 
 Uygulama `POST /api/assistant/chat` yanıtını kendisi ayrıştırır. Yanıt AI SDK'nın UI Message Stream v1 protokolüdür: `text/event-stream`, her olay `data: <json>\n\n`, akışın sonu `data: [DONE]\n\n`. Yanıt başlığında `x-vercel-ai-ui-message-stream: v1` bulunur.
 
-Örnek akışlar `fixtures/` altında. `pnpm api:fixtures` bunları route'un kullandığı chunk üreticileri (`lib/assistant/ui-chunks.ts`) ve SDK'nın SSE kodlayıcısıyla yeniden üretir. Gerçek bir tur kaydetmek için:
+Örnek akışlar `fixtures/` altında. Gerçek turlardan kaydedilir:
+
+```sh
+STAGING_URL=https://<staging> pnpm staging:token          # Custom Tab akışını tarayıcıda yürütüp token alır
+STAGING_URL=https://<staging> SEPET_TOKEN=... RECEIPT_IMAGE=./fis.jpg pnpm staging:fixtures
+```
+
+`error.sse` ve `quota-402.json` istenince tetiklenemediği için `pnpm api:fixtures` ile route'un chunk üreticilerinden (`lib/assistant/ui-chunks.ts`) üretilir; bu komut diğer dosyaları da kayıt yokken yer tutucu olarak üretir. Tek bir turu elle kaydetmek için:
 
 ```sh
 curl -N https://www.trysepet.com/api/assistant/chat \

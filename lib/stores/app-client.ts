@@ -2,15 +2,17 @@
 
 import * as React from "react"
 
+import { APP_CLIENT_KEY as KEY } from "@/lib/app-client-hint"
+
 // Custom Tab `istemci=android` ile açılır; o sekmede satın alma gizlenir (Play politikası).
 
-const KEY = "sepet:istemci"
 const listeners = new Set<() => void>()
 
 export function markAppClient(value: string | null | undefined): void {
   if (value !== "android") return
   try {
     sessionStorage.setItem(KEY, "android")
+    document.documentElement.dataset.istemci = "android"
   } catch {}
   for (const l of listeners) l()
 }

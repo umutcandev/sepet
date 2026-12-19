@@ -71,6 +71,52 @@ test("uygulama yetkilendirmesi: eski web oturumu kapatılmaz, yeniden doğrulama
   assert.equal(firstPartyDecision({ webSessionCreatedAt: null, sudo: false, promptLogin: false, now }), "login")
 })
 
+test("prompt=login: başka siteden gelen yönlendirme çerezi sildiremez", async () => {
+  const { trustedPromptLogin } = await import("@/lib/oauth/first-party")
+  assert.ok(trustedPromptLogin("login", "none"), "uygulamanın açtığı Custom Tab")
+  assert.ok(trustedPromptLogin("login", "same-origin"), "yeniden doğrulamada vazgeç")
+  assert.ok(trustedPromptLogin("login", null), "Sec-Fetch göndermeyen tarayıcı")
+  assert.ok(!trustedPromptLogin("login", "cross-site"))
+  assert.ok(!trustedPromptLogin("login", "same-site"))
+  assert.ok(!trustedPromptLogin(null, "none"))
+  assert.ok(!trustedPromptLogin("consent", "none"))
+})
+
+test("proxy Bearer dalı: başlık → token doğrula → hız sınırı anahtarı", async () => {
+  const { bearerToken } = await import("./actor-core")
+  const { bearerLimitUser } = await import("@/lib/security/api-limits")
+  const lookups: string[] = []
+  const deps = (over: Partial<Parameters<typeof bearerLimitUser>[1]> = {}) => ({
+    wellFormed: (t: string) => t.startsWith("sp_at_"),
+    cached: async (t: string) => (t === "sp_at_cached" ? "u1" : null),
+    allowLookup: async () => true,
+    lookup: async (t: string) => {
+      lookups.push(t)
+      return t === "sp_at_db" ? "u2" : null
+    },
+    ...over,
+  })
+  const key = async (headers: Record<string, string>, d = deps()) =>
+    rateLimitKey(await bearerLimitUser(bearerToken(req(headers)), d), "1.2.3.4")
+
+  assert.equal(await key({ authorization: "Bearer sp_at_cached" }), "user:u1", "önbellekteki token")
+  assert.equal(await key({ authorization: "Bearer sp_at_db" }), "user:u2", "DB'de doğrulanan token")
+  assert.equal(await key({ authorization: "Bearer sp_at_mcp" }), "ip:1.2.3.4", "MCP/geçersiz token çerez/IP yoluna düşer")
+  assert.equal(await key({ authorization: "Bearer junk" }), "ip:1.2.3.4", "biçimsiz token DB'ye gitmez")
+  assert.ok(!lookups.includes("junk"))
+  assert.equal(await key({}), "ip:1.2.3.4", "Bearer yok")
+  assert.equal(
+    await key({ authorization: "Bearer sp_at_db" }, deps({ allowLookup: async () => false })),
+    "ip:1.2.3.4",
+    "IP sınırı dolunca DB'ye gidilmez",
+  )
+  assert.equal(
+    await key({ authorization: "Bearer sp_at_db" }, deps({ lookup: async () => Promise.reject(new Error("db")) })),
+    "ip:1.2.3.4",
+    "doğrulama hatası isteği düşürmez",
+  )
+})
+
 test("hız sınırı: kalem seçimi ürün aramasıyla aynı sınırlayıcıda", () => {
   assert.equal(apiLimiterFor("/api/v1/conversations/0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e/selection"), "products")
   assert.equal(apiLimiterFor("/api/v1/conversations/x/stop"), "apiV1")

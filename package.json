@@ -21,7 +21,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "staging:token": "tsx scripts/staging-app-token.ts",
+    "staging:fixtures": "tsx scripts/record-chat-fixtures.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.135",

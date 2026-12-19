@@ -102,3 +102,13 @@ Avatar aynı akış (`/uploads/avatar`), ardından `POST /api/v1/me/avatar { pub
 | Bağlı hesaplar | `/?ayarlar=hesap&bolum=bagli-hesaplar&istemci=android` |
 | Veri dışa aktarma | `/?ayarlar=gizlilik&bolum=veri-disa-aktar&istemci=android` |
 | Hesap silme | `/?ayarlar=hesap&bolum=hesap-sil&istemci=android` |
+
+## Sunucu kurulumu
+
+Yeni bir ortam kurulurken kod dışında yapılması gerekenler:
+
+- **R2 lifecycle:** bucket'ta `incoming/` öneki için 1 günlük silme kuralı (R2 → bucket → Settings → Object lifecycle rules). Tamamlanmayan yüklemeler kendiliğinden silinir.
+- **WAF:** herkese açık alan adında (`R2_PUBLIC_BASE_URL`) `incoming/` yolu engelli olmalı (Security → Security rules → Custom rule, işlem Block):
+  `(http.host eq "<cdn alan adı>" and starts_with(http.request.uri.path, "/incoming/"))`
+- **App Links:** `ANDROID_PACKAGE_NAME` ve `ANDROID_CERT_SHA256`; manifest yalnız `www` alan adını tanımlar.
+- **Şema:** `pnpm db:push` (`conversation.activeStreamAt`, `oauth_grant.sessionId`).

@@ -19,7 +19,8 @@ import {
 } from "./r2"
 import { embeddedMetadata } from "./image-metadata"
 
-// Doğrudan PUT: Vercel'in 4,5 MB gövde sınırı yok. incoming/ önekine R2'de 1 günlük lifecycle kuralı var.
+// Doğrudan PUT: Vercel'in 4,5 MB gövde sınırı yok. incoming/ için R2'de 1 günlük lifecycle kuralı ve
+// herkese açık alan adında WAF engeli var (bkz. docs/android/api/README.md → Sunucu kurulumu).
 
 export type UploadKind = "receipt" | "avatar"
 type ImageType = "image/jpeg" | "image/png" | "image/webp"

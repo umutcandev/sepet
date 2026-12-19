@@ -34,6 +34,15 @@ export function firstPartyClient(clientId: string): FirstPartyClient | null {
 const FRESH_LOGIN_MS = 10 * 60_000
 
 /**
+ * prompt=login çerezi temizler: yalnız uygulamanın açtığı sekmeden (none), kendi sayfamızdan
+ * (same-origin) ya da Sec-Fetch göndermeyen tarayıcıdan gelirse. Başka site kullanıcıyı çıkaramaz.
+ */
+export function trustedPromptLogin(prompt: string | null, secFetchSite: string | null): boolean {
+  if (prompt !== "login") return false
+  return secFetchSite === null || secFetchSite === "none" || secFetchSite === "same-origin"
+}
+
+/**
  * Uygulama yetkilendirmesi: taze oturuma kod, eski oturuma yeniden doğrulama, oturumsuz ya da
  * prompt=login isteğine giriş. Açık oturumu kapatan bir sonuç yok (oturum kapatma CSRF'i).
  */

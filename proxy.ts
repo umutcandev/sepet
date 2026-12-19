@@ -22,11 +22,13 @@ import {
 import { applySecurityHeaders } from "@/lib/security/headers"
 import { APP_API_RESOURCE, ISSUER, MCP_HOST } from "@/lib/oauth/config"
 import { accessUserId, cachedAccessUserId, looksLikeAccessToken } from "@/lib/oauth/access"
-import { apiLimiterFor, rateLimitKey, type ApiLimiterName } from "@/lib/security/api-limits"
-
-function bearerToken(req: { headers: Headers }): string | null {
-  return req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1] ?? null
-}
+import { bearerToken } from "@/lib/auth/actor-core"
+import {
+  apiLimiterFor,
+  bearerLimitUser,
+  rateLimitKey,
+  type ApiLimiterName,
+} from "@/lib/security/api-limits"
 
 const { auth: withAuth } = NextAuth(authConfig)
 
@@ -119,18 +121,13 @@ const apiMiddleware = withAuth(async (req) => {
   return res
 })
 
-// Önbellekte yoksa DB'ye gitmeden önce IP başına sınır: uydurma token'lar sorgu yağdırmasın.
-async function bearerUserId(token: string, ip: string): Promise<string | null> {
-  if (!looksLikeAccessToken(token)) return null
-  try {
-    const cached = await cachedAccessUserId(token, APP_API_RESOURCE)
-    if (cached) return cached
-    const { success } = await bearerLookupLimiter.limit(`ip:${ip}`)
-    if (!success) return null
-    return await accessUserId(token, APP_API_RESOURCE)
-  } catch {
-    return null
-  }
+function bearerUserId(req: NextRequest): Promise<string | null> {
+  return bearerLimitUser(bearerToken(req), {
+    wellFormed: looksLikeAccessToken,
+    cached: (t) => cachedAccessUserId(t, APP_API_RESOURCE),
+    allowLookup: async () => (await bearerLookupLimiter.limit(`ip:${clientIpOf(req)}`)).success,
+    lookup: (t) => accessUserId(t, APP_API_RESOURCE),
+  })
 }
 
 // Uygulama istekleri: çerez yok, withAuth'a (CSRF cookie) girmez. Token yalnız
@@ -164,8 +161,7 @@ export default async function proxy(req: NextRequest, ev: NextFetchEvent) {
   }
   if (path.startsWith("/api")) {
     // Doğrulanmayan Bearer çerezli sarmalayıcıya düşer: çöp başlıkla kullanıcı limiti IP'ye kaçmasın.
-    const token = bearerToken(req)
-    const bearerUser = token ? await bearerUserId(token, clientIpOf(req)) : null
+    const bearerUser = await bearerUserId(req)
     if (bearerUser) return bearerApiResponse(req, path, bearerUser)
     // NextAuth `withAuth` sarmalayıcısı ikinci argümanı route-handler context'i
     // olarak tipler; middleware olarak çağrıldığında runtime NextFetchEvent

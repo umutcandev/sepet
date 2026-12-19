@@ -40,7 +40,7 @@ export function HomePricingSection() {
   if (appClient) return null
 
   return (
-    <section className="relative z-20 bg-[var(--home-base)]">
+    <section data-purchase className="relative z-20 bg-[var(--home-base)]">
       <div className="mx-auto w-full max-w-5xl px-4 pt-2 pb-16 text-foreground">
         <h2 className="mb-5 text-2xl font-medium tracking-tight text-balance">
           Fiyatlandırma
