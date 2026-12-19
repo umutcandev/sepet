@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 
-import { getCurrentUser } from "@/lib/auth/session"
+import { requireActor } from "@/lib/auth/actor"
+import { getLocationContextForUser } from "@/lib/services/location"
 import { getRoute } from "@/lib/geo/directions"
 import { haversineKm, MAX_ROUTE_STOPS } from "@/lib/geo/trip"
 
@@ -22,23 +23,22 @@ const bodySchema = z.object({
 })
 
 export async function POST(request: Request) {
-  const user = await getCurrentUser()
-  if (!user) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
+  const actor = await requireActor(request)
+  if (actor instanceof Response) return actor
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid" }, { status: 400 })
   }
-  const home = user.location
-  if (!home) return NextResponse.json({ route: null })
+  const saved = await getLocationContextForUser(actor.userId)
+  if (!saved) return NextResponse.json({ route: null })
+  const home = { lat: saved.latitude, lng: saved.longitude }
 
   const { mode, stops } = parsed.data
   if (stops.some((s) => haversineKm(home, s) > MAX_STOP_KM)) {
     return NextResponse.json({ error: "too_far" }, { status: 400 })
   }
 
-  const route = await getRoute(mode, home, stops, user.id)
+  const route = await getRoute(mode, home, stops, actor.userId)
   return NextResponse.json({ route })
 }

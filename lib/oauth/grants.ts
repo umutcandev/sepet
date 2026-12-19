@@ -1,11 +1,14 @@
 import "server-only"
 import { and, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm"
 
-import { db, mcpCallLogs, oauthGrants, oauthTokens } from "@/lib/db"
+import { db, mcpCallLogs, oauthGrants, oauthTokens, userSessions } from "@/lib/db"
 import { redis } from "@/lib/redis"
 import { getQuotaContext } from "@/lib/usage/usage"
 import { periodStartOf } from "@/lib/usage/period"
 import { MAX_ACTIVE_GRANTS, type Scope } from "./config"
+import { ACCESS_CACHE_PREFIX } from "./access"
+
+export { ACCESS_CACHE_PREFIX }
 
 export type RevokeReason =
   | "user"
@@ -15,8 +18,12 @@ export type RevokeReason =
   | "sessions_revoked"
   | "refresh_reuse"
   | "expired"
+  | "session_revoked"
+  | "signed_out"
 
-export const ACCESS_CACHE_PREFIX = "oauth:at:"
+
+// Uygulama girişlerinin izni bir cihaz oturumuna bağlıdır; MCP izinlerinde sessionId boş.
+const mcpOnly = isNull(oauthGrants.sessionId)
 
 /** Aynı istemciye aktif bir izin varsa günceller, yoksa açar (en fazla 10). */
 export async function upsertGrant(input: {
@@ -34,6 +41,7 @@ export async function upsertGrant(input: {
         eq(oauthGrants.userId, input.userId),
         eq(oauthGrants.clientId, input.clientId),
         isNull(oauthGrants.revokedAt),
+        mcpOnly,
       ),
     )
     .limit(1)
@@ -46,11 +54,9 @@ export async function upsertGrant(input: {
     return { ok: true, grantId: existing.id }
   }
 
-  const [{ n }] = await db
-    .select({ n: count() })
-    .from(oauthGrants)
-    .where(and(eq(oauthGrants.userId, input.userId), isNull(oauthGrants.revokedAt)))
-  if (n >= MAX_ACTIVE_GRANTS) return { ok: false, error: "grant_limit" }
+  if ((await countActiveGrants(input.userId)) >= MAX_ACTIVE_GRANTS) {
+    return { ok: false, error: "grant_limit" }
+  }
 
   const [row] = await db
     .insert(oauthGrants)
@@ -59,12 +65,60 @@ export async function upsertGrant(input: {
   return { ok: true, grantId: row.id }
 }
 
+/** Yalnız MCP izinleri; uygulama girişleri sınıra sayılmaz. */
 export async function countActiveGrants(userId: string): Promise<number> {
   const [{ n }] = await db
     .select({ n: count() })
     .from(oauthGrants)
-    .where(and(eq(oauthGrants.userId, userId), isNull(oauthGrants.revokedAt)))
+    .where(and(eq(oauthGrants.userId, userId), isNull(oauthGrants.revokedAt), mcpOnly))
   return n
+}
+
+/** Uygulama girişi: her token değişiminde yeni cihaz oturumu + ona bağlı izin. */
+export async function createSessionGrant(input: {
+  userId: string
+  clientId: string
+  clientName: string
+  scopes: Scope[]
+  resource: string
+  device: {
+    userAgent: string | null
+    deviceLabel: string | null
+    ip: string | null
+    locationLabel: string | null
+  }
+}): Promise<{ grantId: string; sessionId: string }> {
+  const [session] = await db
+    .insert(userSessions)
+    .values({ userId: input.userId, ...input.device })
+    .returning({ id: userSessions.id })
+  if (!session) throw new Error("user_session insert returned no row")
+  try {
+    const [grant] = await db
+      .insert(oauthGrants)
+      .values({
+        userId: input.userId,
+        clientId: input.clientId,
+        clientName: input.clientName,
+        scopes: input.scopes,
+        resource: input.resource,
+        sessionId: session.id,
+      })
+      .returning({ id: oauthGrants.id })
+    if (!grant) throw new Error("oauth_grant insert returned no row")
+    return { grantId: grant.id, sessionId: session.id }
+  } catch (err) {
+    await deleteSessionGrant(session.id)
+    throw err
+  }
+}
+
+/** Neon HTTP'de transaction yok: yarım kalan girişin oturumu silinir, izin ve token'lar CASCADE ile gider. */
+export async function deleteSessionGrant(sessionId: string): Promise<void> {
+  await db
+    .delete(userSessions)
+    .where(eq(userSessions.id, sessionId))
+    .catch(() => {})
 }
 
 async function clearAccessCache(grantId: string): Promise<void> {
@@ -77,29 +131,51 @@ async function clearAccessCache(grantId: string): Promise<void> {
   }
 }
 
-/** İzni kapatır ve tüm token'larını siler; önbellek anında temizlenir. */
+export type GrantSelector =
+  | string[]
+  | "all"
+  /** Yalnız MCP bağlantıları (Bağlı uygulamalar → tümünü kaldır). */
+  | "mcp"
+  | { mcpIds: string[] }
+  | { sessionIds: string[] }
+
+function grantFilter(userId: string, sel: GrantSelector) {
+  const base = and(eq(oauthGrants.userId, userId), isNull(oauthGrants.revokedAt))
+  if (sel === "all") return base
+  if (sel === "mcp") return and(base, mcpOnly)
+  if (Array.isArray(sel)) return and(base, inArray(oauthGrants.id, sel))
+  if ("mcpIds" in sel) return and(base, mcpOnly, inArray(oauthGrants.id, sel.mcpIds))
+  return and(base, inArray(oauthGrants.sessionId, sel.sessionIds))
+}
+
+function isEmptySelector(sel: GrantSelector): boolean {
+  if (Array.isArray(sel)) return sel.length === 0
+  if (typeof sel === "string") return false
+  return ("mcpIds" in sel ? sel.mcpIds : sel.sessionIds).length === 0
+}
+
+/** İzni kapatır, token'larını siler ve bağlı cihaz oturumunu kapatır; önbellek anında temizlenir. */
 export async function revokeGrants(
   userId: string,
-  grantIds: string[] | "all",
+  grantIds: GrantSelector,
   reason: RevokeReason,
 ): Promise<number> {
-  if (grantIds !== "all" && grantIds.length === 0) return 0
-  const where =
-    grantIds === "all"
-      ? and(eq(oauthGrants.userId, userId), isNull(oauthGrants.revokedAt))
-      : and(
-          eq(oauthGrants.userId, userId),
-          isNull(oauthGrants.revokedAt),
-          inArray(oauthGrants.id, grantIds),
-        )
+  if (isEmptySelector(grantIds)) return 0
   const revoked = await db
     .update(oauthGrants)
     .set({ revokedAt: new Date(), revokedReason: reason })
-    .where(where)
-    .returning({ id: oauthGrants.id })
+    .where(grantFilter(userId, grantIds))
+    .returning({ id: oauthGrants.id, sessionId: oauthGrants.sessionId })
   for (const { id } of revoked) {
     await clearAccessCache(id)
     await db.delete(oauthTokens).where(eq(oauthTokens.grantId, id))
+  }
+  const sessionIds = revoked.flatMap((r) => (r.sessionId ? [r.sessionId] : []))
+  if (sessionIds.length > 0) {
+    await db
+      .update(userSessions)
+      .set({ revokedAt: new Date() })
+      .where(and(inArray(userSessions.id, sessionIds), isNull(userSessions.revokedAt)))
   }
   return revoked.length
 }
@@ -118,7 +194,7 @@ export async function listConnectedApps(userId: string): Promise<ConnectedApp[]>
   const rows = await db
     .select()
     .from(oauthGrants)
-    .where(and(eq(oauthGrants.userId, userId), isNull(oauthGrants.revokedAt)))
+    .where(and(eq(oauthGrants.userId, userId), isNull(oauthGrants.revokedAt), mcpOnly))
     .orderBy(desc(oauthGrants.createdAt))
   if (rows.length === 0) return []
 

@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Squircle } from "@/components/ui/squircle"
 import { SUBSCRIPTIONS_OPEN } from "@/lib/billing"
 import { useRequireAuth } from "@/lib/hooks/use-require-auth"
+import { useIsAppClient } from "@/lib/stores/app-client"
 
 // Her iki planda da olan özellikler; Pro'nun farkı üstteki PRO_FEATURES.
 const INCLUDED = [
@@ -34,6 +35,9 @@ const INCLUDED = [
 export function HomePricingSection() {
   const [interval, setInterval] = React.useState<Interval>("month")
   const requireAuth = useRequireAuth()
+  const appClient = useIsAppClient()
+
+  if (appClient) return null
 
   return (
     <section className="relative z-20 bg-[var(--home-base)]">

@@ -54,12 +54,20 @@ export function displayNameFromEmail(email: string | null | undefined): string |
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth()
   if (!session?.user) return null
+  return loadCurrentUser(session.user.id, session.user)
+})
 
+/** Kimliği çağıran doğrular (çerez ya da Bearer); `fallback` yalnız DB satırı eksikse. */
+export async function loadCurrentUser(
+  userId: string,
+  fallback: { name?: string | null; email?: string | null; image?: string | null } = {},
+): Promise<CurrentUser> {
   // İki sorgu birbirinden bağımsız → seri beklemeyi önlemek için paralel.
   const [rows, authProvider] = await Promise.all([
     db
       .select({
         name: users.name,
+        email: users.email,
         image: users.image,
         customImage: users.customImage,
         onboardingCompletedAt: users.onboardingCompletedAt,
@@ -71,9 +79,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
         locationUpdatedAt: users.locationUpdatedAt,
       })
       .from(users)
-      .where(eq(users.id, session.user.id))
+      .where(eq(users.id, userId))
       .limit(1),
-    getLinkedProvider(session.user.id),
+    getLinkedProvider(userId),
   ])
   const row = rows[0]
 
@@ -93,16 +101,16 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   // Ad/avatar düzenlemelerinin otoriter olması için DB'yi esas al; satır
   // bulunamazsa session (JWT) değerlerine düş.
-  const providerAvatar = row?.image ?? session.user.image ?? ""
+  const providerAvatar = row?.image ?? fallback.image ?? ""
   const customImage = row?.customImage ?? null
 
-  const email = session.user.email ?? ""
+  const email = fallback.email ?? row?.email ?? ""
 
   return {
-    id: session.user.id,
+    id: userId,
     name:
       row?.name ??
-      session.user.name ??
+      fallback.name ??
       displayNameFromEmail(email) ??
       "Kullanıcı",
     email,
@@ -113,4 +121,4 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     onboardingCompletedAt: row?.onboardingCompletedAt ?? null,
     location,
   }
-})
+}

@@ -34,6 +34,7 @@ import { AppsPanel } from "./panels/apps-panel"
 import { UsagePanel } from "./panels/usage-panel"
 import { PrivacyPanel } from "./panels/privacy-panel"
 import { SubscriptionPanel } from "./panels/subscription-panel"
+import { useIsAppClient } from "@/lib/stores/app-client"
 
 function HighlightedLabel({ text, query }: { text: string; query: string }) {
   const q = normalize(query.trim())
@@ -58,9 +59,11 @@ const FADE_MASK =
 // Yatay sekmeler; aktif zemin layoutId ile kayar, hover yalnızca yazı rengi.
 function SettingsNavList({
   tab,
+  items,
   onSelect,
 }: {
   tab: TabKey
+  items: typeof NAV_ITEMS
   onSelect: (tab: TabKey) => void
 }) {
   const activeId = React.useId()
@@ -165,7 +168,7 @@ function SettingsNavList({
       style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK }}
       className="relative flex min-w-0 flex-1 [scrollbar-width:none] gap-1 overflow-x-auto overscroll-x-contain select-none [&::-webkit-scrollbar]:hidden"
     >
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const isActive = tab === item.key
         return (
           <li key={item.key} data-tab={item.key} className="shrink-0">
@@ -204,8 +207,16 @@ export function SettingsDialog({
   /** Açılışta vurgulanacak bölüm (data-search-target). */
   initialTarget?: string
 }) {
-  const [tab, setTab] = React.useState<TabKey>(initialTab)
+  const [selectedTab, setTab] = React.useState<TabKey>(initialTab)
   const [query, setQuery] = React.useState("")
+  // Uygulamadan açılan sekmede abonelik (satın alma, portal) yok: Play ödeme politikası.
+  const appClient = useIsAppClient()
+  const hiddenTab: TabKey | null = appClient ? "abonelik" : null
+  const tab: TabKey = selectedTab === hiddenTab ? "genel" : selectedTab
+  const navItems = React.useMemo(
+    () => NAV_ITEMS.filter((item) => item.key !== hiddenTab),
+    [hiddenTab],
+  )
 
   // Dialog her açıldığında istenen sekmeye geç (örn. menüden "Abonelik").
   // Yalnızca kapalı→açık geçişinde uygulanır; açıkken kullanıcı serbest gezer.
@@ -358,9 +369,11 @@ export function SettingsDialog({
     const q = normalize(trimmed)
     if (!q) return []
     return SEARCH_ENTRIES.filter(
-      (e) => normalize(e.title).includes(q) || normalize(e.keywords).includes(q)
+      (e) =>
+        e.tab !== hiddenTab &&
+        (normalize(e.title).includes(q) || normalize(e.keywords).includes(q))
     )
-  }, [trimmed])
+  }, [trimmed, hiddenTab])
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -404,7 +417,7 @@ export function SettingsDialog({
                   aria-hidden
                   className="mx-2 h-4 w-px shrink-0 bg-border"
                 />
-                <SettingsNavList tab={tab} onSelect={setTab} />
+                <SettingsNavList tab={tab} items={navItems} onSelect={setTab} />
               </motion.div>
 
               {/* Tek yüzey: kapalıyken "Ara" butonu, açılınca genişleyip input olur */}
@@ -554,7 +567,7 @@ export function SettingsDialog({
                   <UsagePanel key="kullanim" onUpgrade={() => setTab("abonelik")} />,
                 ],
               ] as const
-            ).map(([key, panel]) => (
+            ).filter(([key]) => key !== hiddenTab).map(([key, panel]) => (
               <div
                 key={key}
                 hidden={tab !== key}

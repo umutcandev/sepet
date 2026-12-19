@@ -10,6 +10,23 @@ export const productLimiter = new Ratelimit({
   analytics: true,
 })
 
+// /api/v1'de özel sınırlayıcısı olmayan uçlar; yalnız döngüyü keser.
+export const apiV1Limiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(120, "1 m"),
+  prefix: "rl:api:v1",
+  analytics: true,
+})
+
+// Proxy'de önbellekte olmayan Bearer token'ın DB'de aranması: uydurma token'larla
+// limitten önce sorgu yağdırılmasın. CGNAT arkasında da yetecek kadar geniş.
+export const bearerLookupLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(600, "1 m"),
+  prefix: "rl:bearer:lookup",
+  analytics: true,
+})
+
 export const authLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(10, "1 m"),

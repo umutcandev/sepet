@@ -5,8 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { toast } from "@/components/ui/sonner"
 
 import { LoginDialog } from "@/components/auth/login-dialog"
-import { useLoginDialog } from "@/lib/stores/login-dialog"
+import { loginDialog, useLoginDialog } from "@/lib/stores/login-dialog"
 import { sessionSnapshot } from "@/lib/auth/session-snapshot"
+import { sanitizeCallback } from "@/lib/auth/callback"
 
 // NextAuth başarısız akışları `pages` (= "/") + ?error=<kod> ile buraya düşürür
 // (bkz. auth.ts). Kodların İngilizce adları @auth/core'un istemciye açtığı sabit
@@ -92,6 +93,12 @@ export function LoginDialogHost() {
   const handledError = React.useRef<string | null>(null)
   const authError = searchParams?.get("error") ?? null
 
+  // signIn callback'inin 2FA/hata yönlendirmesi girişin asıl dönüş adresini taşır (ör. uygulama girişi).
+  const requestedReturn = React.useMemo(() => {
+    const safe = sanitizeCallback(searchParams?.get("callbackUrl"))
+    return safe === "/" ? null : safe
+  }, [searchParams])
+
   React.useEffect(() => {
     if (!authError || handledError.current === authError) return
 
@@ -114,7 +121,7 @@ export function LoginDialogHost() {
       // skeleton'ında takılı kalır.
       sessionSnapshot.set(null)
       toast.error(message)
-      setOpen(true)
+      loginDialog.open(requestedReturn ?? undefined)
     }
 
     // ?error= adres çubuğunda kalmasın: yenilemede tekrar tetiklenir ve
@@ -123,7 +130,7 @@ export function LoginDialogHost() {
     router.replace(qs ? `${pathname}?${qs}` : (pathname ?? "/"), {
       scroll: false,
     })
-  }, [authError, pathname, router, searchParams, setOpen])
+  }, [authError, pathname, router, searchParams, requestedReturn])
 
   // Ödeme rotaları (api/checkout, api/portal) oturumsuz ziyaretçiyi "/?login=1"
   // ile buraya yollar: yönlendirme sessiz bir geri dönüş olmasın, modal açılsın.
@@ -152,14 +159,14 @@ export function LoginDialogHost() {
     if (!looksSignedIn()) {
       // Google butonu markPending() yazmıştı; giriş henüz tamamlanmadı.
       sessionSnapshot.set(null)
-      openTwoFactor(linkToken)
+      openTwoFactor(linkToken, requestedReturn)
     }
 
     const qs = withoutAuthParams(searchParams)
     router.replace(qs ? `${pathname}?${qs}` : (pathname ?? "/"), {
       scroll: false,
     })
-  }, [linkToken, openTwoFactor, pathname, router, searchParams])
+  }, [linkToken, openTwoFactor, pathname, router, searchParams, requestedReturn])
 
   return (
     <LoginDialog

@@ -19,7 +19,7 @@ import type {
   OptimizationSummary,
   ParsedItem,
 } from "@/lib/ai/schemas"
-import type { ServiceCtx } from "./context"
+import type { SearchRange, ServiceCtx } from "./context"
 
 const PAGE_SIZE = 20
 const SEARCH_LIMIT = 200
@@ -221,6 +221,7 @@ export async function searchBaskets(
   ctx: ServiceCtx,
   query: string,
   sort: BasketSort = DEFAULT_BASKET_SORT,
+  range: SearchRange = { offset: 0, limit: SEARCH_LIMIT },
 ): Promise<BasketListItem[]> {
   const q = query.trim()
   if (!q || q.length > 100) return []
@@ -251,5 +252,6 @@ export async function searchBaskets(
       ),
     )
     .orderBy(...orderByForSort(sort))
-    .limit(SEARCH_LIMIT)
+    .offset(range.offset)
+    .limit(range.limit)
 }

@@ -9,7 +9,7 @@ import {
 import { escapeLike, isUuid } from "@/lib/utils"
 import { getSavedBasketsForConversation } from "@/lib/data/baskets"
 import { getSavedReceiptsForConversation } from "@/lib/data/receipts"
-import type { ServiceCtx } from "./context"
+import type { SearchRange, ServiceCtx } from "./context"
 
 const TITLE_MAX = 100
 const SEED_TITLE_MAX = 60
@@ -136,6 +136,7 @@ export async function searchConversations(
   query: string,
   sort: ConversationSort = DEFAULT_CONVERSATION_SORT,
   filter: ConversationFilter = {},
+  range: SearchRange = { offset: 0, limit: SEARCH_LIMIT },
 ) {
   const q = query.trim()
   if (!q || q.length > 100) return []
@@ -160,7 +161,8 @@ export async function searchConversations(
       and(ownedWhere(ctx, filter), or(ilike(conversations.title, pattern), messageMatch)),
     )
     .orderBy(...orderByForSort(sort))
-    .limit(SEARCH_LIMIT)
+    .offset(range.offset)
+    .limit(range.limit)
 }
 
 export async function getConversation(
@@ -207,6 +209,66 @@ export async function getConversation(
   }))
 
   return { id: conv.id, title: conv.title, messages, savedBaskets, savedReceipts }
+}
+
+export type ConversationMeta = {
+  id: string
+  title: string
+  status: string
+  starred: boolean
+  source: "web" | "mcp"
+  clientName: string | null
+  updatedAt: Date
+  /** Sürmekte olan turun akışı; yoksa null. */
+  activeStreamId: string | null
+}
+
+export async function getConversationMeta(
+  ctx: ServiceCtx,
+  id: string,
+): Promise<ConversationMeta | null> {
+  if (!isUuid(id)) return null
+  const [row] = await db
+    .select({ ...listColumns, activeStreamId: conversations.activeStreamId })
+    .from(conversations)
+    .where(and(eq(conversations.id, id), eq(conversations.userId, ctx.userId)))
+    .limit(1)
+  if (!row) return null
+  const stale = row.activeStreamId && Date.now() - row.updatedAt.getTime() > DEAD_TURN_MS
+  return stale ? { ...row, activeStreamId: null } : row
+}
+
+// Tur başında updatedAt tazelenir; chat route'un maxDuration'ını (120 sn) aşmış
+// bir activeStreamId, finally'si çalışmamış (öldürülmüş) bir turdan kalmıştır.
+const DEAD_TURN_MS = 150_000
+
+export async function setActiveStream(
+  ctx: ServiceCtx,
+  id: string,
+  streamId: string,
+): Promise<void> {
+  await db
+    .update(conversations)
+    .set({ activeStreamId: streamId, updatedAt: new Date() })
+    .where(and(eq(conversations.id, id), eq(conversations.userId, ctx.userId)))
+}
+
+/** Yalnız hâlâ bu akışı gösteriyorsa temizler; arada başlamış yeni turu silmez. */
+export async function clearActiveStream(
+  ctx: ServiceCtx,
+  id: string,
+  streamId: string,
+): Promise<void> {
+  await db
+    .update(conversations)
+    .set({ activeStreamId: null })
+    .where(
+      and(
+        eq(conversations.id, id),
+        eq(conversations.userId, ctx.userId),
+        eq(conversations.activeStreamId, streamId),
+      ),
+    )
 }
 
 /** Yalnız bu kullanıcının sohbetleri silinir; gerçekte silinen id'ler döner. */

@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server"
-import { auth } from "@/auth"
+import { requireActor } from "@/lib/auth/actor"
 import { searchCandidatePool } from "@/lib/ai/tools"
 import { requestProductImages } from "@/lib/kiler/api"
 import { routeStatusOf } from "@/lib/kiler/client"
@@ -10,10 +10,8 @@ export const runtime = "nodejs"
 
 // `/api/products` altında: ürün aramalarının hız limiti burada da geçerli.
 export async function GET(request: Request) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
+  const actor = await requireActor(request)
+  if (actor instanceof Response) return actor
 
   const q = new URL(request.url).searchParams.get("q")?.trim() ?? ""
   if (q.length < 2 || q.length > 100) {
@@ -21,7 +19,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const loc = await getUserLocationContext()
+    const loc = await getUserLocationContext(actor.userId)
     const { hits } = await searchCandidatePool(q, loc)
     const products: Candidate[] = hits.map((d) => ({
       productId: d.productId,

@@ -8,6 +8,7 @@ import { redis } from "@/lib/redis"
 import { hashSecret, safeEqual } from "@/lib/auth/codes"
 import { oauthCimdFetchLimiter } from "@/lib/security/rate-limit"
 import { fetchPublicJson } from "./safe-fetch"
+import { firstPartyClient } from "./first-party"
 import { parseRedirectUri } from "./redirect"
 
 export type ResolvedClient = {
@@ -127,6 +128,19 @@ async function resolveCimd(clientId: string): Promise<ResolvedClient | null> {
 
 export async function resolveClient(clientId: string): Promise<ResolvedClient | null> {
   if (!clientId || clientId.length > 2048) return null
+  const fp = firstPartyClient(clientId)
+  if (fp) {
+    return {
+      clientId: fp.clientId,
+      kind: "first_party",
+      name: fp.name,
+      logoUri: null,
+      redirectUris: fp.redirectUris,
+      verified: true,
+      verifiedHost: null,
+      authMethod: "none",
+    }
+  }
   if (isCimdClientId(clientId)) return resolveCimd(clientId)
 
   const [row] = await db

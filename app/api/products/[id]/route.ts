@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/auth"
+import { requireActor } from "@/lib/auth/actor"
 import { getProduct, getProductByBarcode } from "@/lib/kiler/api"
 import { routeStatusOf } from "@/lib/kiler/client"
 import { isBarcode } from "@/lib/products/types"
@@ -8,13 +8,11 @@ import { getUserLocationContext } from "@/lib/auth/location"
 export const runtime = "nodejs"
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
+  const actor = await requireActor(request)
+  if (actor instanceof Response) return actor
 
   const { id } = await params
   let value: string
@@ -28,7 +26,7 @@ export async function GET(
   }
 
   try {
-    const loc = await getUserLocationContext()
+    const loc = await getUserLocationContext(actor.userId)
     const detail = isBarcode(value)
       ? await getProductByBarcode(value, loc)
       : await getProduct(value, loc)

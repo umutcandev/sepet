@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "offset": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "sort": {
+      "type": "string",
+      "enum": [
+        "date_desc",
+        "date_asc",
+        "name_asc",
+        "name_desc"
+      ]
+    },
+    "q": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    }
+  }
+}

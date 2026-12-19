@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
 import { revalidatePath } from "next/cache"
 import {
   APICallError,
@@ -10,15 +10,20 @@ import {
   type UIMessageStreamWriter,
 } from "ai"
 import { nanoid } from "nanoid"
-import { z } from "zod"
-import { auth } from "@/auth"
-import { isOwnedReceiptUrl } from "@/lib/storage/r2"
-import { UNIT_VALUES } from "@/lib/ai/schemas"
+import { requireActor } from "@/lib/auth/actor"
+import { chatTurnSchema } from "@/lib/api/v1/schemas"
 import {
-  MAX_APPROVAL_ITEMS,
-  MAX_ITEM_NAME,
-  MAX_SEARCH_QUERY,
-} from "@/lib/assistant/approval-limits"
+  bindMessage,
+  claimMessage,
+  persistStream,
+  releaseMessage,
+  watchStop,
+} from "@/lib/assistant/resumable"
+import { isOwnedReceiptUrl } from "@/lib/storage/r2"
+import {
+  basketApprovalPayloadSchema,
+  receiptApprovalPayloadSchema,
+} from "@/lib/assistant/approval-schemas"
 import type { AiCallOptions } from "@/lib/ai/models"
 import {
   generateChatTitle,
@@ -56,7 +61,14 @@ import { getUserLocationContext } from "@/lib/auth/location"
 import type { LocationContext } from "@/lib/location/context"
 import type { BasketDraft, ImageAnalysis, ParsedItem } from "@/lib/ai/schemas"
 import { webCtx } from "@/lib/services/context"
-import { createConversation, titleFromMessage } from "@/lib/services/conversations"
+import {
+  clearActiveStream,
+  createConversation,
+  getConversation,
+  getConversationMeta,
+  setActiveStream,
+  titleFromMessage,
+} from "@/lib/services/conversations"
 import {
   compareReceipt,
   listToParsedItems,
@@ -141,18 +153,6 @@ type BasketApprovalPayload = {
   }>
 }
 
-// Onay payload'ları client'tan ham JSON olarak gelir; hesaba girmeden önce
-// runtime'da doğrula (TS cast yeterli değil). quantity/fiyatlar sonlu sayı
-// olmalı — NaN/Infinity/negatif değerler kayıtlı veriyi bozmasın.
-const finiteNum = z.number().refine(Number.isFinite, "sonlu sayı olmalı")
-const unitSchema = z.enum(UNIT_VALUES)
-
-// Boyut tavanları (bkz. lib/assistant/approval-limits.ts). Kalem sayısı
-// aşılırsa istek reddedilir; metin alanları sessizce kırpılır (kartlardaki
-// bir giriş alanı sınırı kaçırsa bile onay reddedilmesin). Kalem metinlerinin
-// prompt'a güvenli basılması lib/ai/prompts.ts'te.
-const cappedText = (max: number) =>
-  z.string().transform((s) => s.slice(0, max))
 // Serbest metin turu: tek mesaj parse modeline olduğu gibi gider.
 const MAX_INPUT_TEXT = 4000
 // Son kullanıcı mesajı (parts + metadata) AI çağrısından önce, olduğu gibi
@@ -162,42 +162,6 @@ const MAX_INPUT_TEXT = 4000
 // karakter metin + bir dosya parçası taşır; onay turlarının tavanı en büyük
 // meşru payload'ın (100 kalem) rahatça üstünde.
 const MAX_USER_MESSAGE_CHARS = { input: 16_000, approval: 128_000 }
-
-const basketApprovalPayloadSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        rawName: cappedText(MAX_ITEM_NAME),
-        searchQuery: cappedText(MAX_SEARCH_QUERY),
-        quantity: finiteNum.refine((n) => n >= 0, "negatif olamaz"),
-        unit: unitSchema,
-        // Eşleştirme modeline giden tercih notu. Prompt'a tek satır olarak
-        // basıldığından uzunluğu sınırlı.
-        note: z.string().max(200).nullish(),
-      }),
-    )
-    .max(MAX_APPROVAL_ITEMS),
-})
-
-const receiptApprovalPayloadSchema = z.object({
-  receiptImageUrl: z.string().max(2048),
-  receiptImageR2Key: z.string().max(512),
-  marketName: cappedText(MAX_ITEM_NAME).nullable(),
-  purchaseDate: z.string().max(64).nullable(),
-  totalAmount: finiteNum.nullable(),
-  items: z
-    .array(
-      z.object({
-        rawName: cappedText(MAX_ITEM_NAME),
-        searchQuery: cappedText(MAX_SEARCH_QUERY),
-        quantity: finiteNum.refine((n) => n >= 0, "negatif olamaz"),
-        unit: unitSchema,
-        unitPrice: finiteNum.nullable(),
-        totalPrice: finiteNum.nullable(),
-      }),
-    )
-    .max(MAX_APPROVAL_ITEMS),
-})
 
 const CONVERSATION_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -268,20 +232,44 @@ function detectLastUserMode(messages: UIMessage[]): LastUserMode {
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
-  const userId = session.user.id
+  const actor = await requireActor(req)
+  if (actor instanceof Response) return actor
+  const userId = actor.userId
+  const isApp = actor.via === "bearer"
 
-  let payload: { messages?: UIMessage[]; conversationId?: string }
+  let payload: { messages?: UIMessage[]; conversationId?: string; message?: unknown }
   try {
     payload = await req.json()
   } catch {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 })
   }
 
-  const messages = payload.messages
+  // Uygulama yalnız yeni biçimi kullanır: geçmiş istemciden değil veritabanından gelir.
+  if (isApp && payload.message === undefined) {
+    return NextResponse.json({ error: "invalid_payload" }, { status: 400 })
+  }
+  let messages = payload.messages
+  let clientMessageId: string | undefined
+  if (payload.message !== undefined) {
+    const turn = chatTurnSchema.safeParse({
+      conversationId: payload.conversationId,
+      message: payload.message,
+    })
+    if (!turn.success) {
+      return NextResponse.json({ error: "invalid_payload" }, { status: 400 })
+    }
+    let history: UIMessage[] = []
+    if (turn.data.conversationId) {
+      const stored = await getConversation(actor.ctx, turn.data.conversationId)
+      if (!stored) {
+        return NextResponse.json({ error: "conversation_not_found" }, { status: 404 })
+      }
+      history = stored.messages as UIMessage[]
+    }
+    const msg = turn.data.message
+    clientMessageId = isApp ? msg.id : undefined
+    messages = [...history, { ...msg, id: msg.id ?? nanoid() } as UIMessage]
+  }
   if (!messages || messages.length === 0) {
     return NextResponse.json({ error: "no_messages" }, { status: 400 })
   }
@@ -370,7 +358,7 @@ export async function POST(req: Request) {
 
   // Kullanıcının kayıtlı konumu — ürün eşleştirme/optimizasyon bu koordinat ve
   // seçili şubelerle çalışır. Konum yoksa env fallback'e düşer.
-  const loc = await getUserLocationContext()
+  const loc = await getUserLocationContext(userId)
 
   // Var olan bir sohbete yazılıyorsa sahipliği KOTADAN ÖNCE doğrula — aksi halde
   // 404 ile dönen (ya da konum/payload hatasıyla düşen) bir istek boşuna bir
@@ -397,6 +385,30 @@ export async function POST(req: Request) {
     }
   }
 
+  // Uygulama: tur sürerken aynı sohbette ikinci tur açılmaz (ilki durdurulamaz hale gelirdi);
+  // yanıtı kaybedip aynı mesajı yeniden gönderen istemci ikinci kota harcamaz.
+  if (isApp && conversationId) {
+    const meta = await getConversationMeta(actor.ctx, conversationId)
+    if (meta?.activeStreamId) {
+      return NextResponse.json(
+        { error: "turn_in_progress", streamId: meta.activeStreamId },
+        { status: 409 },
+      )
+    }
+  }
+  if (clientMessageId) {
+    const claim = await claimMessage(userId, clientMessageId, conversationId)
+    if (!claim.ok) {
+      return NextResponse.json(
+        { error: "duplicate_message", conversationId: claim.conversationId },
+        { status: 409 },
+      )
+    }
+  }
+  const releaseClaim = async () => {
+    if (clientMessageId) await releaseMessage(userId, clientMessageId)
+  }
+
   // Kota: pahalı AI çağrısından önce atomik rezerve et. Görsel modu (analyzeImage)
   // imageAnalyses, diğer tüm LLM turları (parse / sepet / fiş onayı) textMessages
   // sayar — "mesaj mesajdır". Kota doluysa LLM hiç çağrılmadan 402 döner. Tüm ucuz
@@ -406,16 +418,17 @@ export async function POST(req: Request) {
     mode.kind === "receiptImage" ? "imageAnalyses" : "textMessages"
   const reservation = await reserveQuota(userId, meteredMetric)
   if (!reservation.ok) {
+    await releaseClaim()
     return NextResponse.json(
       {
         error: "quota_exceeded",
         metric: meteredMetric,
         resetAt: reservation.resetAt.toISOString(),
-        // Pro'da da aylık sınır var; istemci yükseltme düğmesini yalnız
-        // ücretsiz planda gösterir.
+        // Pro'da da aylık sınır var; web yükseltme düğmesini yalnız ücretsiz
+        // planda gösterir. Uygulama satın alma göstermez, yalnız resetAt'i.
         plan: reservation.plan,
       },
-      { status: 402 }, // Payment Required → istemci Pro CTA kartını gösterir
+      { status: 402 },
     )
   }
 
@@ -431,8 +444,10 @@ export async function POST(req: Request) {
       conversationId = created.id
       createdTitle = created.title
       createdNewConversation = true
+      if (clientMessageId) await bindMessage(userId, clientMessageId, created.id)
     } catch (err) {
       await refundQuota(userId, meteredMetric, reservation.period).catch(() => {})
+      await releaseClaim()
       throw err
     }
   }
@@ -450,165 +465,70 @@ export async function POST(req: Request) {
     logError("[assistant/chat] user message persist failed", err)
   }
 
-  // İstek iptal sinyali — kullanıcı sekmeyi kapatınca / stream abort olunca
-  // tetiklenir. LLM çağrılarına bağlanır ki arka planda boşa token/maliyet
-  // yakılmasın (özellikle onay turundaki selectMatches).
-  const requestSignal = req.signal
+  // İptal sinyali LLM çağrılarına bağlanır ki boşa token yanmasın. Uygulamada bağlantı kopması
+  // turu durdurmaz; yalnız stop uç noktası (Redis işareti, tur başka bir fonksiyon örneğinde olabilir).
+  const streamId = isApp ? nanoid() : null
+  const stopController = new AbortController()
+  const requestSignal = isApp ? stopController.signal : req.signal
+  let stopWatch: (() => void) | null = null
+  if (streamId) {
+    await setActiveStream(actor.ctx, conversationId, streamId).catch((err) =>
+      logError("[assistant/chat] active stream persist failed", err),
+    )
+    stopWatch = watchStop(streamId, stopController)
+  }
+  let finishTurn: () => void = () => {}
+  const turnFinished = new Promise<void>((resolve) => {
+    finishTurn = resolve
+  })
+  // Bağlantı kopsa da tur bitene kadar fonksiyon yaşar.
+  if (isApp) after(turnFinished)
+
+  // Metin ve görsel turunda ilk adım model çağrısı; onay turlarında önce market
+  // araması (model yok), eşleştirme "match" aşamasında başlar.
+  let aiCalled = mode.kind === "text" || mode.kind === "receiptImage"
+  const markAiCalled = () => {
+    aiCalled = true
+  }
 
   /**
    * Kota iadesi — YALNIZCA bizim tarafımızdan kaynaklanan başarısızlıklarda.
    *
-   * İstek iptal edildiyse iade YOK: model çağrısı çoktan gönderilmiştir ve
-   * token faturası yanmıştır. İade edilseydi "istek at → hemen abort et"
-   * döngüsü kotayı hiç tüketmeden sınırsız AI maliyeti üretirdi (kota bu
-   * uçtaki tek maliyet tavanı olduğu için bu delik kritikti).
+   * Model çağrısından sonra durdurulan turda iade YOK: token faturası yanmıştır.
+   * İade edilseydi "istek at → hemen abort et" döngüsü kotayı hiç tüketmeden
+   * sınırsız AI maliyeti üretirdi. Model çağrısından önce durdurulan tur iade alır.
    *
    * Model 503/429 ve bizim taraftaki istisnalar iade ALIR — orada kullanıcı bir
    * çıktı almadı ve hatanın sahibi biziz. Model çıktısının parse edilememesi
    * (NoObjectGeneratedError) almaz: token yanmıştır (bkz. isRefundableError).
    */
   const refundReservation = async (err?: unknown) => {
-    if (requestSignal?.aborted || (err !== undefined && !isRefundableError(err)))
-      return
+    if (requestSignal?.aborted && aiCalled) return
+    if (err !== undefined && !requestSignal?.aborted && !isRefundableError(err)) return
     await refundQuota(userId, meteredMetric, reservation.period).catch(() => {})
+    await releaseClaim()
   }
 
   const newConversationId = conversationId
+  const turnMode = mode
+  const userMessage = lastUserMessage
+  const endTurn = async () => {
+    stopWatch?.()
+    if (streamId) {
+      await clearActiveStream(actor.ctx, newConversationId, streamId).catch((err) =>
+        logError("[assistant/chat] active stream clear failed", err),
+      )
+    }
+    finishTurn()
+  }
+
   const stream = createUIMessageStream({
     execute: async ({ writer }) => {
-      const recorder = createAssistantRecorder()
-      const wrappedWriter = wrapWriter(writer, recorder, requestSignal)
-
-      writer.write({ type: "start" })
-
-      // Send the conversation id to the client as a transient data event so
-      // the client can update the URL without persisting an extra part. The
-      // initial title (extracted from the first user message) tags along so
-      // the sidebar can show the new conversation immediately without an RSC
-      // refresh — the AI-generated title arrives later via the title event.
-      if (createdNewConversation) {
-        writer.write(
-          dataPart("conversation-id", {
-            id: newConversationId,
-            title: createdTitle,
-          }),
-        )
-      }
-
-      // Yeni sohbet için: AI başlığını ana cevap stream'i ile paralel üret ve
-      // hazır olduğunda hem DB'ye yaz hem client'a transient event olarak emit
-      // et. Hata olursa sohbet yine çalışsın — başlık silently fallback'e düşer
-      // (createConversation'ın yazdığı extract title DB'de zaten var).
-      //
-      // Görsel modunda başlık vision sonucuna bağlı (receipt → "Fiş analizi",
-      // food → "<dishName> malzemeleri", unknown → "Görsel analizi"). Bu yüzden
-      // text modunda paralel üretilir; görsel modunda runAssistantTurn vision
-      // bittikten sonra `onImageKind` ile başlığı bildirir.
-      let titlePromise: Promise<void> = Promise.resolve()
-      const emitTitleIfNew = async (title: string) => {
-        if (!createdNewConversation) return
-        try {
-          await setConversationTitle(newConversationId, userId, title)
-        } catch (err) {
-          logError("[assistant/chat] title persist failed", err)
-        }
-        writer.write(dataPart("conversation-title", { id: newConversationId, title }))
-      }
-
-      if (createdNewConversation && mode.kind === "text") {
-        titlePromise = (async () => {
-          try {
-            const title = await generateChatTitle(mode.text, {
-              signal: requestSignal,
-            })
-            await emitTitleIfNew(title)
-          } catch (err) {
-            if (!isAbortError(err)) {
-              logError("[assistant/chat] title generation failed", err)
-            }
-          }
-        })()
-      }
-
-      const handleImageKind = createdNewConversation
-        ? async (
-            kind: ImageAnalysis["kind"],
-            analysis?: ImageAnalysis,
-          ) => {
-            const title =
-              kind === "receipt"
-                ? "Fiş analizi"
-                : kind === "food" && analysis?.food?.dishName
-                  ? `${analysis.food.dishName} malzemeleri`
-                  : "Görsel analizi"
-            await emitTitleIfNew(title)
-          }
-        : undefined
-
-      let turn: TurnResult
       try {
-        const [result] = await Promise.all([
-          runAssistantTurn({
-            writer: wrappedWriter,
-            mode,
-            history,
-            previousItems,
-            carried,
-            loc,
-            userId,
-            onImageKind: handleImageKind,
-            signal: requestSignal,
-          }),
-          titlePromise,
-        ])
-        turn = result
-      } catch (err) {
-        // Sert hata (örn. lookupProducts exception) çıktı üretilmeden düştü →
-        // rezerve edilen slotu iade et, sonra hatayı stream onError'a ilet.
-        // İptal kaynaklı hatalar refundReservation içinde elenir.
-        await refundReservation(err)
-        throw err
+        await executeTurn(writer)
+      } finally {
+        await endTurn()
       }
-      // Turn içeride yakalanan bir sert AI hatasıyla (model 503/429, parse
-      // exception) bittiyse de slotu iade et — başarısız istek kotayı yakmasın.
-      // runAssistantTurn iptali `hardError` saymaz (bkz. isAbortError).
-      if (turn.hardError) {
-        await refundReservation()
-      }
-
-      // Kullanıcı Stop'a bastıysa istemci bağlantıyı kesti: kayıt, istemcinin
-      // o ana kadar gördüğüyle aynı olsun (wrapWriter iptalden sonrasını
-      // yazmıyor) ve turun yarıda kaldığı işaretlensin. Aksi halde sayfa
-      // yenilenince durdurulan cevap tamamlanmış gibi geri gelirdi.
-      const stopped = requestSignal.aborted
-      // Persist the assistant message before signalling finish.
-      const parts = stopped ? recorder.finalizeStopped() : recorder.finalize()
-      if (parts.length > 0) {
-        try {
-          await appendMessages(newConversationId, userId, [
-            { role: "assistant", parts },
-          ])
-        } catch (err) {
-          logError("[assistant/chat] assistant message persist failed", err)
-        }
-      }
-
-      // Sidebar ikon durumunu yaz ve client'a transient event olarak ilet —
-      // store anında güncellensin (RSC refresh gerektirmeden). Turn bir onay
-      // kartında bittiyse "awaiting", terminal sonuçta bittiyse "completed".
-      const status: ConversationStatus = stopped
-        ? statusAfterStop(parts, approvalKind(lastUserMessage) !== null)
-        : turn.awaiting
-          ? "awaiting"
-          : "completed"
-      try {
-        await setConversationStatus(newConversationId, userId, status)
-      } catch (err) {
-        logError("[assistant/chat] status persist failed", err)
-      }
-      writer.write(dataPart("conversation-status", { id: newConversationId, status }))
-
-      writer.write({ type: "finish" })
     },
     onError: (error) => {
       logError("[assistant/chat] stream error", error)
@@ -616,7 +536,156 @@ export async function POST(req: Request) {
     },
   })
 
-  return createUIMessageStreamResponse({ stream })
+  return createUIMessageStreamResponse({
+    stream,
+    ...(streamId
+      ? {
+          headers: { "x-stream-id": streamId },
+          consumeSseStream: ({ stream: copy }: { stream: ReadableStream<string> }) =>
+            persistStream(streamId, copy),
+        }
+      : {}),
+  })
+
+  async function executeTurn(writer: UIMessageStreamWriter) {
+    const mode = turnMode
+    const lastUserMessage = userMessage
+    const recorder = createAssistantRecorder()
+    const wrappedWriter = wrapWriter(writer, recorder, requestSignal)
+
+    writer.write({ type: "start" })
+
+    // Send the conversation id to the client as a transient data event so
+    // the client can update the URL without persisting an extra part. The
+    // initial title (extracted from the first user message) tags along so
+    // the sidebar can show the new conversation immediately without an RSC
+    // refresh — the AI-generated title arrives later via the title event.
+    if (createdNewConversation) {
+      writer.write(
+        dataPart("conversation-id", {
+          id: newConversationId,
+          title: createdTitle,
+        }),
+      )
+    }
+
+    // Yeni sohbet için: AI başlığını ana cevap stream'i ile paralel üret ve
+    // hazır olduğunda hem DB'ye yaz hem client'a transient event olarak emit
+    // et. Hata olursa sohbet yine çalışsın — başlık silently fallback'e düşer
+    // (createConversation'ın yazdığı extract title DB'de zaten var).
+    //
+    // Görsel modunda başlık vision sonucuna bağlı (receipt → "Fiş analizi",
+    // food → "<dishName> malzemeleri", unknown → "Görsel analizi"). Bu yüzden
+    // text modunda paralel üretilir; görsel modunda runAssistantTurn vision
+    // bittikten sonra `onImageKind` ile başlığı bildirir.
+    let titlePromise: Promise<void> = Promise.resolve()
+    const emitTitleIfNew = async (title: string) => {
+      if (!createdNewConversation) return
+      try {
+        await setConversationTitle(newConversationId, userId, title)
+      } catch (err) {
+        logError("[assistant/chat] title persist failed", err)
+      }
+      writer.write(dataPart("conversation-title", { id: newConversationId, title }))
+    }
+
+    if (createdNewConversation && mode.kind === "text") {
+      titlePromise = (async () => {
+        try {
+          const title = await generateChatTitle(mode.text, {
+            signal: requestSignal,
+          })
+          await emitTitleIfNew(title)
+        } catch (err) {
+          if (!isAbortError(err)) {
+            logError("[assistant/chat] title generation failed", err)
+          }
+        }
+      })()
+    }
+
+    const handleImageKind = createdNewConversation
+      ? async (
+          kind: ImageAnalysis["kind"],
+          analysis?: ImageAnalysis,
+        ) => {
+          const title =
+            kind === "receipt"
+              ? "Fiş analizi"
+              : kind === "food" && analysis?.food?.dishName
+                ? `${analysis.food.dishName} malzemeleri`
+                : "Görsel analizi"
+          await emitTitleIfNew(title)
+        }
+      : undefined
+
+    let turn: TurnResult
+    try {
+      const [result] = await Promise.all([
+        runAssistantTurn({
+          writer: wrappedWriter,
+          mode,
+          history,
+          previousItems,
+          carried,
+          loc,
+          userId,
+          onImageKind: handleImageKind,
+          onAiCall: markAiCalled,
+          signal: requestSignal,
+        }),
+        titlePromise,
+      ])
+      turn = result
+    } catch (err) {
+      // Sert hata (örn. lookupProducts exception) çıktı üretilmeden düştü →
+      // rezerve edilen slotu iade et, sonra hatayı stream onError'a ilet.
+      // İptal kaynaklı hatalar refundReservation içinde elenir.
+      await refundReservation(err)
+      throw err
+    }
+    // Turn içeride yakalanan bir sert AI hatasıyla (model 503/429, parse
+    // exception) bittiyse de slotu iade et — başarısız istek kotayı yakmasın.
+    // runAssistantTurn iptali `hardError` saymaz (bkz. isAbortError).
+    if (turn.hardError) {
+      await refundReservation()
+    }
+
+    // Kullanıcı Stop'a bastıysa istemci bağlantıyı kesti: kayıt, istemcinin
+    // o ana kadar gördüğüyle aynı olsun (wrapWriter iptalden sonrasını
+    // yazmıyor) ve turun yarıda kaldığı işaretlensin. Aksi halde sayfa
+    // yenilenince durdurulan cevap tamamlanmış gibi geri gelirdi.
+    const stopped = requestSignal.aborted
+    if (stopped && !aiCalled) await refundReservation()
+    // Persist the assistant message before signalling finish.
+    const parts = stopped ? recorder.finalizeStopped() : recorder.finalize()
+    if (parts.length > 0) {
+      try {
+        await appendMessages(newConversationId, userId, [
+          { role: "assistant", parts },
+        ])
+      } catch (err) {
+        logError("[assistant/chat] assistant message persist failed", err)
+      }
+    }
+
+    // Sidebar ikon durumunu yaz ve client'a transient event olarak ilet —
+    // store anında güncellensin (RSC refresh gerektirmeden). Turn bir onay
+    // kartında bittiyse "awaiting", terminal sonuçta bittiyse "completed".
+    const status: ConversationStatus = stopped
+      ? statusAfterStop(parts, approvalKind(lastUserMessage) !== null)
+      : turn.awaiting
+        ? "awaiting"
+        : "completed"
+    try {
+      await setConversationStatus(newConversationId, userId, status)
+    } catch (err) {
+      logError("[assistant/chat] status persist failed", err)
+    }
+    writer.write(dataPart("conversation-status", { id: newConversationId, status }))
+
+    writer.write({ type: "finish" })
+  }
 }
 
 function findLastUserMessage(messages: UIMessage[]): UIMessage | null {
@@ -808,6 +877,7 @@ async function runAssistantTurn({
   loc,
   userId,
   onImageKind,
+  onAiCall,
   signal,
 }: {
   writer: WriterLike
@@ -825,6 +895,8 @@ async function runAssistantTurn({
     kind: ImageAnalysis["kind"],
     analysis?: ImageAnalysis,
   ) => Promise<void> | void
+  /** Onay turunda eşleştirme modeli başladı (iade kuralı). */
+  onAiCall: () => void
   signal?: AbortSignal
 }): Promise<TurnResult> {
   // İstek iptal sinyalini tüm LLM çağrılarına taşı — abort'ta boşa token yanmasın.
@@ -935,7 +1007,7 @@ async function runAssistantTurn({
       webCtx(userId),
       { items: p.items, purchaseDate: p.purchaseDate },
       parsedItems,
-      { loc, ai: aiOpts, onProgress: lookupProgress(writer, lookupCallId) },
+      { loc, ai: aiOpts, onProgress: lookupProgress(writer, lookupCallId, onAiCall) },
     )
     if (!result) return STOPPED_TURN
     const { matches, summary, comparison } = result
@@ -984,7 +1056,7 @@ async function runAssistantTurn({
       loc,
       ai: aiOpts,
       carried,
-      onProgress: lookupProgress(writer, lookupCallId),
+      onProgress: lookupProgress(writer, lookupCallId, onAiCall),
     })
     if (!result) return STOPPED_TURN
     const { matches, summary } = result
@@ -1065,8 +1137,9 @@ function perStepDelay(gaps: number, baseMs: number, budgetMs: number): number {
 }
 
 // Geçici ilerleme olayı; akış kapanmışsa yazma hatası aramayı düşürmesin.
-function lookupProgress(writer: WriterLike, id: string) {
+function lookupProgress(writer: WriterLike, id: string, onAiCall: () => void) {
   return (p: LookupProgress) => {
+    if (p.phase === "match") onAiCall()
     try {
       writer.write(dataPart("lookup-progress", { id, ...p }))
     } catch {}

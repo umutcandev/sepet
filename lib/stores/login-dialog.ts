@@ -36,8 +36,8 @@ export const loginDialog = {
     update(open ? { ...state, open } : CLOSED)
   },
   /** Modalı 2FA aşamasında, bu pending token'la aç. */
-  openTwoFactor(pendingToken: string) {
-    update({ open: true, pendingToken, returnTo: null })
+  openTwoFactor(pendingToken: string, returnTo?: string | null) {
+    update({ open: true, pendingToken, returnTo: returnTo ?? null })
   },
   subscribe(l: Listener) {
     listeners.add(l)

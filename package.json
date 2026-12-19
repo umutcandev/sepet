@@ -12,6 +12,8 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "velite build && tsc --noEmit",
     "test": "tsx --import ./scripts/server-only-stub.mjs --test \"lib/**/*.test.ts\"",
+    "api:schemas": "tsx scripts/build-api-schemas.ts",
+    "api:fixtures": "tsx scripts/build-chat-fixtures.ts",
     "eval:capture": "tsx --env-file=.env.local scripts/capture-candidates.ts",
     "eval:sheet": "tsx scripts/render-taxonomy-sheet.ts",
     "eval:build": "tsx scripts/build-golden-cases.ts",
@@ -26,6 +28,7 @@
     "@ai-sdk/react": "^3.0.179",
     "@auth/drizzle-adapter": "^1.11.3",
     "@aws-sdk/client-s3": "^3.1045.0",
+    "@aws-sdk/s3-request-presigner": "^3.1045.0",
     "@base-ui/react": "^1.4.1",
     "@lisse/react": "^0.7.2",
     "@modelcontextprotocol/server": "^2.5.0",
@@ -69,6 +72,7 @@
     "react-dom": "^19.2.4",
     "react-resizable-panels": "^4.11.0",
     "recharts": "3.8.0",
+    "resumable-stream": "^2.2.13",
     "shadcn": "^4.21.1",
     "shadow-plugin": "^2.1.0",
     "sharp": "^0.35.5",
@@ -132,6 +136,9 @@
         "@simplewebauthn/browser": "14",
         "@simplewebauthn/server": "14"
       }
+    },
+    "patchedDependencies": {
+      "resumable-stream@2.2.13": "patches/resumable-stream@2.2.13.patch"
     }
   }
 }

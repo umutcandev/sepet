@@ -1,0 +1,6 @@
+data: {"type":"start","messageId":"msg-error"}
+
+data: {"type":"error","errorText":"Asistan şu an cevap veremiyor. Lütfen biraz sonra tekrar deneyin."}
+
+data: [DONE]
+

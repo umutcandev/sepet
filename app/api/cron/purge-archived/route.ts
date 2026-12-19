@@ -21,7 +21,8 @@ import { deletePolarCustomer } from "@/lib/polar/account"
 import {
   deleteObjectsByKeys,
   deleteUserStorage,
-  listReceiptObjectsPage,
+  listObjectsPage,
+  publicUrlForKey,
 } from "@/lib/storage/r2"
 import { redis } from "@/lib/redis"
 import { DCR_UNUSED_TTL_DAYS } from "@/lib/oauth/config"
@@ -35,7 +36,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const GRACE_DAYS = 14
 const SESSION_RETENTION_DAYS = 90
 
-// ─── Yetim fiş görseli temizliği ───
+// ─── Yetim fiş görseli ve avatar temizliği ───
 // /api/receipts/upload görseli R2'ye yazar, ama kullanıcı hiç göndermeden
 // vazgeçerse hiçbir yerde referansı olmaz ve nesne sonsuza dek kalır.
 //
@@ -50,7 +51,10 @@ const ORPHAN_MIN_AGE_MS = 7 * 24 * 60 * 60 * 1000
 // Cron'un 60 sn bütçesi içinde kalmak için tarama sayfa sayfa yapılır; imleç
 // Redis'te tutulur ve bir sonraki çalıştırma kaldığı yerden devam eder. Liste
 // bitince imleç silinir → ertesi gün baştan tarar.
-const ORPHAN_CURSOR_KEY = "cron:receipts:orphan-cursor"
+const ORPHAN_CURSOR_KEYS = {
+  "receipts/": "cron:receipts:orphan-cursor",
+  "avatars/": "cron:avatars:orphan-cursor",
+} as const
 const ORPHAN_CURSOR_TTL = 60 * 60 * 24 * 7
 const ORPHAN_PAGES_PER_RUN = 3
 const ORPHAN_PAGE_SIZE = 1000
@@ -141,17 +145,37 @@ async function deleteOrphansIn(keys: string[]): Promise<number> {
   return orphans.length
 }
 
-async function purgeOrphanReceiptObjects(): Promise<{
-  scanned: number
-  deleted: number
-}> {
-  let cursor = (await redis.get<string>(ORPHAN_CURSOR_KEY)) ?? undefined
+// Avatarın tek referansı users.customImage: yüklenip hiç ayarlanmayan ya da
+// yarıda bırakılan (uygulamada complete sonrası /me/avatar çağrılmayan) nesne.
+async function deleteOrphanAvatarsIn(keys: string[]): Promise<number> {
+  if (keys.length === 0) return 0
+  const used = new Set<string>()
+  for (let i = 0; i < keys.length; i += 500) {
+    const urls = keys.slice(i, i + 500).map(publicUrlForKey)
+    const rows = await db
+      .select({ url: users.customImage })
+      .from(users)
+      .where(inArray(users.customImage, urls))
+    for (const r of rows) if (r.url) used.add(r.url)
+  }
+  const orphans = keys.filter((k) => !used.has(publicUrlForKey(k)))
+  await deleteObjectsByKeys(orphans)
+  return orphans.length
+}
+
+async function sweepOrphans(
+  prefix: "receipts/" | "avatars/",
+  deleteIn: (keys: string[]) => Promise<number>,
+): Promise<{ scanned: number; deleted: number }> {
+  const cursorKey = ORPHAN_CURSOR_KEYS[prefix]
+  let cursor = (await redis.get<string>(cursorKey)) ?? undefined
   const cutoff = Date.now() - ORPHAN_MIN_AGE_MS
   let scanned = 0
   let deleted = 0
 
   for (let page = 0; page < ORPHAN_PAGES_PER_RUN; page++) {
-    const { objects, nextStartAfter } = await listReceiptObjectsPage({
+    const { objects, nextStartAfter } = await listObjectsPage({
+      prefix,
       startAfter: cursor,
       maxKeys: ORPHAN_PAGE_SIZE,
     })
@@ -161,16 +185,16 @@ async function purgeOrphanReceiptObjects(): Promise<{
     const candidates = objects
       .filter((o) => o.lastModified != null && o.lastModified.getTime() < cutoff)
       .map((o) => o.key)
-    deleted += await deleteOrphansIn(candidates)
+    deleted += await deleteIn(candidates)
 
     if (!nextStartAfter) {
-      await redis.del(ORPHAN_CURSOR_KEY)
+      await redis.del(cursorKey)
       return { scanned, deleted }
     }
     cursor = nextStartAfter
   }
 
-  await redis.set(ORPHAN_CURSOR_KEY, cursor, { ex: ORPHAN_CURSOR_TTL })
+  await redis.set(cursorKey, cursor, { ex: ORPHAN_CURSOR_TTL })
   return { scanned, deleted }
 }
 
@@ -226,7 +250,7 @@ export async function GET(req: Request) {
     // Canlı token'ı kalmamış ve 60 gündür kullanılmayan izin 10'luk sınırı doldurmasın.
     const nowIso = new Date().toISOString()
     const idleIso = new Date(Date.now() - 60 * DAY_MS).toISOString()
-    await db
+    const expired = await db
       .update(oauthGrants)
       .set({ revokedAt: new Date(), revokedReason: "expired" })
       .where(
@@ -236,6 +260,15 @@ export async function GET(req: Request) {
           sql`NOT EXISTS (SELECT 1 FROM ${oauthTokens} WHERE ${oauthTokens.grantId} = ${oauthGrants.id} AND ${oauthTokens.expiresAt} > ${nowIso})`,
         ),
       )
+      .returning({ sessionId: oauthGrants.sessionId })
+    // Uygulama girişi: oturumu Oturumlar listesinde açık kalmasın.
+    const appSessions = expired.flatMap((g) => (g.sessionId ? [g.sessionId] : []))
+    if (appSessions.length > 0) {
+      await db
+        .update(userSessions)
+        .set({ revokedAt: new Date() })
+        .where(and(inArray(userSessions.id, appSessions), isNull(userSessions.revokedAt)))
+    }
     await db.delete(oauthGrants).where(lt(oauthGrants.revokedAt, sessionCutoff))
   } catch (err) {
     console.error("[cron/purge-archived] mcp cleanup failed", err)
@@ -267,11 +300,18 @@ export async function GET(req: Request) {
   // Hesap purge'ünden SONRA çalışır: silinen hesapların nesneleri
   // deleteUserStorage ile zaten gitti, burada gereksiz yere taranmazlar.
   // Tarama hata verirse cron'un asıl işi (hesap purge) başarılı sayılmalı.
-  let orphans = { scanned: 0, deleted: 0 }
-  try {
-    orphans = await purgeOrphanReceiptObjects()
-  } catch (err) {
-    console.error("[cron/purge-archived] yetim fiş taraması başarısız", err)
+  const orphans = { scanned: 0, deleted: 0 }
+  for (const [prefix, deleteIn] of [
+    ["receipts/", deleteOrphansIn],
+    ["avatars/", deleteOrphanAvatarsIn],
+  ] as const) {
+    try {
+      const r = await sweepOrphans(prefix, deleteIn)
+      orphans.scanned += r.scanned
+      orphans.deleted += r.deleted
+    } catch (err) {
+      console.error(`[cron/purge-archived] yetim ${prefix} taraması başarısız`, err)
+    }
   }
 
   return NextResponse.json({

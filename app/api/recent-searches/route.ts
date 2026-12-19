@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/auth"
+import { getActor } from "@/lib/auth/actor"
 import {
   RECENT_SEARCH_LIMIT,
   addRecentSearches,
@@ -12,20 +12,19 @@ export const dynamic = "force-dynamic"
 
 const NO_STORE = { "Cache-Control": "private, no-store" }
 
-async function userId() {
-  const session = await auth()
-  return session?.user?.id ?? null
+async function userId(request: Request) {
+  return (await getActor(request))?.userId ?? null
 }
 
-export async function GET() {
-  const id = await userId()
+export async function GET(request: Request) {
+  const id = await userId(request)
   if (!id) return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   return NextResponse.json({ items: await listRecentSearches(id) }, { headers: NO_STORE })
 }
 
 // Tarayıcıda kalan eski aramaları hesaba taşımak için toplu ekleme.
 export async function POST(request: Request) {
-  const id = await userId()
+  const id = await userId(request)
   if (!id) return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   const body: unknown = await request.json().catch(() => null)
   const queries =
@@ -40,7 +39,7 @@ export async function POST(request: Request) {
 
 // Yalnız tek arama silinir; boş `q` hiçbir şeyi silmez.
 export async function DELETE(request: Request) {
-  const id = await userId()
+  const id = await userId(request)
   if (!id) return NextResponse.json({ error: "unauthorized" }, { status: 401 })
   const q = new URL(request.url).searchParams.get("q")?.trim()
   if (!q) return NextResponse.json({ error: "missing_query" }, { status: 400 })

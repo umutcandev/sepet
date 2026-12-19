@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button"
 import { SettingsDialog } from "@/components/settings/settings-dialog"
 import { SUBSCRIPTIONS_OPEN } from "@/lib/billing"
 import { useRequireAuth } from "@/lib/hooks/use-require-auth"
+import { useIsAppClient } from "@/lib/stores/app-client"
 import { useRequireLocation } from "@/lib/hooks/use-require-location"
 import { useCurrentUser } from "@/components/providers/session-provider"
 import { assistantTitle } from "@/lib/stores/assistant-title"
@@ -1082,7 +1083,8 @@ function QuotaExceededCard({
   plan: string | null
 }) {
   // Pro'da da aylık sınır var; yükseltme önerisi yalnız ücretsiz planda.
-  const canUpgrade = SUBSCRIPTIONS_OPEN && plan !== "pro"
+  const appClient = useIsAppClient()
+  const canUpgrade = SUBSCRIPTIONS_OPEN && plan !== "pro" && !appClient
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const metricLabel =
     metric === "imageAnalyses" ? "görsel analizi" : "metin mesajı"
@@ -1104,7 +1106,7 @@ function QuotaExceededCard({
             {resetLabel
               ? `Kotan ${resetLabel} tarihinde yenilenecek.`
               : "Kotan gelecek ay yenilenecek."}
-            {plan === "pro"
+            {plan === "pro" || appClient
               ? null
               : canUpgrade
                 ? " Daha fazlasına ihtiyacın varsa Pro'ya geçebilirsin."

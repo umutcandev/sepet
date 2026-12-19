@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto"
 import { after } from "next/server"
 import { and, eq, gt, isNull, lt } from "drizzle-orm"
 
-import { db, oauthGrants, oauthTokens, users } from "@/lib/db"
+import { db, oauthGrants, oauthTokens, userSessions, users } from "@/lib/db"
 import { redis } from "@/lib/redis"
 import { hashSecret } from "@/lib/auth/codes"
 import {
@@ -12,25 +12,23 @@ import {
   REFRESH_TOKEN_TTL_S,
   type Scope,
 } from "./config"
-import { ACCESS_CACHE_PREFIX, revokeGrants, touchGrant } from "./grants"
+import { revokeGrants, touchGrant } from "./grants"
+import {
+  ACCESS_CACHE_PREFIX,
+  ACCESS_PREFIX,
+  acceptAccess,
+  lookupAccess,
+  type AccessContext,
+} from "./access"
+
+export type { AccessContext } from "./access"
 
 // Opak token'lar: yalnız HMAC'i saklanır. Erişim token'ı 1 saat, yenileme
 // token'ı 60 gün ve her kullanımda döner; eski yenileme token'ı yeniden
 // gelirse (çalıntı) izin tümden kapatılır.
 
-const ACCESS_PREFIX = "sp_at_"
 const REFRESH_PREFIX = "sp_rt_"
-const CACHE_TTL_S = 60
 const REUSE_GRACE_MS = 30_000
-
-export type AccessContext = {
-  userId: string
-  grantId: string
-  clientId: string
-  clientName: string
-  scopes: Scope[]
-  expiresAt: number
-}
 
 export type TokenResponse = {
   access_token: string
@@ -85,50 +83,32 @@ export async function issueTokens(input: {
   }
 }
 
-/** Her MCP isteğinde: izin açık, hesap arşivsiz, kaynak bu sunucu. */
-export async function verifyAccessToken(token: string): Promise<AccessContext | null> {
-  if (!token.startsWith(ACCESS_PREFIX) || token.length > 128) return null
-  const hash = hashSecret(token)
-  const cacheKey = ACCESS_CACHE_PREFIX + hash
-
-  const cached = await redis.get<AccessContext>(cacheKey).catch(() => null)
-  if (cached && cached.expiresAt * 1000 > Date.now()) return cached
-
+// Oturum Ayarlar'dan kapatılmış ya da (geçiş anahtarı silinince) satırı silinmiş olabilir.
+async function sessionAlive(sessionId: string): Promise<boolean> {
   const [row] = await db
-    .select({
-      grantId: oauthGrants.id,
-      userId: oauthGrants.userId,
-      clientId: oauthGrants.clientId,
-      clientName: oauthGrants.clientName,
-      scopes: oauthGrants.scopes,
-      resource: oauthGrants.resource,
-      expiresAt: oauthTokens.expiresAt,
-    })
-    .from(oauthTokens)
-    .innerJoin(oauthGrants, eq(oauthGrants.id, oauthTokens.grantId))
-    .innerJoin(users, eq(users.id, oauthGrants.userId))
-    .where(
-      and(
-        eq(oauthTokens.tokenHash, hash),
-        eq(oauthTokens.kind, "access"),
-        gt(oauthTokens.expiresAt, new Date()),
-        isNull(oauthGrants.revokedAt),
-        isNull(users.archivedAt),
-      ),
-    )
+    .select({ revokedAt: userSessions.revokedAt })
+    .from(userSessions)
+    .where(eq(userSessions.id, sessionId))
     .limit(1)
-  if (!row || row.resource !== MCP_RESOURCE) return null
+  return Boolean(row && !row.revokedAt)
+}
 
-  const ctx: AccessContext = {
-    userId: row.userId,
-    grantId: row.grantId,
-    clientId: row.clientId,
-    clientName: row.clientName,
-    scopes: row.scopes as Scope[],
-    expiresAt: Math.floor(row.expiresAt.getTime() / 1000),
+/** Kaynak ayrımı: MCP token'ı uygulama API'sinde, uygulama token'ı MCP'de geçmez. */
+export async function verifyAccessToken(
+  token: string,
+  expectedResource: string = MCP_RESOURCE,
+): Promise<AccessContext | null> {
+  const found = await lookupAccess(token)
+  if (!found || !acceptAccess(found.ctx, expectedResource, true)) return null
+  const { ctx } = found
+  // Önbellekten gelen token'da da: oturum bu arada kapatılmış ya da silinmiş olabilir.
+  if (ctx.sessionId && !found.fromDb) {
+    if (!acceptAccess(ctx, expectedResource, await sessionAlive(ctx.sessionId))) {
+      await redis.del(ACCESS_CACHE_PREFIX + hashSecret(token)).catch(() => {})
+      return null
+    }
   }
-  await redis.set(cacheKey, ctx, { ex: CACHE_TTL_S }).catch(() => {})
-  after(() => touchGrant(row.grantId))
+  after(() => touchGrant(ctx.grantId))
   return ctx
 }
 
@@ -182,15 +162,24 @@ export async function rotateRefreshToken(
 
   const [grant] = await db
     .select({
+      userId: oauthGrants.userId,
       clientId: oauthGrants.clientId,
       scopes: oauthGrants.scopes,
       archivedAt: users.archivedAt,
+      sessionId: oauthGrants.sessionId,
+      sessionRevokedAt: userSessions.revokedAt,
     })
     .from(oauthGrants)
     .innerJoin(users, eq(users.id, oauthGrants.userId))
+    .leftJoin(userSessions, eq(userSessions.id, oauthGrants.sessionId))
     .where(and(eq(oauthGrants.id, claimed.grantId), isNull(oauthGrants.revokedAt)))
     .limit(1)
   if (!grant || grant.clientId !== clientId || grant.archivedAt) {
+    return { ok: false, error: "invalid_grant" }
+  }
+  // Web'den (şifre değişikliği, bağlı hesap kaldırma…) kapatılan oturum: izin de düşer.
+  if (grant.sessionId && grant.sessionRevokedAt) {
+    await revokeGrants(grant.userId, [claimed.grantId], "session_revoked")
     return { ok: false, error: "invalid_grant" }
   }
 
@@ -200,6 +189,13 @@ export async function rotateRefreshToken(
       scopes: grant.scopes as Scope[],
       familyId: claimed.familyId,
     })
+    if (grant.sessionId) {
+      await db
+        .update(userSessions)
+        .set({ lastSeenAt: new Date() })
+        .where(eq(userSessions.id, grant.sessionId))
+        .catch(() => {})
+    }
     return { ok: true, tokens }
   } catch (err) {
     // Neon HTTP'de transaction yok: yeni token yazılamadıysa eskisi yeniden kullanılabilsin.
@@ -218,12 +214,23 @@ export async function revokeToken(token: string, clientId: string): Promise<void
   const hash = hashSecret(token)
   // Başka istemcinin token'ı sessizce yok sayılır (RFC 7009).
   const [row] = await db
-    .select({ kind: oauthTokens.kind, familyId: oauthTokens.familyId })
+    .select({
+      kind: oauthTokens.kind,
+      familyId: oauthTokens.familyId,
+      grantId: oauthTokens.grantId,
+      userId: oauthGrants.userId,
+      sessionId: oauthGrants.sessionId,
+    })
     .from(oauthTokens)
     .innerJoin(oauthGrants, eq(oauthGrants.id, oauthTokens.grantId))
     .where(and(eq(oauthTokens.tokenHash, hash), eq(oauthGrants.clientId, clientId)))
     .limit(1)
   if (!row) return
+  // Uygulamadan çıkış: izin ve cihaz oturumu birlikte kapanır.
+  if (row.sessionId) {
+    await revokeGrants(row.userId, [row.grantId], "signed_out")
+    return
+  }
   if (row.kind === "access") {
     await redis.del(ACCESS_CACHE_PREFIX + hash).catch(() => {})
     await db.delete(oauthTokens).where(eq(oauthTokens.tokenHash, hash))

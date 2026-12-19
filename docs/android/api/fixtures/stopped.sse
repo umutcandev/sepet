@@ -1,0 +1,12 @@
+data: {"type":"start","messageId":"msg-stopped"}
+
+data: {"type":"tool-input-available","toolCallId":"fx0014","toolName":"lookupProducts","input":{"items":[]}}
+
+data: {"type":"data-lookup-progress","data":{"id":"fx0014","phase":"search","done":3,"total":12},"transient":true}
+
+data: {"type":"data-conversation-status","data":{"id":"0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e","status":"awaiting"},"transient":true}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

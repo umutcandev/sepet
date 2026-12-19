@@ -19,6 +19,16 @@ export const MCP_RESOURCE = (process.env.MCP_RESOURCE_URL?.trim() || defaultReso
 )
 export const MCP_HOST = new URL(MCP_RESOURCE).host
 
+/** Mobil uygulama API'sinin kaynak kimliği; MCP token'ı burada, bu token MCP'de geçmez. */
+export const APP_API_RESOURCE = (process.env.APP_API_RESOURCE?.trim() || `${ISSUER}/api`).replace(
+  /\/+$/,
+  "",
+)
+
+export function normalizeResource(raw: string): string {
+  return raw.replace(/\/+$/, "")
+}
+
 export const SCOPES = [
   "prices",
   "account.read",

@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server"
 
-import { auth } from "@/auth"
+import { requireActor } from "@/lib/auth/actor"
 import { reverseGeocode } from "@/lib/geo/reverse-geocode"
 
 export const runtime = "nodejs"
 
 export async function GET(request: Request) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
+  const actor = await requireActor(request)
+  if (actor instanceof Response) return actor
 
   const url = new URL(request.url)
   const lat = Number(url.searchParams.get("lat"))

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/auth"
+import { requireActor } from "@/lib/auth/actor"
 import { nearbyDepots } from "@/lib/kiler/api"
 import { routeStatusOf } from "@/lib/kiler/client"
 
@@ -10,10 +10,8 @@ export type { NearbyDepot } from "@/lib/kiler/api"
 const clampDistance = (n: number) => Math.min(10, Math.max(1, Math.round(n)))
 
 export async function GET(request: Request) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
+  const actor = await requireActor(request)
+  if (actor instanceof Response) return actor
 
   const url = new URL(request.url)
   const lat = Number(url.searchParams.get("lat"))
