@@ -16,21 +16,31 @@ function u32be(b: Uint8Array, i: number): number {
   return ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0
 }
 
+// Sıkıştırılmış veride 0xFF hep 0x00 ya da RST (D0-D7) ile gelir; başka bir FFxx bir işaretçidir.
+function skipScan(b: Uint8Array, i: number): number {
+  while (i + 1 < b.length) {
+    if (b[i] === 0xff && b[i + 1] !== 0x00 && (b[i + 1] < 0xd0 || b[i + 1] > 0xd7)) return i
+    i++
+  }
+  return b.length
+}
+
+// Dosyanın tamamı gezilir: taramalar arasındaki APPn de, EOI'den sonra eklenmiş veri de görülür.
 function jpeg(b: Uint8Array): MetadataCheck {
   let i = 2
-  while (i + 4 <= b.length) {
+  while (i + 2 <= b.length) {
     if (b[i] !== 0xff) return "unknown"
     const marker = b[i + 1]
     if (marker === 0xff) {
       i += 1
       continue
     }
-    // Görüntü verisi başladı: APPn bölümleri hep bundan önce gelir.
-    if (marker === 0xda || marker === 0xd9) return "clean"
+    if (marker === 0xd9) return i + 2 === b.length ? "clean" : "unknown"
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
       i += 2
       continue
     }
+    if (i + 4 > b.length) return "unknown"
     const len = (b[i + 2] << 8) | b[i + 3]
     if (len < 2) return "unknown"
     if (marker === 0xe1) {
@@ -38,10 +48,11 @@ function jpeg(b: Uint8Array): MetadataCheck {
         return "metadata"
       }
     }
-    // APP13: Photoshop/IPTC. APP2 MPF: ikincil görüntüler (EXIF'leriyle) SOS'tan sonra gelir.
+    // APP13: Photoshop/IPTC. APP2 MPF: ikincil görüntüler (EXIF'leriyle) EOI'den sonra gelir.
     if (marker === 0xed) return "metadata"
     if (marker === 0xe2 && ascii(b, i + 4, 4) === "MPF\0") return "metadata"
     i += 2 + len
+    if (marker === 0xda) i = skipScan(b, i)
   }
   return "unknown"
 }
@@ -85,7 +96,7 @@ function webp(b: Uint8Array): MetadataCheck {
   return "clean"
 }
 
-/** JPEG için dosyanın başı, PNG/WebP için dosyanın tamamı. */
+/** Dosyanın tamamı verilir. */
 export function embeddedMetadata(bytes: Uint8Array, type: ImageType): MetadataCheck {
   if (type === "image/jpeg") return jpeg(bytes)
   if (type === "image/png") return png(bytes)

@@ -72,7 +72,7 @@
     "react-dom": "^19.2.4",
     "react-resizable-panels": "^4.11.0",
     "recharts": "3.8.0",
-    "resumable-stream": "^2.2.13",
+    "resumable-stream": "2.2.13",
     "shadcn": "^4.21.1",
     "shadow-plugin": "^2.1.0",
     "sharp": "^0.35.5",

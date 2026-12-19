@@ -12,7 +12,7 @@ export const POST = withActor<{ kind: string }>(async (req, actor, params) => {
   const body = await readBody(req, uploadSignSchema)
   if (!body.ok) return body.res
   const res = await signUpload({ userId: actor.userId, kind, ...body.data })
-  if (!res.ok) return fail("invalid_upload", res.status, res.message)
+  if (!res.ok) return fail(res.error, res.status, res.message)
   const { ok: _ok, ...data } = res
   return ok(data, 201)
 })

@@ -12,7 +12,18 @@ const seg = (marker: number, payload: Array<number[] | string>) => {
   return [0xff, marker, len >> 8, len & 0xff, ...body]
 }
 
-const SOS = [0xff, 0xda, 0x00, 0x02]
+// SOS başlığı + sıkıştırılmış veri (doldurulmuş 0xFF00 ve RST dahil) + EOI.
+const SCAN = [0xff, 0xda, 0x00, 0x02, 0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56]
+const EOI = [0xff, 0xd9]
+const SOS = [...SCAN, ...EOI]
+
+test("JPEG: EOI'den sonra veri, taramalar arası EXIF ve EOI'siz dosya", () => {
+  const exif = seg(0xe1, ["Exif\0\0", [0x4d, 0x4d]])
+  assert.equal(embeddedMetadata(bytes([0xff, 0xd8], SCAN, EOI, [0xff, 0xd8], exif, SOS), "image/jpeg"), "unknown")
+  assert.equal(embeddedMetadata(bytes([0xff, 0xd8], SCAN, exif, SCAN, EOI), "image/jpeg"), "metadata")
+  assert.equal(embeddedMetadata(bytes([0xff, 0xd8], SCAN), "image/jpeg"), "unknown")
+  assert.equal(embeddedMetadata(bytes([0xff, 0xd8], SCAN, SCAN, EOI), "image/jpeg"), "clean")
+})
 
 test("JPEG: APP0 (JFIF) temiz, APP1 Exif ve XMP metadata, APP13 IPTC metadata", () => {
   const jfif = seg(0xe0, ["JFIF\0", [1, 1, 0, 0, 1, 0, 1, 0, 0]])

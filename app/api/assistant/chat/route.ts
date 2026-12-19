@@ -65,8 +65,8 @@ import {
   clearActiveStream,
   createConversation,
   getConversation,
+  claimActiveStream,
   getConversationMeta,
-  setActiveStream,
   titleFromMessage,
 } from "@/lib/services/conversations"
 import {
@@ -268,7 +268,7 @@ export async function POST(req: Request) {
     }
     const msg = turn.data.message
     clientMessageId = isApp ? msg.id : undefined
-    messages = [...history, { ...msg, id: msg.id ?? nanoid() } as UIMessage]
+    messages = [...history, { ...msg } as UIMessage]
   }
   if (!messages || messages.length === 0) {
     return NextResponse.json({ error: "no_messages" }, { status: 400 })
@@ -385,20 +385,41 @@ export async function POST(req: Request) {
     }
   }
 
-  // Uygulama: tur sürerken aynı sohbette ikinci tur açılmaz (ilki durdurulamaz hale gelirdi);
-  // yanıtı kaybedip aynı mesajı yeniden gönderen istemci ikinci kota harcamaz.
-  if (isApp && conversationId) {
-    const meta = await getConversationMeta(actor.ctx, conversationId)
-    if (meta?.activeStreamId) {
+  // Uygulama: tur slotu kota rezervasyonundan önce atomik alınır; aynı sohbette ikinci tur
+  // açılmaz (ilki durdurulamaz/sürdürülemez hale gelirdi). Aynı mesajın tekrarı ikinci kota harcamaz.
+  const streamId = isApp ? nanoid() : null
+  const claimTurn = async (id: string): Promise<Response | null> => {
+    if (!streamId) return null
+    let claimed: boolean
+    try {
+      claimed = await claimActiveStream(actor.ctx, id, streamId)
+    } catch (err) {
+      logError("[assistant/chat] turn claim failed", err)
       return NextResponse.json(
-        { error: "turn_in_progress", streamId: meta.activeStreamId },
-        { status: 409 },
+        { error: "temporarily_unavailable" },
+        { status: 503, headers: { "Retry-After": "2" } },
       )
     }
+    if (claimed) return null
+    const meta = await getConversationMeta(actor.ctx, id).catch(() => null)
+    return NextResponse.json(
+      { error: "turn_in_progress", streamId: meta?.activeStreamId ?? null },
+      { status: 409 },
+    )
+  }
+  const releaseTurn = async () => {
+    if (streamId && conversationId) {
+      await clearActiveStream(actor.ctx, conversationId, streamId).catch(() => {})
+    }
+  }
+  if (conversationId) {
+    const blocked = await claimTurn(conversationId)
+    if (blocked) return blocked
   }
   if (clientMessageId) {
     const claim = await claimMessage(userId, clientMessageId, conversationId)
     if (!claim.ok) {
+      await releaseTurn()
       return NextResponse.json(
         { error: "duplicate_message", conversationId: claim.conversationId },
         { status: 409 },
@@ -416,9 +437,17 @@ export async function POST(req: Request) {
   // rezerve edilen slot yalnızca gerçekten AI'ya gidecek bir istekte harcanır.
   const meteredMetric: MeteredMetric =
     mode.kind === "receiptImage" ? "imageAnalyses" : "textMessages"
-  const reservation = await reserveQuota(userId, meteredMetric)
+  let reservation: Awaited<ReturnType<typeof reserveQuota>>
+  try {
+    reservation = await reserveQuota(userId, meteredMetric)
+  } catch (err) {
+    await releaseClaim()
+    await releaseTurn()
+    throw err
+  }
   if (!reservation.ok) {
     await releaseClaim()
+    await releaseTurn()
     return NextResponse.json(
       {
         error: "quota_exceeded",
@@ -450,6 +479,12 @@ export async function POST(req: Request) {
       await releaseClaim()
       throw err
     }
+    const blocked = await claimTurn(conversationId)
+    if (blocked) {
+      await refundQuota(userId, meteredMetric, reservation.period).catch(() => {})
+      await releaseClaim()
+      return blocked
+    }
   }
 
   // Persist the user message immediately so it survives a stream abort.
@@ -467,16 +502,9 @@ export async function POST(req: Request) {
 
   // İptal sinyali LLM çağrılarına bağlanır ki boşa token yanmasın. Uygulamada bağlantı kopması
   // turu durdurmaz; yalnız stop uç noktası (Redis işareti, tur başka bir fonksiyon örneğinde olabilir).
-  const streamId = isApp ? nanoid() : null
   const stopController = new AbortController()
   const requestSignal = isApp ? stopController.signal : req.signal
-  let stopWatch: (() => void) | null = null
-  if (streamId) {
-    await setActiveStream(actor.ctx, conversationId, streamId).catch((err) =>
-      logError("[assistant/chat] active stream persist failed", err),
-    )
-    stopWatch = watchStop(streamId, stopController)
-  }
+  const stopWatch = streamId ? watchStop(streamId, stopController) : null
   let finishTurn: () => void = () => {}
   const turnFinished = new Promise<void>((resolve) => {
     finishTurn = resolve

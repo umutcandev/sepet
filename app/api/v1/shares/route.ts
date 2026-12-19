@@ -13,5 +13,5 @@ export const GET = withActor(async (_req, actor) => {
 export const DELETE = withActor(async (req, actor) => {
   const q = readQuery(req, sharedLinksDeleteSchema)
   if (!q.ok) return q.res
-  return shareResponse(await unshareSharedLinks(actor.ctx, q.data.scope))
+  return shareResponse(actor.userId, await unshareSharedLinks(actor.ctx, q.data.scope))
 })

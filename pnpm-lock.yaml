@@ -178,7 +178,7 @@ importers:
         specifier: 3.8.0
         version: 3.8.0(@types/react@19.2.14)(react-dom@19.2.6(react@19.2.6))(react-is@16.13.1)(react@19.2.6)(redux@5.0.1)
       resumable-stream:
-        specifier: ^2.2.13
+        specifier: 2.2.13
         version: 2.2.13(patch_hash=2bc7e7936eb830fdd29a903d5fefc3f7e575aa4b716ca2b6b51941b3a8893c3a)
       shadcn:
         specifier: ^4.21.1

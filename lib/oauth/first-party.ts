@@ -31,6 +31,23 @@ export function firstPartyClient(clientId: string): FirstPartyClient | null {
   }
 }
 
+const FRESH_LOGIN_MS = 10 * 60_000
+
+/**
+ * Uygulama yetkilendirmesi: taze oturuma kod, eski oturuma yeniden doğrulama, oturumsuz ya da
+ * prompt=login isteğine giriş. Açık oturumu kapatan bir sonuç yok (oturum kapatma CSRF'i).
+ */
+export function firstPartyDecision(input: {
+  webSessionCreatedAt: Date | null
+  sudo: boolean
+  promptLogin: boolean
+  now?: number
+}): "code" | "reauth" | "login" {
+  if (!input.webSessionCreatedAt || input.promptLogin) return "login"
+  const age = (input.now ?? Date.now()) - input.webSessionCreatedAt.getTime()
+  return age < FRESH_LOGIN_MS || input.sudo ? "code" : "reauth"
+}
+
 export type LoginMethod = "google" | "email"
 
 export function parseLoginMethod(raw: string | null | undefined): LoginMethod | null {

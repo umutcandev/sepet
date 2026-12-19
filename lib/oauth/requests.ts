@@ -41,6 +41,8 @@ export type AuthCode = {
   codeChallenge: string
   resource: string
   scopes?: Scope[]
+  /** Yetkilendiren web oturumunun geçiş anahtarı: silinince uygulama oturumu da düşer (CASCADE). */
+  passkeyId?: string | null
 }
 
 export async function issueAuthCode(payload: AuthCode): Promise<string> {

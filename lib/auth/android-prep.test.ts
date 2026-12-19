@@ -60,6 +60,22 @@ test("first_party: yalnız mobil API kaynağı; MCP istemcisi yalnız MCP", () =
   assert.equal(parseLoginMethod("facebook"), null)
 })
 
+test("uygulama yetkilendirmesi: eski web oturumu kapatılmaz, yeniden doğrulama istenir", async () => {
+  const { firstPartyDecision } = await import("@/lib/oauth/first-party")
+  const now = Date.parse("2026-12-19T12:00:00Z")
+  const ago = (min: number) => new Date(now - min * 60_000)
+  assert.equal(firstPartyDecision({ webSessionCreatedAt: ago(2), sudo: false, promptLogin: false, now }), "code")
+  assert.equal(firstPartyDecision({ webSessionCreatedAt: ago(60), sudo: true, promptLogin: false, now }), "code")
+  assert.equal(firstPartyDecision({ webSessionCreatedAt: ago(60), sudo: false, promptLogin: false, now }), "reauth")
+  assert.equal(firstPartyDecision({ webSessionCreatedAt: ago(2), sudo: true, promptLogin: true, now }), "login")
+  assert.equal(firstPartyDecision({ webSessionCreatedAt: null, sudo: false, promptLogin: false, now }), "login")
+})
+
+test("hız sınırı: kalem seçimi ürün aramasıyla aynı sınırlayıcıda", () => {
+  assert.equal(apiLimiterFor("/api/v1/conversations/0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e/selection"), "products")
+  assert.equal(apiLimiterFor("/api/v1/conversations/x/stop"), "apiV1")
+})
+
 test("parseDeviceLabel: uygulama User-Agent'ı", () => {
   const ua = "Sepet/1.0.0 (Android 16; samsung SM-A546B)"
   assert.ok(isAppUserAgent(ua))

@@ -19,7 +19,11 @@ const TABLE: Array<[prefix: string, name: ApiLimiterName]> = [
   ["/api/v1", "apiV1"],
 ]
 
+// Kalem ürünü değiştirmek ürünleri yeniden fiyatlar: ürün aramasıyla aynı bütçe.
+const SELECTION_PATH = /^\/api\/v1\/conversations\/[^/]+\/selection$/
+
 export function apiLimiterFor(path: string): ApiLimiterName | null {
+  if (SELECTION_PATH.test(path)) return "products"
   const hit = TABLE.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))
   return hit ? hit[1] : null
 }

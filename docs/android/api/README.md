@@ -24,8 +24,9 @@ Android uygulamasının bağlandığı uçlar. İstek gövdelerinin JSON Schema'
 
 1. Custom Tab: `/oauth/authorize?response_type=code&client_id=sepet-android&redirect_uri=...&code_challenge=...&code_challenge_method=S256&state=...&resource=...&scope=...&login_method=google|email[&prompt=login]`
    - Web oturumu son 10 dakikada açıldıysa rıza ekranı olmadan koda yönlenir.
-   - Değilse (ya da `prompt=login` verildiyse) o tarayıcıdaki web oturumu kapatılır ve giriş açılır; kullanıcı hesabını burada seçer. `google` doğrudan Google'a gider, `email` e-posta formunu açar, parametresiz hâli tüm yöntemleri gösterir. Giriş bitince akış aynı isteğe döner.
-   - "Başka hesapla giriş" için `prompt=login` gönder.
+   - Daha eskiyse oturum kapatılmaz, "Kimliğini doğrula" ekranı açılır; doğrulayınca akış koda devam eder, vazgeçerse giriş ekranına geçer.
+   - Web oturumu yoksa giriş açılır: `google` doğrudan Google'a gider, `email` e-posta formunu açar, parametresiz hâli tüm yöntemleri gösterir. Giriş bitince akış aynı isteğe döner.
+   - "Başka hesapla giriş" için `prompt=login` gönder: o tarayıcının web oturumu çerezi temizlenir ve giriş açılır (Google'da hesap seçici).
 2. `POST /oauth/token` (`application/x-www-form-urlencoded`): `grant_type=authorization_code`, `code`, `code_verifier`, `client_id`, `redirect_uri`, `resource`. Bu istek bir cihaz oturumu açar; `User-Agent` bu istekten okunur.
 3. Erişim token'ı 1 saat. `grant_type=refresh_token` ile yenile; yenileme token'ı her kullanımda döner (60 gün). Eski yenileme token'ı ikinci kez kullanılırsa oturum tümden kapanır. Yenilemeleri tek bir kilit arkasında sırala: aynı token'la eşzamanlı iki yenilemeden biri `invalid_grant` alır (30 sn içinde oturum kapanmaz, kazanan isteğin token'larını kullan).
 4. Çıkış: `POST /oauth/revoke` (`token=<refresh_token>`, `client_id`). İzin ve cihaz oturumu birlikte kapanır.
@@ -76,13 +77,14 @@ Mevcut uçlar da Bearer kabul eder: `/api/products/search`, `/api/products/candi
 
 ## Görsel yükleme
 
-1. `POST /api/v1/uploads/receipt` `{ contentType, size }`. Görseli önce EXIF'siz yeniden kodla (JPEG/PNG/WebP, en fazla 8 MB).
+1. `POST /api/v1/uploads/receipt` `{ contentType, size }`. Görseli önce EXIF'siz yeniden kodla (JPEG/PNG/WebP, en fazla 8 MB). Aynı anda en fazla 5 tamamlanmamış yükleme: fazlası `429 too_many_open_uploads`.
 2. Yanıttaki `uploadUrl`'e `PUT`, `headers` aynen. 5 dakika geçerli; farklı `Content-Type` ya da boyut `403` alır.
 3. `POST /api/v1/uploads/receipt/:uploadId/complete` → `{ key, publicUrl }`. Hatalar:
    - `409 not_uploaded`: PUT henüz görünmüyor, tekrar dene.
+   - `409 changed`: dosya kontrol sırasında yeniden yüklendi; baştan yükle.
    - `415 invalid_type`: dosyanın kendisi bildirilen türde değil.
    - `422 has_metadata`: EXIF/XMP var, yeniden kodlayıp baştan yükle.
-   - `422 unreadable_image`: başlık okunamadı (bozuk dosya ya da 64 KB'ı aşan başlık bölümleri), yeniden kodlayıp baştan yükle.
+   - `422 unreadable_image`: dosya okunamadı (bozuk ya da görüntü sonrasında ek veri var), yeniden kodlayıp baştan yükle.
    - `422 size_mismatch`: boyut imzadakiyle aynı değil.
    - `404 not_found`: süresi dolmuş ya da başkasının yüklemesi.
 

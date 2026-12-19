@@ -7,7 +7,7 @@ Uygulama `POST /api/assistant/chat` yanıtını kendisi ayrıştırır. Yanıt A
 ```sh
 curl -N https://www.trysepet.com/api/assistant/chat \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"message":{"role":"user","parts":[{"type":"text","text":"2 ekmek, 1 lt süt"}]}}' > text-list.sse
+  -d '{"message":{"id":"m1","role":"user","parts":[{"type":"text","text":"2 ekmek, 1 lt süt"}]}}' > text-list.sse
 ```
 
 ## İstek
@@ -21,7 +21,7 @@ curl -N https://www.trysepet.com/api/assistant/chat \
 
 Şema `schemas/chat-turn.json`. Önceki mesajları sunucu veritabanından yükler; uygulama geçmiş göndermez ve eski biçimi (`messages` dizisi) kullanamaz (`400 invalid_payload`). Web eski biçimle çalışmaya devam eder.
 
-Her mesaja benzersiz bir `message.id` ver ve yeniden denemede aynısını gönder: yanıt kaybolup istek tekrarlanırsa ikinci tur açılmaz, `409 duplicate_message` döner.
+`message.id` zorunludur (yoksa `400 invalid_payload`). Her mesaja benzersiz bir id ver ve yeniden denemede aynısını gönder: yanıt kaybolup istek tekrarlanırsa ikinci tur açılmaz, `409 duplicate_message` döner.
 
 Kullanıcı mesajı dört türden biridir:
 

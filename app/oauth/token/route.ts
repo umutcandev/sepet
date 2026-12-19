@@ -70,6 +70,7 @@ export async function POST(req: Request) {
         clientName: fp.name,
         scopes,
         resource: fp.resource,
+        passkeyId: code.passkeyId ?? null,
         device: await readRequestDeviceInfo(),
       })
       let tokens: Awaited<ReturnType<typeof issueTokens>>

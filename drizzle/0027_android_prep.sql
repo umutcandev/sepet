@@ -7,4 +7,5 @@ EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "oauth_grant_session_idx" ON "oauth_grant" USING btree ("sessionId");--> statement-breakpoint
-ALTER TABLE "conversation" ADD COLUMN IF NOT EXISTS "activeStreamId" text;
+ALTER TABLE "conversation" ADD COLUMN IF NOT EXISTS "activeStreamId" text;--> statement-breakpoint
+ALTER TABLE "conversation" ADD COLUMN IF NOT EXISTS "activeStreamAt" timestamp;

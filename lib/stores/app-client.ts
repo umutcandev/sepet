@@ -15,9 +15,13 @@ export function markAppClient(value: string | null | undefined): void {
   for (const l of listeners) l()
 }
 
+// Adres çubuğu da senkron okunur: işaret settings-link-host'un effect'ini beklemez, düğme bir an görünmez.
 function read(): boolean {
   try {
-    return sessionStorage.getItem(KEY) === "android"
+    if (sessionStorage.getItem(KEY) === "android") return true
+    if (new URLSearchParams(window.location.search).get("istemci") !== "android") return false
+    sessionStorage.setItem(KEY, "android")
+    return true
   } catch {
     return false
   }

@@ -5,8 +5,6 @@ import { auth, signIn } from "@/auth"
 import { db, userSessions } from "@/lib/db"
 import { clearSessionCookies, hasSessionCookie } from "@/lib/auth/session-cookie"
 import { hasSudo } from "@/lib/auth/sudo"
-import { webCtx } from "@/lib/services/context"
-import { revokeSession } from "@/lib/services/sessions"
 import {
   ISSUER,
   mcpEnabled,
@@ -14,7 +12,12 @@ import {
   parseScopes,
 } from "@/lib/oauth/config"
 import { resolveClient } from "@/lib/oauth/clients"
-import { expectedResource, firstPartyClient, parseLoginMethod } from "@/lib/oauth/first-party"
+import {
+  expectedResource,
+  firstPartyClient,
+  firstPartyDecision,
+  parseLoginMethod,
+} from "@/lib/oauth/first-party"
 import { clientIp } from "@/lib/oauth/http"
 import { isValidChallenge } from "@/lib/oauth/pkce"
 import { buildRedirect, redirectMatches } from "@/lib/oauth/redirect"
@@ -24,15 +27,15 @@ import { oauthAuthorizeLimiter } from "@/lib/security/rate-limit"
 export const runtime = "nodejs"
 
 // jwt callback sid'i 60 sn'de bir kontrol eder; uzun ömürlü token vermeden önce doğrudan bakılır.
-async function sessionOpen(userId: string, sid: string): Promise<boolean> {
+async function openWebSession(userId: string, sid: string) {
   const [row] = await db
-    .select({ id: userSessions.id })
+    .select({ createdAt: userSessions.createdAt, passkeyId: userSessions.passkeyId })
     .from(userSessions)
     .where(
       and(eq(userSessions.id, sid), eq(userSessions.userId, userId), isNull(userSessions.revokedAt)),
     )
     .limit(1)
-  return Boolean(row)
+  return row ?? null
 }
 
 // İstemci ve redirect doğrulanmadan hata asla redirect_uri'ye gönderilmez;
@@ -100,42 +103,63 @@ export async function GET(req: Request) {
     return NextResponse.redirect(`${ISSUER}/?baglanti=${id}`, 303)
   }
 
-  // Birinci taraf: rıza ekranı yok, ama 60 günlük token yalnız taze girişe (sudo penceresi)
-  // verilir. Çalınmış çerez yetmez; kullanıcı hesabını giriş ekranında seçer.
+  // Birinci taraf: rıza ekranı yok. Açık web oturumu burada hiçbir zaman kapatılmaz
+  // (başka bir site bu adresle kullanıcıyı çıkaramasın); taze değilse yeniden doğrulama istenir.
   const session = await auth()
   const userId = session?.user?.id
   const sid = session?.sid
-  const open = Boolean(userId && sid && (await sessionOpen(userId, sid)))
-  const fresh =
-    open && p.get("prompt") !== "login" && (await hasSudo(userId as string, sid as string))
-  if (!fresh) {
-    if (open) await revokeSession(webCtx(userId as string), sid as string)
-    // Bayat çerez kalırsa Google dönüşü hesap bağlama sanılır ve akış kaybolur.
-    if (await hasSessionCookie()) await clearSessionCookies()
-    const backUrl = new URL(url)
-    backUrl.searchParams.delete("prompt")
-    const back = `${backUrl.pathname}${backUrl.search}`
-    const method = parseLoginMethod(p.get("login_method"))
-    if (method === "google") await signIn("google", { redirectTo: back })
-    const login = new URL("/oauth/giris", ISSUER)
-    login.searchParams.set("donus", back)
-    if (method) login.searchParams.set("yontem", method)
-    return NextResponse.redirect(login, 303)
+  const web = userId && sid ? await openWebSession(userId, sid) : null
+  const promptLogin = p.get("prompt") === "login"
+  const backUrl = new URL(url)
+  backUrl.searchParams.delete("prompt")
+  const back = `${backUrl.pathname}${backUrl.search}`
+
+  const sudo =
+    userId && sid && web && !promptLogin ? await hasSudo(userId, sid).catch(() => false) : false
+  const decision = firstPartyDecision({
+    webSessionCreatedAt: web?.createdAt ?? null,
+    sudo,
+    promptLogin,
+  })
+
+  if (userId && web && decision !== "login") {
+    if (decision === "reauth") {
+      const reauth = new URL("/oauth/giris", ISSUER)
+      reauth.searchParams.set("donus", back)
+      reauth.searchParams.set("dogrula", "1")
+      return NextResponse.redirect(reauth, 303)
+    }
+    const requested = parseScopes(p.get("scope"))
+    const scopes = fp.scopes.filter((s) => requested.includes(s))
+    const code = await issueAuthCode({
+      userId,
+      grantId: null,
+      clientId: fp.clientId,
+      redirectUri: effectiveRedirect,
+      codeChallenge: challenge,
+      resource,
+      scopes: scopes.length > 0 ? scopes : fp.scopes,
+      passkeyId: web.passkeyId,
+    })
+    return NextResponse.redirect(
+      buildRedirect(effectiveRedirect, { code, state: state ?? undefined, iss: ISSUER }),
+      303,
+    )
   }
 
-  const requested = parseScopes(p.get("scope"))
-  const scopes = fp.scopes.filter((s) => requested.includes(s))
-  const code = await issueAuthCode({
-    userId: userId as string,
-    grantId: null,
-    clientId: fp.clientId,
-    redirectUri: effectiveRedirect,
-    codeChallenge: challenge,
-    resource,
-    scopes: scopes.length > 0 ? scopes : fp.scopes,
-  })
-  return NextResponse.redirect(
-    buildRedirect(effectiveRedirect, { code, state: state ?? undefined, iss: ISSUER }),
-    303,
-  )
+  // Oturum yok ya da geçersiz (bayat çerez Google dönüşünde hesap bağlama sanılır) ya da
+  // uygulama açıkça başka hesap istedi (prompt=login): çerez temizlenir, oturum satırı kapatılmaz.
+  if (await hasSessionCookie()) await clearSessionCookies()
+  const method = parseLoginMethod(p.get("login_method"))
+  if (method === "google") {
+    await signIn(
+      "google",
+      { redirectTo: back },
+      promptLogin ? { prompt: "select_account" } : undefined,
+    )
+  }
+  const login = new URL("/oauth/giris", ISSUER)
+  login.searchParams.set("donus", back)
+  if (method) login.searchParams.set("yontem", method)
+  return NextResponse.redirect(login, 303)
 }

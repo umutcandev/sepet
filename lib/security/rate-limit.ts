@@ -159,6 +159,12 @@ export async function shareLimited(userId: string): Promise<boolean> {
   return !success
 }
 
+/** Paylaşım limitinin açılmasına kalan saniye (429 Retry-After). */
+export async function shareRetryAfter(userId: string): Promise<number> {
+  const { reset } = await shareActionLimiter.getRemaining(`user:${userId}`)
+  return Math.max(1, Math.ceil((reset - Date.now()) / 1000))
+}
+
 // Paylaşılan sayfalar (/paylasim/…), IP başına. Token 128 bit olduğundan
 // tahminle bulunamaz; bu tavan DB'yi toplu taramaya karşı korur. Cömert:
 // operatör NAT'ı arkasında çok sayıda telefon aynı IP'yi paylaşıyor.

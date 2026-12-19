@@ -12,6 +12,7 @@
       "properties": {
         "id": {
           "type": "string",
+          "minLength": 1,
           "maxLength": 100
         },
         "role": {
@@ -32,6 +33,7 @@
         "metadata": {}
       },
       "required": [
+        "id",
         "role",
         "parts"
       ]

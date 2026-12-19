@@ -110,7 +110,7 @@ export const uploadCompleteResponseSchema = z.object({
 export const chatTurnSchema = z.object({
   conversationId: uuid.optional(),
   message: z.object({
-    id: z.string().max(100).optional(),
+    id: z.string().min(1).max(100),
     role: z.literal("user"),
     parts: z.array(z.record(z.string(), z.unknown())).max(20),
     metadata: z.unknown().optional(),

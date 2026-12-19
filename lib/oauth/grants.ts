@@ -81,6 +81,8 @@ export async function createSessionGrant(input: {
   clientName: string
   scopes: Scope[]
   resource: string
+  /** Yetkilendiren web oturumunun geçiş anahtarı; silinince bu oturum da CASCADE ile gider. */
+  passkeyId: string | null
   device: {
     userAgent: string | null
     deviceLabel: string | null
@@ -90,7 +92,7 @@ export async function createSessionGrant(input: {
 }): Promise<{ grantId: string; sessionId: string }> {
   const [session] = await db
     .insert(userSessions)
-    .values({ userId: input.userId, ...input.device })
+    .values({ userId: input.userId, passkeyId: input.passkeyId, ...input.device })
     .returning({ id: userSessions.id })
   if (!session) throw new Error("user_session insert returned no row")
   try {

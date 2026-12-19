@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, exists, ilike, inArray, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, exists, ilike, inArray, isNull, or, sql } from "drizzle-orm"
 import type { UIMessage } from "ai"
 import { db, conversations, conversationMessages } from "@/lib/db"
 import {
@@ -229,28 +229,48 @@ export async function getConversationMeta(
 ): Promise<ConversationMeta | null> {
   if (!isUuid(id)) return null
   const [row] = await db
-    .select({ ...listColumns, activeStreamId: conversations.activeStreamId })
+    .select({
+      ...listColumns,
+      activeStreamId: conversations.activeStreamId,
+      activeStreamAt: conversations.activeStreamAt,
+    })
     .from(conversations)
     .where(and(eq(conversations.id, id), eq(conversations.userId, ctx.userId)))
     .limit(1)
   if (!row) return null
-  const stale = row.activeStreamId && Date.now() - row.updatedAt.getTime() > DEAD_TURN_MS
-  return stale ? { ...row, activeStreamId: null } : row
+  const { activeStreamAt, ...meta } = row
+  const live = activeStreamAt && Date.now() - activeStreamAt.getTime() < DEAD_TURN_S * 1000
+  return live ? meta : { ...meta, activeStreamId: null }
 }
 
-// Tur başında updatedAt tazelenir; chat route'un maxDuration'ını (120 sn) aşmış
-// bir activeStreamId, finally'si çalışmamış (öldürülmüş) bir turdan kalmıştır.
-const DEAD_TURN_MS = 150_000
+// Chat route'un maxDuration'ını (120 sn) aşmış bir tur, finally'si çalışmamış (öldürülmüş) bir turdur.
+const DEAD_TURN_S = 150
 
-export async function setActiveStream(
+/**
+ * Tur slotunu atomik alır: oku-sonra-yaz arasında ikinci bir tur araya giremez.
+ * Sürmekte olan (taze) bir tur varsa false.
+ */
+export async function claimActiveStream(
   ctx: ServiceCtx,
   id: string,
   streamId: string,
-): Promise<void> {
-  await db
+): Promise<boolean> {
+  const rows = await db
     .update(conversations)
-    .set({ activeStreamId: streamId, updatedAt: new Date() })
-    .where(and(eq(conversations.id, id), eq(conversations.userId, ctx.userId)))
+    .set({ activeStreamId: streamId, activeStreamAt: sql`now()` })
+    .where(
+      and(
+        eq(conversations.id, id),
+        eq(conversations.userId, ctx.userId),
+        or(
+          isNull(conversations.activeStreamId),
+          isNull(conversations.activeStreamAt),
+          sql`${conversations.activeStreamAt} < now() - make_interval(secs => ${DEAD_TURN_S})`,
+        ),
+      ),
+    )
+    .returning({ id: conversations.id })
+  return rows.length > 0
 }
 
 /** Yalnız hâlâ bu akışı gösteriyorsa temizler; arada başlamış yeni turu silmez. */
@@ -261,7 +281,7 @@ export async function clearActiveStream(
 ): Promise<void> {
   await db
     .update(conversations)
-    .set({ activeStreamId: null })
+    .set({ activeStreamId: null, activeStreamAt: null })
     .where(
       and(
         eq(conversations.id, id),

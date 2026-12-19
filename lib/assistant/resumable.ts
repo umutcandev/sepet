@@ -42,8 +42,15 @@ function adapters(): { publisher: Publisher; subscriber: Subscriber } {
           logError("[resumable] publish failed", err)
           return 0
         }),
+      // Üretici tarafında set/subscribe/unsubscribe reddedilirse kütüphane streamDoneResolver'ı hiç
+      // çağırmaz ve after() fonksiyonu maxDuration'a kadar açık tutar: hatalar loglanıp yutulur.
       set: (key, value, options) =>
-        options?.EX ? raw.set(key, value, { ex: options.EX }) : raw.set(key, value),
+        (options?.EX ? raw.set(key, value, { ex: options.EX }) : raw.set(key, value)).catch(
+          (err) => {
+            logError("[resumable] set failed", err)
+            return null
+          },
+        ),
       get: (key) => raw.get<string>(key),
       incr: (key) => raw.incr(key),
     },
@@ -62,7 +69,7 @@ function adapters(): { publisher: Publisher; subscriber: Subscriber } {
             logError("[resumable] subscriber callback failed", err)
           }
         })
-        await new Promise<void>((resolve, reject) => {
+        await new Promise<void>((resolve) => {
           const timer = setTimeout(resolve, SUBSCRIBE_CONFIRM_MS)
           sub.on("subscribe", () => {
             clearTimeout(timer)
@@ -70,14 +77,15 @@ function adapters(): { publisher: Publisher; subscriber: Subscriber } {
           })
           sub.on("error", (err) => {
             clearTimeout(timer)
-            reject(err)
+            logError("[resumable] subscribe failed", err)
+            resolve()
           })
         })
       },
       unsubscribe: async (channel) => {
         const sub = subs.get(channel)
         subs.delete(channel)
-        await sub?.unsubscribe()
+        await sub?.unsubscribe().catch((err) => logError("[resumable] unsubscribe failed", err))
       },
     },
   }

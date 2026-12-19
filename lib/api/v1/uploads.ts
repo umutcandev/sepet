@@ -11,4 +11,5 @@ export const UPLOAD_ERRORS: Record<CompleteError, { status: number; message?: st
   invalid_type: { status: 415, message: "Sadece JPEG / PNG / WebP fotoğraf kabul ediliyor." },
   has_metadata: { status: 422 },
   unreadable_image: { status: 422 },
+  changed: { status: 409 },
 }

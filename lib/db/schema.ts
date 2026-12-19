@@ -574,6 +574,7 @@ export const conversations = pgTable(
     clientName: text("clientName"),
     // Sürmekte olan turun sürdürülebilir akışı (bkz. lib/assistant/resumable.ts).
     activeStreamId: text("activeStreamId"),
+    activeStreamAt: timestamp("activeStreamAt", { mode: "date" }),
     createdAt: timestamp("createdAt", { mode: "date" })
       .notNull()
       .defaultNow(),
