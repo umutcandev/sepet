@@ -34,11 +34,15 @@ export async function deleteAuthRequest(id: string): Promise<void> {
 
 export type AuthCode = {
   userId: string
-  grantId: string
+  /** Birinci tarafta null: izin, cihaz oturumuyla birlikte token değişiminde açılır. */
+  grantId: string | null
   clientId: string
   redirectUri: string
   codeChallenge: string
   resource: string
+  scopes?: Scope[]
+  /** Yetkilendiren web oturumunun geçiş anahtarı: silinince uygulama oturumu da düşer (CASCADE). */
+  passkeyId?: string | null
 }
 
 export async function issueAuthCode(payload: AuthCode): Promise<string> {

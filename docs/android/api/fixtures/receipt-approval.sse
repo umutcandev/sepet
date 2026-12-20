@@ -1,0 +1,26 @@
+data: {"type":"start","messageId":"msg-receipt-approval"}
+
+data: {"type":"tool-input-available","toolCallId":"fx0010","toolName":"lookupProducts","input":{"items":[]}}
+
+data: {"type":"tool-output-available","toolCallId":"fx0010","output":{"matches":[{"rawName":"süt","searchQuery":"süt","quantity":1,"unit":"l","bestMatch":{"productId":"P1","name":"Süt 1 L","brand":"Marka","category":"Süt","imageUrl":"https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp","averagePrice":40,"minPrice":35,"maxPrice":45,"marketCount":2},"marketPrices":[{"market":"Migros","price":35,"depotName":null}],"marketOptions":[{"market":"Migros","productId":"P1","productName":"Süt 1 L","packagePrice":35,"packsNeeded":1,"effectiveCost":35,"unitPriceLabel":null,"depotName":null,"imageUrl":"https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp"}],"alternatives":[],"lookupStatus":"ok","errorMessage":null,"sizeMismatch":false,"note":null}]}}
+
+data: {"type":"tool-input-available","toolCallId":"fx0011","toolName":"summarizeOptimization","input":{"matches":[{"rawName":"süt","searchQuery":"süt","quantity":1,"unit":"l","bestMatch":{"productId":"P1","name":"Süt 1 L","brand":"Marka","category":"Süt","imageUrl":"https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp","averagePrice":40,"minPrice":35,"maxPrice":45,"marketCount":2},"marketPrices":[{"market":"Migros","price":35,"depotName":null}],"marketOptions":[{"market":"Migros","productId":"P1","productName":"Süt 1 L","packagePrice":35,"packsNeeded":1,"effectiveCost":35,"unitPriceLabel":null,"depotName":null,"imageUrl":"https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp"}],"alternatives":[],"lookupStatus":"ok","errorMessage":null,"sizeMismatch":false,"note":null}]}}
+
+data: {"type":"tool-output-available","toolCallId":"fx0011","output":{"singleMarket":{"market":"Migros","total":35,"itemCount":1,"missingItemCount":0,"missingItemNames":[],"isFullCoverage":true,"allocation":[{"market":"Migros","rawName":"süt","productId":"P1","productName":"Süt 1 L","unitPrice":35,"quantity":1,"lineTotal":35,"sizeMismatch":false,"depotName":null,"imageUrl":"https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp","itemIndex":0}]},"twoMarketCombo":{"markets":[],"total":0,"savingsTL":0,"savingsPct":0,"allocation":[]},"currency":"TRY","totalItems":1}}
+
+data: {"type":"tool-input-available","toolCallId":"fx0012","toolName":"receiptComparison","input":{}}
+
+data: {"type":"tool-output-available","toolCallId":"fx0012","output":{"comparison":{"items":[],"totalReceiptAmount":35,"totalBestAmount":35,"totalSavingsTL":0,"staleness":null},"receiptContext":{"imageUrl":"","imageR2Key":null,"marketName":"Migros","purchaseDate":"2026-10-01","totalAmount":35,"items":[{"rawName":"SUT 1L","quantity":1,"unit":"adet","unitPrice":35,"totalPrice":35,"searchQuery":"süt"}]},"summary":{"singleMarket":{"market":"Migros","total":35,"itemCount":1,"missingItemCount":0,"missingItemNames":[],"isFullCoverage":true,"allocation":[{"market":"Migros","rawName":"süt","productId":"P1","productName":"Süt 1 L","unitPrice":35,"quantity":1,"lineTotal":35,"sizeMismatch":false,"depotName":null,"imageUrl":"https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp","itemIndex":0}]},"twoMarketCombo":{"markets":[],"total":0,"savingsTL":0,"savingsPct":0,"allocation":[]},"currency":"TRY","totalItems":1},"matches":[{"rawName":"süt","searchQuery":"süt","quantity":1,"unit":"l","bestMatch":{"productId":"P1","name":"Süt 1 L","brand":"Marka","category":"Süt","imageUrl":"https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp","averagePrice":40,"minPrice":35,"maxPrice":45,"marketCount":2},"marketPrices":[{"market":"Migros","price":35,"depotName":null}],"marketOptions":[{"market":"Migros","productId":"P1","productName":"Süt 1 L","packagePrice":35,"packsNeeded":1,"effectiveCost":35,"unitPriceLabel":null,"depotName":null,"imageUrl":"https://kiler-img.trysepet.com/p/1Cuxel48IXMQbfGB/512.webp"}],"alternatives":[],"lookupStatus":"ok","errorMessage":null,"sizeMismatch":false,"note":null}]}}
+
+data: {"type":"text-start","id":"fx0013"}
+
+data: {"type":"text-delta","id":"fx0013","delta":"Aynı ürünler bugün Migros'ta en ucuz."}
+
+data: {"type":"text-end","id":"fx0013"}
+
+data: {"type":"data-conversation-status","data":{"id":"0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e","status":"completed"},"transient":true}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

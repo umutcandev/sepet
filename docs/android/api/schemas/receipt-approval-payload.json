@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "receiptImageUrl": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "receiptImageR2Key": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "marketName": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "purchaseDate": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 64
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "totalAmount": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "items": {
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rawName": {
+            "type": "string"
+          },
+          "searchQuery": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "adet",
+              "kg",
+              "g",
+              "l",
+              "ml",
+              "paket"
+            ]
+          },
+          "unitPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "totalPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rawName",
+          "searchQuery",
+          "quantity",
+          "unit",
+          "unitPrice",
+          "totalPrice"
+        ]
+      }
+    }
+  },
+  "required": [
+    "receiptImageUrl",
+    "receiptImageR2Key",
+    "marketName",
+    "purchaseDate",
+    "totalAmount",
+    "items"
+  ]
+}

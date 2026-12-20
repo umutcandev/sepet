@@ -19,6 +19,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { SESSION_HINT_SCRIPT } from "@/lib/auth/session-snapshot"
+import { APP_CLIENT_HINT_SCRIPT } from "@/lib/app-client-hint"
 import { GUEST_NOTICE_HINT_SCRIPT } from "@/lib/guest-notices"
 import { getLatestPosts } from "@/lib/blog"
 import { cooperDisplay, geistMono, interSans } from "@/lib/fonts"
@@ -107,6 +108,7 @@ export default function RootLayout({
             yaşanmaz. Kaynak: lib/auth/session-snapshot.ts */}
         <InlineScript html={SESSION_HINT_SCRIPT} />
         <InlineScript html={GUEST_NOTICE_HINT_SCRIPT} />
+        <InlineScript html={APP_CLIENT_HINT_SCRIPT} />
         {/* Site geneli kök JSON-LD: Organization + WebSite tek @graph içinde. */}
         <JsonLd data={siteGraphLd()} />
         <ThemeProvider

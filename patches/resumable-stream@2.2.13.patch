@@ -1,0 +1,39 @@
+diff --git a/dist/runtime.js b/dist/runtime.js
+index 4eaa74c7d7252b97f8bf626ce064280f10f95bd2..4a8ff86a209099fb9f5a337d74b9d2005073e917 100644
+--- a/dist/runtime.js
++++ b/dist/runtime.js
+@@ -12,6 +12,7 @@ function createResumableStreamContextFactory(defaults) {
+             subscriber: options.subscriber,
+             publisher: options.publisher,
+             doneWatchdogIntervalMs: options.doneWatchdogIntervalMs,
++            ackTimeoutMs: options.ackTimeoutMs,
+         };
+         let initPromises = [];
+         // Check if user has passed a raw ioredis instance
+@@ -256,11 +257,11 @@ async function resumeStream(ctx, streamId, skipCharacters) {
+                         if (val === DONE_VALUE) {
+                             resolve(null);
+                         }
+-                        if (Date.now() - start > 1000) {
++                        if (Date.now() - start > (ctx.ackTimeoutMs ?? 1000)) {
+                             controller.error(new Error("Timeout waiting for ack"));
+                             reject(new Error("Timeout waiting for ack"));
+                         }
+-                    }, 1000);
++                    }, ctx.ackTimeoutMs ?? 1000);
+                     await ctx.subscriber.subscribe(chunkChannel, async (message) => {
+                         debugLog("Received message", message);
+                         // The other side always sends a message even if it is the empty string.
+diff --git a/dist/types.d.ts b/dist/types.d.ts
+index 76f4c03580dec101686d24016e9a7ce0417ee0a6..576ae561b872e29a5698b9f5abc06be8b631e4e7 100644
+--- a/dist/types.d.ts
++++ b/dist/types.d.ts
+@@ -26,6 +26,8 @@ export interface CreateResumableStreamContextOptions {
+      * (or expired) sentinel. Defaults to 10000.
+      */
+     doneWatchdogIntervalMs?: number;
++    /** How long a resuming listener waits for the producer to answer. Defaults to 1000. */
++    ackTimeoutMs?: number;
+ }
+ export interface ResumableStreamContext {
+     /**

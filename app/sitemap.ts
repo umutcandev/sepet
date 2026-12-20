@@ -21,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.3,
     },
     { url: absoluteUrl("/iptal-iade"), changeFrequency: "yearly", priority: 0.3 },
+    { url: absoluteUrl("/hesap-silme"), changeFrequency: "yearly", priority: 0.3 },
   ]
 
   const posts: MetadataRoute.Sitemap = getAllPosts().map((post) => ({

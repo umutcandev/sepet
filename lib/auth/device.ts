@@ -29,8 +29,23 @@ function detectOS(ua: string): string | null {
   return null
 }
 
+export const APP_DEVICE_PREFIX = "Sepet uygulaması"
+
+// Uygulamanın User-Agent'ı: "Sepet/1.0.0 (Android 16; samsung SM-A546B)".
+const APP_UA = /^Sepet\/[\w.+-]{1,32} \(([^;()]{1,40});\s*([^()]{1,80})\)/
+
+export function isAppUserAgent(ua: string | null | undefined): boolean {
+  return Boolean(ua && APP_UA.test(ua))
+}
+
 export function parseDeviceLabel(ua: string | null | undefined): string | null {
   if (!ua) return null
+  const app = ua.match(APP_UA)
+  if (app) {
+    const os = app[1].trim()
+    const device = app[2].trim()
+    return [APP_DEVICE_PREFIX, device, os].filter(Boolean).join(" · ")
+  }
   const parts = [detectBrowser(ua), detectOS(ua)].filter(Boolean)
   return parts.length > 0 ? parts.join(" · ") : null
 }

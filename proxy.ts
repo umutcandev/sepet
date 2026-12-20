@@ -2,11 +2,15 @@ import NextAuth from "next-auth"
 import { NextResponse } from "next/server"
 import type { NextRequest, NextFetchEvent } from "next/server"
 
+import type { Ratelimit } from "@upstash/ratelimit"
+
 import { authConfig } from "./auth.config"
 import {
+  apiV1Limiter,
   assistantBurstLimiter,
   authLimiter,
   avatarUploadLimiter,
+  bearerLookupLimiter,
   locationLimiter,
   productLimiter,
   receiptUploadLimiter,
@@ -16,7 +20,15 @@ import {
   transcribeDailyLimiter,
 } from "@/lib/security/rate-limit"
 import { applySecurityHeaders } from "@/lib/security/headers"
-import { ISSUER, MCP_HOST } from "@/lib/oauth/config"
+import { APP_API_RESOURCE, ISSUER, MCP_HOST } from "@/lib/oauth/config"
+import { accessUserId, cachedAccessUserId, looksLikeAccessToken } from "@/lib/oauth/access"
+import { bearerToken } from "@/lib/auth/actor-core"
+import {
+  apiLimiterFor,
+  bearerLimitUser,
+  rateLimitKey,
+  type ApiLimiterName,
+} from "@/lib/security/api-limits"
 
 const { auth: withAuth } = NextAuth(authConfig)
 
@@ -46,59 +58,38 @@ function tooManyResponse(reset: number) {
   )
 }
 
-// Yalnızca /api rotaları için: hız limiti için `req.auth` (userId) gerektiğinden
-// NextAuth `withAuth` sarmalayıcısı burada uygulanır. Bu sarmalayıcı her yanıta
-// CSRF cookie ekler; bu yüzden SAYFA rotalarına UYGULANMAZ — aksi halde ana
-// sayfa/blog gibi statik rotalar Set-Cookie yüzünden CDN'de cache'lenemez.
-const apiMiddleware = withAuth(async (req) => {
-  const path = routePath(req.nextUrl.pathname)
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anon"
-  const userId = req.auth?.user?.id
+function clientIpOf(req: { headers: Headers }): string {
+  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anon"
+}
 
+const LIMITERS: Record<ApiLimiterName, Ratelimit> = {
+  assistant: assistantBurstLimiter,
+  products: productLimiter,
+  location: locationLimiter,
+  receiptUpload: receiptUploadLimiter,
+  avatarUpload: avatarUploadLimiter,
+  apiV1: apiV1Limiter,
+}
+
+async function limitApi(
+  path: string,
+  ip: string,
+  userId: string | null | undefined,
+): Promise<NextResponse | null> {
   if (path.startsWith("/api/auth")) {
     const { success, reset } = await authLimiter.limit(`auth:${ip}`)
     if (!success) return tooManyResponse(reset)
   }
 
-  // Asistan (Gemini vision + parse + eşleştirme). Hacim sınırı aylık kotadır;
-  // bu yalnızca burst korumasıdır — kota dolduğunda dönen 402'lerin de
-  // hammer'lanmasını ve iptal döngülerini keser.
-  if (path.startsWith("/api/assistant")) {
-    const key = userId ? `user:${userId}` : `ip:${ip}`
-    const { success, reset } = await assistantBurstLimiter.limit(key)
+  const key = rateLimitKey(userId, ip)
+  const name = apiLimiterFor(path)
+  if (name) {
+    const { success, reset } = await LIMITERS[name].limit(key)
     if (!success) return tooManyResponse(reset)
   }
 
-  if (path.startsWith("/api/products")) {
-    const key = userId ? `user:${userId}` : `ip:${ip}`
-    const { success, reset } = await productLimiter.limit(key)
-    if (!success) return tooManyResponse(reset)
-  }
-
-  if (path.startsWith("/api/location")) {
-    const key = userId ? `user:${userId}` : `ip:${ip}`
-    const { success, reset } = await locationLimiter.limit(key)
-    if (!success) return tooManyResponse(reset)
-  }
-
-  if (path.startsWith("/api/receipts")) {
-    const key = userId ? `user:${userId}` : `ip:${ip}`
-    const { success, reset } = await receiptUploadLimiter.limit(key)
-    if (!success) return tooManyResponse(reset)
-  }
-
-  if (path.startsWith("/api/avatar")) {
-    const key = userId ? `user:${userId}` : `ip:${ip}`
-    const { success, reset } = await avatarUploadLimiter.limit(key)
-    if (!success) return tooManyResponse(reset)
-  }
-
-  // Sesli giriş (Gemini audio). Aylık kotaya dahil değil; bir hesabın AI
-  // bakiyesini tüketmesini engelleyen tek koruma bu altyapı limiti. Burst (dk)
-  // hızlı döngüyü, günlük tavan toplam hacmi sınırlar. Limit hesap başınadır:
-  // rota zaten oturum ister, kimliksiz istek burada kesilir ki aynı IP'yi
-  // paylaşanların bütçesini yiyemesin.
+  // Sesli giriş: aylık kotaya dahil değil; hesap başına burst + günlük tavan.
+  // Kimliksiz istek burada kesilir ki aynı IP'yi paylaşanların bütçesini yiyemesin.
   if (path === "/api/transcribe") {
     if (!userId) {
       return new NextResponse(JSON.stringify({ error: "unauthorized" }), {
@@ -106,17 +97,48 @@ const apiMiddleware = withAuth(async (req) => {
         headers: { "content-type": "application/json" },
       })
     }
-    const key = `user:${userId}`
     const burst = await transcribeBurstLimiter.limit(key)
     if (!burst.success) return tooManyResponse(burst.reset)
     const daily = await transcribeDailyLimiter.limit(key)
     if (!daily.success) return tooManyResponse(daily.reset)
   }
+  return null
+}
 
+// Yalnızca /api rotaları için: hız limiti için `req.auth` (userId) gerektiğinden
+// NextAuth `withAuth` sarmalayıcısı burada uygulanır. Bu sarmalayıcı her yanıta
+// CSRF cookie ekler; bu yüzden SAYFA rotalarına UYGULANMAZ — aksi halde ana
+// sayfa/blog gibi statik rotalar Set-Cookie yüzünden CDN'de cache'lenemez.
+const apiMiddleware = withAuth(async (req) => {
+  const limited = await limitApi(
+    routePath(req.nextUrl.pathname),
+    clientIpOf(req),
+    req.auth?.user?.id,
+  )
+  if (limited) return limited
   const res = NextResponse.next()
   applySecurityHeaders(res.headers)
   return res
 })
+
+function bearerUserId(req: NextRequest): Promise<string | null> {
+  return bearerLimitUser(bearerToken(req), {
+    wellFormed: looksLikeAccessToken,
+    cached: (t) => cachedAccessUserId(t, APP_API_RESOURCE),
+    allowLookup: async () => (await bearerLookupLimiter.limit(`ip:${clientIpOf(req)}`)).success,
+    lookup: (t) => accessUserId(t, APP_API_RESOURCE),
+  })
+}
+
+// Uygulama istekleri: çerez yok, withAuth'a (CSRF cookie) girmez. Token yalnız
+// anahtar için okunur (önbellekte); asıl doğrulama route'ta (requireActor).
+async function bearerApiResponse(req: NextRequest, path: string, userId: string) {
+  const limited = await limitApi(path, clientIpOf(req), userId)
+  if (limited) return limited
+  const res = NextResponse.next()
+  applySecurityHeaders(res.headers)
+  return res
+}
 
 // Sayfa rotaları auth okumaz → CSRF cookie set edilmez → statik/ISR yanıtları
 // CDN'de cache'lenebilir. Yalnızca güvenlik başlıkları eklenir (CSP tek kaynak
@@ -133,7 +155,14 @@ export default async function proxy(req: NextRequest, ev: NextFetchEvent) {
   if (path === "/mcp" || path === "/mcp/") {
     return NextResponse.rewrite(new URL("/api/mcp", req.url))
   }
+  // Herkese açık, CDN'de önbelleklenen JSON: CSP de çerez de eklenmez.
+  if (path === "/api/v1/config" || path === "/.well-known/assetlinks.json") {
+    return NextResponse.next()
+  }
   if (path.startsWith("/api")) {
+    // Doğrulanmayan Bearer çerezli sarmalayıcıya düşer: çöp başlıkla kullanıcı limiti IP'ye kaçmasın.
+    const bearerUser = await bearerUserId(req)
+    if (bearerUser) return bearerApiResponse(req, path, bearerUser)
     // NextAuth `withAuth` sarmalayıcısı ikinci argümanı route-handler context'i
     // olarak tipler; middleware olarak çağrıldığında runtime NextFetchEvent
     // geçer (NextAuth bunu işler), o yüzden beklenen tipe daraltıyoruz.
@@ -157,7 +186,7 @@ export default async function proxy(req: NextRequest, ev: NextFetchEvent) {
   return res
 }
 
-const TOKEN_PAGE_PATHS = new Set(["/sifre-sifirla", "/dogrula"])
+const TOKEN_PAGE_PATHS = new Set(["/sifre-sifirla", "/dogrula", "/oauth/android"])
 
 // mcp.trysepet.com yalnız MCP uçlarını sunar; web uygulaması bu host'ta yok
 // (çerez ve kopya içerik olmasın). Kök ana sayfaya yönlenir.

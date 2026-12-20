@@ -1,55 +1,34 @@
 "use server"
 
-import { eq } from "drizzle-orm"
+import { revalidatePath } from "next/cache"
 
 import { auth } from "@/auth"
-import { db, baskets, receipts, conversations } from "@/lib/db"
-
-import { deleteBaskets } from "./baskets"
-import { deleteReceipts } from "./receipts"
-import { deleteConversations } from "./conversations"
-
-// Gizlilik → "Verilerimi sil": bir kullanıcının belirli bir veri türünün
-// tamamını siler. Kullanıcının satır id'lerini toplayıp mevcut toplu-silme
-// aksiyonlarına devreder; böylece R2 görsel temizliği (fişler), CASCADE ve
-// revalidate davranışı tek yerde korunur ve tekrarlanmaz.
+import { webCtx } from "@/lib/services/context"
+import * as svc from "@/lib/services/privacy"
 
 export async function clearAllBaskets(): Promise<{ deleted: number }> {
   const session = await auth()
   if (!session?.user?.id) throw new Error("unauthorized")
-
-  const rows = await db
-    .select({ id: baskets.id })
-    .from(baskets)
-    .where(eq(baskets.userId, session.user.id))
-  if (rows.length === 0) return { deleted: 0 }
-
-  return deleteBaskets(rows.map((r) => r.id))
+  const res = await svc.clearAllBaskets(webCtx(session.user.id))
+  if (res.deleted > 0) revalidatePath("/sepetlerim")
+  return res
 }
 
 export async function clearAllReceipts(): Promise<{ deleted: number }> {
   const session = await auth()
   if (!session?.user?.id) throw new Error("unauthorized")
-
-  const rows = await db
-    .select({ id: receipts.id })
-    .from(receipts)
-    .where(eq(receipts.userId, session.user.id))
-  if (rows.length === 0) return { deleted: 0 }
-
-  // deleteReceipts, RETURNING ile topladığı imageR2Key'leri R2'den de siler.
-  return deleteReceipts(rows.map((r) => r.id))
+  const res = await svc.clearAllReceipts(webCtx(session.user.id))
+  if (res.deleted > 0) revalidatePath("/fis-gecmisi")
+  return res
 }
 
 export async function clearAllConversations(): Promise<{ deleted: number }> {
   const session = await auth()
   if (!session?.user?.id) throw new Error("unauthorized")
-
-  const rows = await db
-    .select({ id: conversations.id })
-    .from(conversations)
-    .where(eq(conversations.userId, session.user.id))
-  if (rows.length === 0) return { deleted: 0 }
-
-  return deleteConversations(rows.map((r) => r.id))
+  const res = await svc.clearAllConversations(webCtx(session.user.id))
+  if (res.deleted > 0) {
+    revalidatePath("/asistan", "layout")
+    revalidatePath("/sohbetler")
+  }
+  return res
 }

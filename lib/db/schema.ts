@@ -572,6 +572,9 @@ export const conversations = pgTable(
     // MCP istemcisinden gelen sohbetler, istemci adıyla rozetlenir.
     source: text("source").$type<ConversationSource>().notNull().default("web"),
     clientName: text("clientName"),
+    // Sürmekte olan turun sürdürülebilir akışı (bkz. lib/assistant/resumable.ts).
+    activeStreamId: text("activeStreamId"),
+    activeStreamAt: timestamp("activeStreamAt", { mode: "date" }),
     createdAt: timestamp("createdAt", { mode: "date" })
       .notNull()
       .defaultNow(),
@@ -747,7 +750,8 @@ export const usageCounters = pgTable(
 
 // ─── MCP: OAuth yetkilendirme sunucusu (bkz. lib/oauth) ───
 
-export type OAuthClientKind = "known" | "cimd" | "dcr"
+// first_party: Sepet'in kendi uygulamaları (rıza ekranı yok, "Bağlı uygulamalar"da görünmez).
+export type OAuthClientKind = "known" | "cimd" | "dcr" | "first_party"
 
 // DCR ile kaydolan ve rıza ekranında görülen istemciler. CIMD belgeleri
 // Redis'te önbelleklenir; buraya yalnız ad/logo için ilk onayda yazılır.
@@ -785,10 +789,13 @@ export const oauthGrants = pgTable(
     lastUsedAt: timestamp("lastUsedAt", { mode: "date" }),
     revokedAt: timestamp("revokedAt", { mode: "date" }),
     revokedReason: text("revokedReason"),
+    // Birinci taraf uygulama girişi: cihaz oturumu. Oturum silinince izin ve token'ları da gider.
+    sessionId: text("sessionId").references(() => userSessions.id, { onDelete: "cascade" }),
   },
   (t) => [
     index("oauth_grant_user_idx").on(t.userId, t.createdAt.desc()),
     index("oauth_grant_user_client_idx").on(t.userId, t.clientId),
+    index("oauth_grant_session_idx").on(t.sessionId),
   ],
 )
 

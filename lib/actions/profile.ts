@@ -6,7 +6,6 @@ import { auth, signOut } from "@/auth"
 import { db, users, userSessions } from "@/lib/db"
 import { hasSudo } from "@/lib/auth/sudo"
 import { cancelSubscriptionsAtPeriodEnd } from "@/lib/polar/account"
-import { deleteAvatarByUrl, isOwnedAvatarUrl } from "@/lib/storage/r2"
 import { webCtx } from "@/lib/services/context"
 import * as profile from "@/lib/services/profile"
 import { revokeGrants } from "@/lib/oauth/grants"
@@ -21,61 +20,20 @@ export async function updateProfileName(
   return res.ok ? { ok: true } : res
 }
 
-/**
- * Yüklenen özel avatarı kullanıcıya bağlar (yalnızca kendi R2 klasörü).
- *
- * Yazmadan önce eski değer okunur ve UPDATE sonrası o nesne R2'den silinir:
- * aksi halde avatar her değiştirildiğinde bir dosya daha yetim kalır ve
- * yalnızca hesap purge'ünde temizlenirdi. Silme best-effort — başarısız olsa da
- * yeni avatar geçerlidir.
- *
- * (Postgres'te `UPDATE … RETURNING` yeni satırı döndürdüğü için eski değeri
- * ayrı bir SELECT ile okumak zorundayız. İki sekmeden aynı anda değiştirmede en
- * kötü ihtimalle bir nesne yetim kalır — bugünkü "her seferinde yetim"den
- * kesinlikle daha iyi.)
- */
+/** Yüklenen özel avatarı kullanıcıya bağlar (yalnızca kendi R2 klasörü). */
 export async function setAvatar(
   publicUrl: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const session = await auth()
   if (!session?.user?.id) return { ok: false, error: "Oturum bulunamadı." }
-  const uid = session.user.id
-
-  if (!isOwnedAvatarUrl(publicUrl, uid)) {
-    return { ok: false, error: "Geçersiz görsel." }
-  }
-
-  const [prev] = await db
-    .select({ customImage: users.customImage })
-    .from(users)
-    .where(eq(users.id, uid))
-    .limit(1)
-
-  await db.update(users).set({ customImage: publicUrl }).where(eq(users.id, uid))
-
-  // Aynı URL yeniden set edilirse aktif nesneyi silme.
-  if (prev?.customImage && prev.customImage !== publicUrl) {
-    await deleteAvatarByUrl(prev.customImage, uid)
-  }
-  return { ok: true }
+  return profile.setAvatar(webCtx(session.user.id), publicUrl)
 }
 
 /** Özel avatarı kaldırır → görünen avatar tekrar sağlayıcı fotoğrafına döner. */
 export async function resetAvatar(): Promise<{ ok: boolean }> {
   const session = await auth()
   if (!session?.user?.id) return { ok: false }
-  const uid = session.user.id
-
-  const [row] = await db
-    .select({ customImage: users.customImage })
-    .from(users)
-    .where(eq(users.id, uid))
-    .limit(1)
-
-  await db.update(users).set({ customImage: null }).where(eq(users.id, uid))
-
-  // Artık referans veren satır yok → nesneyi de temizle.
-  if (row?.customImage) await deleteAvatarByUrl(row.customImage, uid)
+  await profile.resetAvatar(webCtx(session.user.id))
   return { ok: true }
 }
 

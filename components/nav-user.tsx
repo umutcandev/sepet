@@ -28,6 +28,7 @@ import {
   RiSettings3Line,
 } from "@remixicon/react"
 import { useCurrentUser } from "@/components/providers/session-provider"
+import { useIsAppClient } from "@/lib/stores/app-client"
 import { ThemeMenuItems } from "@/components/theme-toggle"
 import { SettingsDialog } from "@/components/settings/settings-dialog"
 import type { TabKey } from "@/components/settings/search-registry"
@@ -45,6 +46,7 @@ export function NavUser({
   // tutulduğu için önce istemci durumu temizlenmeli, yoksa redirect sonrası
   // avatar/nav ekranda kalır (bkz. SessionProvider.signOut).
   const { signOut } = useCurrentUser()
+  const appClient = useIsAppClient()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [settingsTab, setSettingsTab] = React.useState<TabKey>("genel")
 
@@ -123,15 +125,17 @@ export function NavUser({
                 <RiSettings3Line />
                 Ayarlar
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={(event) => {
-                  event.preventDefault()
-                  openSettings("abonelik")
-                }}
-              >
-                <RiBankCardLine />
-                Abonelik
-              </DropdownMenuItem>
+              {!appClient && (
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    openSettings("abonelik")
+                  }}
+                >
+                  <RiBankCardLine />
+                  Abonelik
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 onSelect={(event) => {
                   event.preventDefault()

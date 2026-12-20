@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { SUBSCRIPTIONS_OPEN } from "@/lib/billing"
+import { useIsAppClient } from "@/lib/stores/app-client"
 import { getUsageSnapshot } from "@/lib/actions/usage"
 import type { UsageSnapshot } from "@/lib/usage/usage"
 
@@ -29,6 +30,7 @@ const timeFmt = new Intl.DateTimeFormat("tr-TR", {
 // mount olur ve "loading" ile başlar. Veri mount'ta bir kez çekilir; kullanıcı
 // yenile düğmesiyle (özellikle anlık sepet/fiş sayıları için) tekrar çekebilir.
 export function UsagePanel({ onUpgrade }: { onUpgrade?: () => void }) {
+  const appClient = useIsAppClient()
   const [snap, setSnap] = React.useState<UsageSnapshot | null>(null)
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">(
     "loading",
@@ -208,7 +210,7 @@ export function UsagePanel({ onUpgrade }: { onUpgrade?: () => void }) {
             </Button>
           </div>
 
-          {snap.plan !== "pro" && <ProUpsell onUpgrade={onUpgrade} />}
+          {snap.plan !== "pro" && !appClient && <ProUpsell onUpgrade={onUpgrade} />}
         </>
       )}
     </div>

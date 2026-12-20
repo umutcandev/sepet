@@ -50,6 +50,8 @@ import {
   twoFactorUserLimiter,
 } from "@/lib/security/rate-limit"
 import { getClientIp } from "@/lib/security/action-rate-limit"
+import { sanitizeCallback } from "@/lib/auth/callback"
+import { cookies } from "next/headers"
 
 // Bu hesaba bu IP'den daha önce giriş yapılmış mı (kapatılmış oturumlar dahil).
 // Başarısız deneme tavanı dolunca sahibi bilinen IP'sinden girebilsin diye.
@@ -65,6 +67,25 @@ async function seenFromIp(userId: string, ip: string): Promise<boolean> {
 
 // Revoke kontrolü her istekte değil, en fazla bu aralıkla bir kez DB'ye gider.
 const SID_CHECK_INTERVAL_MS = 60_000
+
+// signIn callback'inin ara yönlendirmeleri (2FA, hata) girişin dönüş adresini taşısın:
+// uygulama girişi (/oauth/authorize) ana sayfada kalmasın.
+async function withReturnTo(path: string): Promise<string> {
+  const jar = await cookies()
+  const raw =
+    jar.get("__Secure-authjs.callback-url")?.value ?? jar.get("authjs.callback-url")?.value
+  if (!raw) return path
+  let back = "/"
+  try {
+    const u = new URL(raw, "http://local")
+    back = sanitizeCallback(`${u.pathname}${u.search}`)
+  } catch {
+    return path
+  }
+  if (back === "/") return path
+  const sep = path.includes("?") ? "&" : "?"
+  return `${path}${sep}callbackUrl=${encodeURIComponent(back)}`
+}
 
 // Facebook Graph API sürümü. @auth/core'un yerleşik Facebook provider'ı v19.0'a
 // sabitlenmiş durumda ve v19.0 21.05.2026'da EXPIRE OLDU — bu yüzden aşağıda
@@ -539,7 +560,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               providerAccountId: account.providerAccountId,
             })
           ) {
-            return "/?error=OAuthAccountNotLinked"
+            return withReturnTo("/?error=OAuthAccountNotLinked")
           }
           const pendingToken = await beginLinkTwoFactor({
             email: user?.email,
@@ -547,7 +568,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             providerAccountId: account.providerAccountId,
             type: account.type,
           })
-          if (pendingToken) return `/?2fa=${encodeURIComponent(pendingToken)}`
+          if (pendingToken) return withReturnTo(`/?2fa=${encodeURIComponent(pendingToken)}`)
           // Auth.js bu hesabı e-posta eşleşmesiyle mevcut bir satıra
           // bağlayacaksa hedef yalnız bu adresin sahibi olabilir (bkz.
           // lib/auth/link-guard.ts). Yeni kullanıcı yaratılırsa izin
@@ -573,7 +594,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // girişte provider'ın profile() çıktısını geçirir. Böylece e-posta
         // iznini sonradan geri çeken kayıtlı kullanıcı kendi hesabından
         // kilitlenmez — adresi zaten bizde, yeniden almaya ihtiyaç yok.
-        if (!user?.email) return "/?error=FacebookNoEmail"
+        if (!user?.email) return withReturnTo("/?error=FacebookNoEmail")
         return true
       }
       return true

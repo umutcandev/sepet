@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server"
-import { auth } from "@/auth"
+import { requireActor } from "@/lib/auth/actor"
 import {
   PAGE_SIZE,
   POOL_PAGES,
@@ -24,10 +24,8 @@ function clampInt(raw: string | null, min: number, max: number, fallback: number
 // istemcide), varsa öneri listesinin tek küçük sayfası. `total` havuzla sınırlı:
 // sonuç sayfası bundan fazlasını gösteremez; `more` aşımı söyler.
 export async function GET(request: Request) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-  }
+  const actor = await requireActor(request)
+  if (actor instanceof Response) return actor
 
   const url = new URL(request.url)
   const q = url.searchParams.get("q")?.trim() ?? ""
@@ -36,7 +34,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const loc = await getUserLocationContext()
+    const loc = await getUserLocationContext(actor.userId)
     const size = url.searchParams.get("size")
     const { details, total, pendingImageIds } = await searchProductDetails(
       q,
@@ -50,8 +48,8 @@ export async function GET(request: Request) {
       after(() => requestProductImages(pendingImageIds))
     }
     // Son aramalar yalnız sonuç dönen sonuç sayfası aramasında yazılır (öneri listesi `size` taşır).
-    if (size === null && details.length > 0 && session.user.id) {
-      const userId = session.user.id
+    if (size === null && details.length > 0) {
+      const userId = actor.userId
       after(() => addRecentSearches(userId, [q]).catch((err) => console.error("[recent-searches] add failed", err)))
     }
     return NextResponse.json({

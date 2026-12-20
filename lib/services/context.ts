@@ -10,6 +10,9 @@ export type ServiceCtx = {
   clientName?: string
 }
 
+/** Arama sayfası (varsayılan: ilk 200). */
+export type SearchRange = { offset: number; limit: number }
+
 export function webCtx(userId: string): ServiceCtx {
   return { userId, source: "web" }
 }

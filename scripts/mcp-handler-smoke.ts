@@ -10,6 +10,8 @@ const access = {
   clientName: "Claude",
   scopes: (process.argv[2] ?? "prices account.read data.read data.write account.write").split(" ") as never,
   expiresAt: Math.floor(Date.now() / 1000) + 3600,
+  resource: "https://mcp.trysepet.com/mcp",
+  sessionId: null,
 }
 
 const handler = createMcpHandler((server) => buildServer(server, access), {

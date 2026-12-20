@@ -5,7 +5,7 @@ import { MONTHLY_PRICE, SUBSCRIPTIONS_OPEN, YEARLY_PRICE } from "@/lib/billing"
 import { SiteFooter } from "@/components/site-footer"
 import { limitText, planLimit } from "@/lib/usage/limits"
 
-export const LEGAL_LAST_UPDATED = "1 Aralık 2026"
+export const LEGAL_LAST_UPDATED = "19 Aralık 2026"
 // Ödeme sözleşmeleri Gizlilik/Kullanım'dan ve birbirinden ayrı tarih taşır.
 export const LEGAL_DISTANCE_SALES_LAST_UPDATED = "15 Kasım 2026"
 export const LEGAL_REFUND_LAST_UPDATED = "25 Haziran 2026"
@@ -51,7 +51,9 @@ export function TermsContent() {
         <p>
           Sepet, market ürünlerinin fiyatlarını karşılaştırmana ve yapay zekâ
           destekli alışveriş listeleri oluşturmana yardımcı olan bir
-          platformdur. Hizmeti kullanarak bu şartları kabul etmiş olursun.
+          platformdur. Hizmet, trysepet.com web sitesini ve Sepet Android
+          uygulamasını kapsar. Hizmeti kullanarak bu şartları kabul etmiş
+          olursun.
         </p>
       </section>
       <section className="space-y-2">
@@ -135,6 +137,11 @@ export function PrivacyContent() {
             edebilirsin.
           </li>
           <li>
+            Android uygulamasıyla girdiğinde uygulama sürümünü, Android
+            sürümünü ve cihaz modelini oturum kaydına ekleriz. Böylece
+            oturumlar listesinde cihazını tanıyabilirsin.
+          </li>
+          <li>
             Fiyat karşılaştırması için seçtiğin noktayı, arama yarıçapını,
             market şubelerini ve konumun okunabilir adını (örneğin “Kadıköy,
             İstanbul”) saklarız. Konumunu yalnızca sen seçince ya da cihaz
@@ -147,8 +154,18 @@ export function PrivacyContent() {
             silinir.
           </li>
           <li>
+            Uygulamada fiş fotoğrafını kamera ya da belge tarayıcı telefonunda
+            çeker. Fotoğraf EXIF temizlenerek yüklenir ve Cloudflare R2&apos;de
+            durur. Meta veri taşıyan görseli kabul etmeyiz.
+          </li>
+          <li>
             Sesli girişte kaydın yalnızca yazıya çevrilir. Ses dosyasını
             saklamayız, geriye gönderdiğin mesajın metni kalır.
+          </li>
+          <li>
+            Uygulamada sesli giriş telefonundaki Android konuşma tanıma
+            hizmetiyle çalışır. Ses Sepet&apos;e gelmez, yalnız metin gelir.
+            Çevrim içi tanımada ses Google tarafından işlenir.
           </li>
           <li>
             Pro aboneliğin varsa planını, abonelik durumunu, dönem tarihlerini
@@ -174,8 +191,8 @@ export function PrivacyContent() {
           Asistana yazdığın mesajları, yüklediğin fotoğrafları ve sesli
           kayıtlarını yanıt üretmek için yapay zekâ sağlayıcılarına iletiriz.
           Ürün eşleştirmeyi ve görsel analizini Anthropic&apos;in Claude modeli
-          yapar. Sesli girişi Vercel AI Gateway üzerinden Google&apos;ın Gemini
-          modeli yazıya çevirir. Claude&apos;a ulaşılamadığında yedek olarak
+          yapar. Web sitesinde sesli girişi Vercel AI Gateway üzerinden
+          Google&apos;ın Gemini modeli yazıya çevirir. Claude&apos;a ulaşılamadığında yedek olarak
           yine Gemini kullanılır. Bu sağlayıcılar API üzerinden gelen verileri
           kendi modellerini eğitmek için kullanmaz. Yapay zekâ hata yapabilir,
           bu yüzden ürün eşleşmelerini ve fiyatları kontrol etmeni öneririz.
@@ -212,6 +229,10 @@ export function PrivacyContent() {
           ulaşmaz. Konum seçerken gördüğün harita ise doğrudan OpenFreeMap
           sunucularından yüklenir ve tarayıcın bu sırada OpenFreeMap&apos;e
           bağlanır.
+        </p>
+        <p>
+          Uygulamada yalnız yaklaşık konum izni isteriz. İzni telefon
+          ayarlarından kapatabilirsin.
         </p>
       </section>
       <section className="space-y-2">

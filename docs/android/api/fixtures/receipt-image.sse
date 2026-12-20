@@ -1,0 +1,18 @@
+data: {"type":"start","messageId":"msg-receipt-image"}
+
+data: {"type":"tool-input-available","toolCallId":"fx0008","toolName":"analyzeImage","input":{"imageUrl":"https://receipts.example.com/receipts/u1/a.jpg"}}
+
+data: {"type":"tool-output-available","toolCallId":"fx0008","output":{"analysis":{"kind":"receipt","receipt":{"marketName":"Migros","purchaseDate":"2026-10-01","totalAmount":35,"items":[{"rawName":"SUT 1L","quantity":1,"unit":"adet","unitPrice":35,"totalPrice":35,"searchQuery":"süt"}]},"food":null,"unknownReason":null},"receiptImageUrl":"https://receipts.example.com/receipts/u1/a.jpg","receiptImageR2Key":"receipts/u1/a.jpg"}}
+
+data: {"type":"text-start","id":"fx0009"}
+
+data: {"type":"text-delta","id":"fx0009","delta":"Fişindeki kalemleri çıkardım. Bir göz atıp gerekirse düzeltebilirsin."}
+
+data: {"type":"text-end","id":"fx0009"}
+
+data: {"type":"data-conversation-status","data":{"id":"0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e","status":"awaiting"},"transient":true}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

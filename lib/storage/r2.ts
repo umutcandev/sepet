@@ -44,6 +44,23 @@ export function getR2Client(): S3Client {
   return cachedClient
 }
 
+let cachedPresignClient: S3Client | null = null
+
+// Varsayılan istemci imzaya boş gövdenin CRC32'sini koyar; gerçek PUT checksum uyuşmazlığıyla düşer.
+export function getR2PresignClient(): S3Client {
+  if (cachedPresignClient) return cachedPresignClient
+  cachedPresignClient = new S3Client({
+    region: "auto",
+    endpoint: `https://${requireEnv("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
+    credentials: {
+      accessKeyId: requireEnv("R2_ACCESS_KEY_ID"),
+      secretAccessKey: requireEnv("R2_SECRET_ACCESS_KEY"),
+    },
+    requestChecksumCalculation: "WHEN_REQUIRED",
+  })
+  return cachedPresignClient
+}
+
 export function getR2Bucket(): string {
   return requireEnv("R2_BUCKET")
 }
@@ -240,25 +257,24 @@ export async function uploadAvatarDirect(input: {
   return { key, publicUrl: publicUrlForKey(key) }
 }
 
-const RECEIPTS_PREFIX = "receipts/"
-
 export type R2ObjectRef = { key: string; lastModified: Date | null }
 
 /**
- * `receipts/` önekindeki nesnelerin TEK sayfasını listeler (yetim temizliği
- * için). Cron'un 60 sn bütçesini aşmamak adına iş bilinçli olarak sayfa sayfa
- * yapılır; `nextStartAfter` bir sonraki çalıştırmada kaldığı yerden devam
+ * Önekteki (`receipts/`, `avatars/`) nesnelerin TEK sayfasını listeler (yetim
+ * temizliği için). Cron'un 60 sn bütçesini aşmamak adına iş bilinçli olarak sayfa
+ * sayfa yapılır; `nextStartAfter` bir sonraki çalıştırmada kaldığı yerden devam
  * etmeyi sağlar (S3 continuation token'ının aksine süresi dolmaz ve nesne
  * kümesi değişse de geçerli kalır). Liste bittiğinde null döner.
  */
-export async function listReceiptObjectsPage(input: {
+export async function listObjectsPage(input: {
+  prefix: "receipts/" | "avatars/"
   startAfter?: string
   maxKeys?: number
 }): Promise<{ objects: R2ObjectRef[]; nextStartAfter: string | null }> {
   const res = await getR2Client().send(
     new ListObjectsV2Command({
       Bucket: getR2Bucket(),
-      Prefix: RECEIPTS_PREFIX,
+      Prefix: input.prefix,
       StartAfter: input.startAfter,
       MaxKeys: input.maxKeys ?? 1000,
     }),
@@ -323,6 +339,8 @@ async function deletePrefix(prefix: string): Promise<void> {
 export async function deleteUserStorage(userId: string): Promise<void> {
   await deletePrefix(`avatars/${userId}/`)
   await deletePrefix(`receipts/${userId}/`)
+  // Tamamlanmamış doğrudan yüklemeler (bkz. direct-upload.ts).
+  await deletePrefix(`incoming/${userId}/`)
 }
 
 /** Upload receipt image directly from server (avoids CORS). */

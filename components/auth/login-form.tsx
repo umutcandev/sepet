@@ -71,6 +71,8 @@ type Props = {
   /** Doğrudan 2FA aşamasında başla: Google, TOTP'si açık bir hesaba ilk kez
    *  bağlanıyor (bkz. LoginDialogHost, lib/auth/oauth-link.ts). */
   pendingToken?: string
+  /** Uygulama girişi (`login_method=email`): e-posta formu açık gelir. */
+  initialStage?: "method" | "email-login"
 }
 
 function stageHeader(
@@ -148,9 +150,13 @@ function backTarget(stage: Stage): Stage | null {
   }
 }
 
-export function LoginForm({ callbackUrl, pendingToken: linkToken }: Props) {
+export function LoginForm({
+  callbackUrl,
+  pendingToken: linkToken,
+  initialStage = "method",
+}: Props) {
   const [stage, setStage] = React.useState<Stage>(
-    linkToken ? "two-factor" : "method",
+    linkToken ? "two-factor" : initialStage,
   )
   // Google ilk bağlama 2FA'sı sürüyor: başlık metni ve "son kullanılan" rozeti
   // (google) buna göre. Şifreyle yeni bir giriş başlarsa düşer.

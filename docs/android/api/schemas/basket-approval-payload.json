@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "items": {
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rawName": {
+            "type": "string"
+          },
+          "searchQuery": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "adet",
+              "kg",
+              "g",
+              "l",
+              "ml",
+              "paket"
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "rawName",
+          "searchQuery",
+          "quantity",
+          "unit"
+        ]
+      }
+    }
+  },
+  "required": [
+    "items"
+  ]
+}

@@ -30,6 +30,7 @@ import {
 import { ClosedProButton } from "@/components/subscription/closed-pro-button"
 import { FairUseMark } from "@/components/subscription/fair-use-mark"
 import { SUBSCRIPTIONS_OPEN } from "@/lib/billing"
+import { useIsAppClient } from "@/lib/stores/app-client"
 import { SubscriptionFaq } from "@/components/subscription/subscription-faq"
 import { cn } from "@/lib/utils"
 import { PanelHeader } from "../settings-row"
@@ -81,6 +82,7 @@ const STATUS_TONE_CLASS: Record<StatusTone, string> = {
 }
 
 export function SubscriptionPanel() {
+  const appClient = useIsAppClient()
   const [sub, setSub] = React.useState<SubscriptionInfo | null>(null)
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">(
     "loading",
@@ -121,7 +123,11 @@ export function SubscriptionPanel() {
 
       {status === "ready" && sub && (
         <>
-          {sub.plan === "pro" ? <ProState sub={sub} /> : <UpgradeState />}
+          {sub.plan === "pro" ? (
+            <ProState sub={sub} manageable={!appClient} />
+          ) : appClient ? null : (
+            <UpgradeState />
+          )}
           <SubscriptionFaq />
         </>
       )}
@@ -131,7 +137,7 @@ export function SubscriptionPanel() {
 
 // ─── Pro kullanıcı: mevcut abonelik + plan avantajları (metin tabanlı) ───
 // Kart/kenarlık/gölge yok; diğer panellerle aynı metin + grid kalıbını izler.
-function ProState({ sub }: { sub: SubscriptionInfo }) {
+function ProState({ sub, manageable }: { sub: SubscriptionInfo; manageable: boolean }) {
   // interval yalnızca Polar'dan tanınan bir Pro ürünü için dolar; elle 'pro'
   // yapılmış (Polar müşterisi olmayan) hesapta null gelir — o durumda yanlış
   // "Aylık" göstermek yerine aralık rozetini hiç göstermeyiz.
@@ -210,38 +216,40 @@ function ProState({ sub }: { sub: SubscriptionInfo }) {
                   </tr>
                 )}
               </tbody>
-              <tfoot>
-                <tr>
-                  <td
-                    colSpan={2}
-                    className="table-head-fill border-t border-border px-3 py-1"
-                  >
-                    <div
-                      data-search-target="abonelik-yonet"
-                      className="flex items-center justify-between gap-x-3"
+              {manageable && (
+                <tfoot>
+                  <tr>
+                    <td
+                      colSpan={2}
+                      className="table-head-fill border-t border-border px-3 py-1"
                     >
-                      {sub.hasCustomer ? (
-                        <>
-                          <span className="min-w-0 truncate text-xs text-muted-foreground">
-                            Plan değişikliği, fatura geçmişi ve iptal işlemleri
+                      <div
+                        data-search-target="abonelik-yonet"
+                        className="flex items-center justify-between gap-x-3"
+                      >
+                        {sub.hasCustomer ? (
+                          <>
+                            <span className="min-w-0 truncate text-xs text-muted-foreground">
+                              Plan değişikliği, fatura geçmişi ve iptal işlemleri
+                            </span>
+                            <Button asChild variant="outline" size="xs" className="shrink-0">
+                              <a href="/api/portal">
+                                Aboneliği yönet
+                                <RiExternalLinkLine data-icon="inline-end" />
+                              </a>
+                            </Button>
+                          </>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            Bu plan elle tanımlandığı için Polar üzerinden
+                            yönetilemiyor.
                           </span>
-                          <Button asChild variant="outline" size="xs" className="shrink-0">
-                            <a href="/api/portal">
-                              Aboneliği yönet
-                              <RiExternalLinkLine data-icon="inline-end" />
-                            </a>
-                          </Button>
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          Bu plan elle tanımlandığı için Polar üzerinden
-                          yönetilemiyor.
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              </tfoot>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
 

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { useCurrentUser } from "@/components/providers/session-provider"
 import { loginDialog } from "@/lib/stores/login-dialog"
+import { markAppClient } from "@/lib/stores/app-client"
 import { SettingsDialog } from "./settings-dialog"
 import { NAV_ITEMS, type TabKey } from "./search-registry"
 
@@ -21,7 +22,10 @@ export function SettingsLinkHost() {
 
   const tab = params?.get("ayarlar") ?? null
   const target = params?.get("bolum")?.replace(/[^a-z-]/g, "") || undefined
+  const client = params?.get("istemci") ?? null
   const ready = Boolean(tab && !loading && user)
+
+  React.useEffect(() => markAppClient(client), [client])
 
   // Yeni bir bağlantı geldiğinde diyaloğu aç (render sırasında türetilen durum).
   const linkKey = ready && tab && TABS.has(tab) ? `${tab}|${target ?? ""}` : null
@@ -33,13 +37,16 @@ export function SettingsLinkHost() {
 
   React.useEffect(() => {
     if (!tab || loading) return
+    // Girişten sonra aynı bölüme dönülsün (Custom Tab'da oturum yokken açılan derin bağlantı).
     if (!user) {
-      loginDialog.open()
+      const qs = params?.toString()
+      loginDialog.open(qs ? `${pathname ?? "/"}?${qs}` : undefined)
       return
     }
     const rest = new URLSearchParams(params?.toString() ?? "")
     rest.delete("ayarlar")
     rest.delete("bolum")
+    rest.delete("istemci")
     const qs = rest.toString()
     router.replace(qs ? `${pathname}?${qs}` : (pathname ?? "/"), { scroll: false })
   }, [tab, user, loading, params, pathname, router])

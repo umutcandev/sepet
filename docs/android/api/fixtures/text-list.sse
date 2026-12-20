@@ -1,0 +1,28 @@
+data: {"type":"start","messageId":"msg-text-list"}
+
+data: {"type":"data-conversation-id","data":{"id":"0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e","title":"süt al"},"transient":true}
+
+data: {"type":"tool-input-available","toolCallId":"fx0001","toolName":"parseShoppingList","input":{"rawText":"süt al"}}
+
+data: {"type":"reasoning-start","id":"fx0002"}
+
+data: {"type":"reasoning-delta","id":"fx0002","delta":"Tek kalem: 1 litre süt."}
+
+data: {"type":"reasoning-end","id":"fx0002"}
+
+data: {"type":"tool-output-available","toolCallId":"fx0001","output":{"items":[{"name":"süt","quantity":1,"unit":"l","searchQuery":"süt"}]}}
+
+data: {"type":"text-start","id":"fx0003"}
+
+data: {"type":"text-delta","id":"fx0003","delta":"Listeni hazırladım."}
+
+data: {"type":"text-end","id":"fx0003"}
+
+data: {"type":"data-conversation-title","data":{"id":"0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e","title":"Süt alışverişi"},"transient":true}
+
+data: {"type":"data-conversation-status","data":{"id":"0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e","status":"awaiting"},"transient":true}
+
+data: {"type":"finish"}
+
+data: [DONE]
+
