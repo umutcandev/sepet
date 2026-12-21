@@ -5,6 +5,8 @@ import { db, mcpCallLogs, oauthGrants, oauthTokens, userSessions } from "@/lib/d
 import { redis } from "@/lib/redis"
 import { getQuotaContext } from "@/lib/usage/usage"
 import { periodStartOf } from "@/lib/usage/period"
+import { brandForRedirects } from "@/lib/mcp/client-brands"
+import { resolveClient } from "./clients"
 import { MAX_ACTIVE_GRANTS, type Scope } from "./config"
 import { ACCESS_CACHE_PREFIX } from "./access"
 
@@ -185,6 +187,8 @@ export async function revokeGrants(
 export type ConnectedApp = {
   id: string
   clientName: string
+  /** Dönüş adresinden tanınan marka (client-brands slug'ı); yoksa null. */
+  brand: string | null
   scopes: string[]
   createdAt: string
   lastUsedAt: string | null
@@ -212,10 +216,17 @@ export async function listConnectedApps(userId: string): Promise<ConnectedApp[]>
     .where(and(eq(mcpCallLogs.userId, userId), gte(mcpCallLogs.createdAt, windowStart)))
     .groupBy(mcpCallLogs.grantId)
   const byGrant = new Map(usage.map((u) => [u.grantId, u.units]))
+  const brands = await Promise.all(
+    rows.map(async (r) => {
+      const client = await resolveClient(r.clientId).catch(() => null)
+      return client ? (brandForRedirects(r.clientName, client.redirectUris)?.slug ?? null) : null
+    }),
+  )
 
-  return rows.map((r) => ({
+  return rows.map((r, i) => ({
     id: r.id,
     clientName: r.clientName,
+    brand: brands[i],
     scopes: r.scopes,
     createdAt: r.createdAt.toISOString(),
     lastUsedAt: r.lastUsedAt?.toISOString() ?? null,
