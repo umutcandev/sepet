@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { existsSync } from "node:fs"
 import path from "node:path"
 
-import { CLIENT_BRANDS, brandForClient, brandForName } from "./client-brands"
+import { CLIENT_BRANDS, brandForClient, brandForName, brandForRedirects } from "./client-brands"
 
 test("ad eşleşmesi özelden genele", () => {
   assert.equal(brandForName("Claude Code")?.slug, "claude-code")
@@ -38,6 +38,18 @@ test("yerel istemci: şemadan, yoksa addan tanınır", () => {
     brandForClient({ name: "opencode", verifiedHost: null, redirectUri: "http://127.0.0.1:19876/cb" })?.slug,
     "opencode",
   )
+})
+
+test("bağlı uygulama: her dönüş adresi tanınmalı", () => {
+  const slug = (name: string, uris: string[]) => brandForRedirects(name, uris)?.slug ?? null
+  assert.equal(slug("Claude", ["https://claude.ai/api/mcp/auth_callback"]), "claude")
+  assert.equal(slug("Claude Code", ["http://localhost:3118/callback"]), "claude-code")
+  assert.equal(slug("Visual Studio Code", ["http://127.0.0.1/", "https://vscode.dev/redirect"]), "vscode")
+  assert.equal(slug("Perplexity", ["https://www.perplexity.ai/cb"]), "perplexity")
+  assert.equal(slug("Claude", ["https://kotu.example/cb"]), null)
+  assert.equal(slug("Claude", ["http://127.0.0.1/", "https://kotu.example/cb"]), null)
+  assert.equal(slug("Claude", ["https://claude.ai.kotu.example/cb"]), null)
+  assert.equal(slug("Claude", []), null)
 })
 
 test("her markanın logo dosyası var", () => {

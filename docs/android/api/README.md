@@ -67,7 +67,7 @@ App Link doğrulanmamışsa `/oauth/android` tarayıcıda açılır ve kodu gös
 | `GET /api/v1/sessions` | | `{ items, currentSessionId }`; satırda `current` ve `app` |
 | `DELETE /api/v1/sessions` | | `204`; bu cihaz dışındaki tüm oturumlar kapanır |
 | `DELETE /api/v1/sessions/:id` | | `204` |
-| `GET /api/v1/connected-apps` · `DELETE /api/v1/connected-apps/:id` | | yalnız MCP bağlantıları |
+| `GET /api/v1/connected-apps` · `DELETE /api/v1/connected-apps/:id` | | yalnız MCP bağlantıları; `brand` dönüş adresinden tanınan marka, yoksa `null` (`clientName`'i uygulama kendisi seçer) |
 | `POST /api/v1/uploads/receipt\|avatar` | `upload-sign` | `201` `upload-sign-response` |
 | `POST /api/v1/uploads/receipt\|avatar/:uploadId/complete` | | `upload-complete-response` |
 

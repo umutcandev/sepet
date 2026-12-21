@@ -198,3 +198,16 @@ export function brandForClient(input: {
     brandForName(input.name)
   )
 }
+
+/** Bağlı uygulama: kayıtlı dönüş adreslerinin hepsi tanınmalı, ad tek başına yetmez. */
+export function brandForRedirects(
+  name: string,
+  redirectUris: string[]
+): ClientBrand | null {
+  const brands = redirectUris.map((redirectUri) => {
+    const url = URL.canParse(redirectUri) ? new URL(redirectUri) : null
+    const verifiedHost = url?.protocol === "https:" ? url.hostname.replace(/^www\./, "") : null
+    return brandForClient({ name, verifiedHost, redirectUri })
+  })
+  return brands.every(Boolean) ? (brands[0] ?? null) : null
+}

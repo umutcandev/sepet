@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/table"
 import type { ConnectedAppRow } from "@/lib/actions/connected-apps"
 import { ClientBrandTile } from "@/components/mcp/client-logo"
-import { brandForName } from "@/lib/mcp/client-brands"
 
 const dtFmt = new Intl.DateTimeFormat("tr-TR", {
   day: "numeric",
@@ -60,7 +59,7 @@ export function ConnectedAppsTable({
             <TableCell className="whitespace-normal">
               <span className="flex items-center gap-2.5">
                 <ClientBrandTile
-                  slug={brandForName(r.clientName)?.slug ?? null}
+                  slug={r.brand}
                   className="size-8 shrink-0"
                 />
                 <span className="flex flex-col">
