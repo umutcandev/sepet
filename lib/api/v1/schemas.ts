@@ -4,6 +4,7 @@ import {
   basketApprovalPayloadSchema,
   receiptApprovalPayloadSchema,
 } from "@/lib/assistant/approval-schemas"
+import { REPORT_NOTE_MAX, REPORT_REASONS } from "@/lib/reports/reasons"
 
 // JSON Schema'lar buradan üretilir (pnpm api:schemas).
 // Yalnız ekle: alanı kaldırmak/yeniden adlandırmak kırıcıdır, gerekiyorsa /api/v2.
@@ -50,6 +51,12 @@ export const selectionSchema = z.object({
   toolCallId: z.string().min(1).max(64),
   itemIndex: z.number().int().min(0).max(199),
   productIds: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,32}$/)).min(1).max(80),
+})
+
+export const reportCreateSchema = z.object({
+  toolCallId: z.string().min(1).max(64),
+  reason: z.enum(REPORT_REASONS),
+  note: z.string().trim().max(REPORT_NOTE_MAX).nullable().optional(),
 })
 
 export const shareCreateSchema = z.object({
@@ -140,6 +147,7 @@ export const API_SCHEMAS = {
   "conversation-patch": conversationPatchSchema,
   "id-list": idListSchema,
   selection: selectionSchema,
+  "report-create": reportCreateSchema,
   "share-create": shareCreateSchema,
   "share-patch": sharePatchSchema,
   "basket-list-query": basketListQuery,

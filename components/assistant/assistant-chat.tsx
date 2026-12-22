@@ -69,6 +69,7 @@ import {
   orderAssistantParts,
   renderToolPart,
 } from "./message-parts"
+import { ReportDialog } from "./report-dialog"
 import { LookupProgressMarker, setLookupProgress } from "./lookup-progress"
 import { Marker, MarkerContent } from "@/components/ui/marker"
 import {
@@ -82,6 +83,7 @@ import {
 import { PressFx } from "@/components/motion/press-fx"
 import { stripQuantityTokens } from "@/lib/ai/normalize"
 import { messageToMarkdown } from "@/lib/assistant/message-markdown"
+import { reportToolCallId } from "@/lib/reports/target"
 
 const SEED_KEY = "assistant:seed"
 const FILE_KEY = "assistant:file"
@@ -283,6 +285,7 @@ export function AssistantChat({
   })
   const [input, setInput] = React.useState("")
   const [attachmentCount, setAttachmentCount] = React.useState(0)
+  const [reportTarget, setReportTarget] = React.useState<string | null>(null)
   const sentSeedRef = React.useRef(false)
 
   // Ana sayfadan gelen seed'i synchronously oku ki ilk render'da hemen
@@ -725,6 +728,10 @@ export function AssistantChat({
               const hasReceiptComparison = m.parts.some(
                 (p) => p.type === "tool-receiptComparison",
               )
+              const reportId =
+                m.role === "assistant" && conversationId
+                  ? reportToolCallId(m.parts)
+                  : null
               return (
                 <Message from={m.role} key={m.id}>
                   <MessageContent>
@@ -972,6 +979,9 @@ export function AssistantChat({
                           approvedItems: approvedBasketItems,
                         })
                       }
+                      onReport={
+                        reportId ? () => setReportTarget(reportId) : undefined
+                      }
                     />
                   ) : null}
                 </Message>
@@ -1037,6 +1047,11 @@ export function AssistantChat({
         status={showSeedOptimistic ? "submitted" : status}
         onStop={stop}
         onAttachmentsChange={setAttachmentCount}
+      />
+      <ReportDialog
+        conversationId={conversationId}
+        toolCallId={reportTarget}
+        onClose={() => setReportTarget(null)}
       />
     </div>
   )

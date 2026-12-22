@@ -423,3 +423,35 @@ export function socialSignInEmail(args: {
     text,
   }
 }
+
+// ─── Ekip içi: yeni içerik bildirimi ───
+// Yanıt metni ve kullanıcının notu bilerek yok: kişisel bilgi içerebilir.
+export function contentReportEmail(args: {
+  id: string
+  reasonLabel: string
+  source: "web" | "android"
+  createdAt: Date
+}): Email {
+  const heading = "Yeni içerik bildirimi"
+  const date = new Intl.DateTimeFormat("tr-TR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/Istanbul",
+  }).format(args.createdAt)
+  const lines = [
+    `Sebep: ${args.reasonLabel}`,
+    `Kaynak: ${args.source === "android" ? "Android uygulaması" : "Web"}`,
+    `Tarih: ${date}`,
+    `Bildirim no: ${args.id}`,
+  ]
+  const hint = "Yanıtı ve notu görmek için bu numarayı Neon SQL Editor'de content_report tablosunda aç."
+  return {
+    subject: `Yeni içerik bildirimi: ${args.reasonLabel}`,
+    html: layout({
+      heading,
+      body: lines.map((l) => p(esc(l))).join("") + p(hint),
+      preview: args.reasonLabel,
+    }),
+    text: textBlock([heading, "", ...lines, "", hint]),
+  }
+}

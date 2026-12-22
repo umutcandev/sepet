@@ -38,7 +38,7 @@ const CATEGORY_INFO: Record<
   },
   sohbetler: {
     title: "Sohbet geçmişi",
-    description: "Asistan sohbetleri ve mesajları",
+    description: "Asistan sohbetleri, mesajları ve yanıt bildirimlerin",
   },
 }
 

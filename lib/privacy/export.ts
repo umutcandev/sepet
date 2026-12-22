@@ -17,9 +17,11 @@ import {
   conversations,
   conversationMessages,
   conversationShares,
+  contentReports,
   recordShares,
 } from "@/lib/db"
 import type { RecordShareKind } from "@/lib/records/record-data"
+import { REPORT_REASON_LABELS } from "@/lib/reports/reasons"
 import { sharePath } from "@/lib/share/paths"
 import { absoluteUrl } from "@/lib/site"
 import { getObjectBytes, sniffImageType } from "@/lib/storage/r2"
@@ -410,6 +412,26 @@ export function buildUserExportStream(
           }),
         )
         includedSections.push(`sohbetler.json — ${convRows.length} sohbet`)
+
+        // Ayrı dosya: bildirilen sohbet silinmiş olabilir.
+        const reportRows = await db
+          .select({
+            sebep: contentReports.reason,
+            not: contentReports.note,
+            yanit: contentReports.answer,
+            mesaj: contentReports.prompt,
+            tarih: contentReports.createdAt,
+          })
+          .from(contentReports)
+          .where(eq(contentReports.userId, userId))
+          .orderBy(asc(contentReports.createdAt))
+        addJson(
+          `${ROOT}/bildirimler.json`,
+          reportRows.map((r) => ({ ...r, sebep: REPORT_REASON_LABELS[r.sebep] })),
+        )
+        includedSections.push(
+          `bildirimler.json — ${reportRows.length} yanıt bildirimi`,
+        )
       }
 
       // ─── README ───

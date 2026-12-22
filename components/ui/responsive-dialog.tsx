@@ -49,17 +49,22 @@ function ResponsiveDialog({ open, onOpenChange, children }: Open) {
 function ResponsiveDialogContent({
   children,
   className,
+  ...props
 }: {
   children: React.ReactNode
   className?: string
+  /** Açıklaması olmayan pencerede `undefined` geçilir. */
+  "aria-describedby"?: string
 }) {
   const isDesktop = useIsDesktop()
   return isDesktop ? (
-    <DialogContent className={cn("sm:max-w-2xl", className)}>
+    <DialogContent className={cn("sm:max-w-2xl", className)} {...props}>
       {children}
     </DialogContent>
   ) : (
-    <DrawerContent className={className}>{children}</DrawerContent>
+    <DrawerContent className={className} {...props}>
+      {children}
+    </DrawerContent>
   )
 }
 

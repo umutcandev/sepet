@@ -53,6 +53,7 @@ App Link doğrulanmamışsa `/oauth/android` tarayıcıda açılır ve kodu gös
 | `POST /api/v1/conversations/:id/stop` | `{ streamId? }` | `202 { stopped, streamId }` ya da `{ stopped: false }` |
 | `GET /api/v1/conversations/:id/stream` | | SSE ya da `204` |
 | `PATCH /api/v1/conversations/:id/selection` | `selection` | Sepet Özeti'nde bir kalemin ürününü değiştirir; `{ matches, summary, text, savedBasketId }` |
+| `POST /api/v1/conversations/:id/report` | `report-create` | `204`; aynı yanıt ikinci kez bildirilirse yine `204` |
 | `GET·POST·PATCH·DELETE /api/v1/conversations/:id/share` | `share-create` / `share-patch` | `{ authorName, share }` / `{ share, created }`; `share.url` paylaşım adresi |
 | `GET /api/v1/baskets` · `GET /api/v1/baskets/:id` | `basket-list-query` | sayfa / sepet ayrıntısı |
 | `POST /api/v1/baskets` | `save-from-conversation` (`toolCallId`: `basketContext` adımı) | `201 { id }`; sınır dolduysa `409 storage_limit_reached` |
@@ -72,6 +73,8 @@ App Link doğrulanmamışsa `/oauth/android` tarayıcıda açılır ve kodu gös
 | `POST /api/v1/uploads/receipt\|avatar/:uploadId/complete` | | `upload-complete-response` |
 
 Paylaşım hataları: `404 not_found`, `422 empty|too_large|unsupported`, `429 rate_limited`.
+
+Bildirme hataları: `400 invalid_request` (gövde), `400 invalid` (`:id` uuid değil), `404 not_found`, `429 rate_limited` + `Retry-After`, `500 failed`. `toolCallId`, yanıtın çıktısı gelmiş (ya da hata vermiş) **son** adımıdır; böyle bir adım yoksa Bildir gösterilmez. Durdurulan yanıt kayda birkaç an sonra girer, bu arada `404` dönebilir.
 
 Mevcut uçlar da Bearer kabul eder: `/api/products/search`, `/api/products/candidates`, `/api/products/:id`, `/api/location/nearest`, `/api/location/reverse`, `/api/location/directions`, `/api/recent-searches`, `/api/assistant/chat`.
 
@@ -111,4 +114,16 @@ Yeni bir ortam kurulurken kod dışında yapılması gerekenler:
 - **WAF:** herkese açık alan adında (`R2_PUBLIC_BASE_URL`) `incoming/` yolu engelli olmalı (Security → Security rules → Custom rule, işlem Block):
   `(http.host eq "<cdn alan adı>" and starts_with(http.request.uri.path, "/incoming/"))`
 - **App Links:** `ANDROID_PACKAGE_NAME` ve `ANDROID_CERT_SHA256`; manifest yalnız `www` alan adını tanımlar.
-- **Şema:** `pnpm db:push` (`conversation.activeStreamAt`, `oauth_grant.sessionId`).
+- **Şema:** `pnpm db:push` (`conversation.activeStreamAt`, `oauth_grant.sessionId`, `content_report`).
+- **Yanıt bildirimleri:** `REPORTS_EMAIL` tanımlı olmalı; boşsa bildirim kaydedilir ama e-posta gitmez.
+
+## Yanıt bildirimlerini inceleme
+
+Panel yok, Neon SQL Editor kullanılır. Sütun adları camelCase olduğu için çift tırnak şart. Bildirimler 90 gün sonra silinir.
+
+```sql
+select id, "createdAt", source, reason, note, prompt, answer
+from content_report where status = 'open' order by "createdAt" desc;
+
+update content_report set status = 'resolved' where id = '<bildirim no>';
+```

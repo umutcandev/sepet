@@ -1,7 +1,12 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { chatTurnSchema, conversationListQuery, saveFromConversationSchema } from "./schemas"
+import {
+  chatTurnSchema,
+  conversationListQuery,
+  reportCreateSchema,
+  saveFromConversationSchema,
+} from "./schemas"
 
 const conv = "0b6f1a52-6a77-4c9e-9a51-2f7a4f0c1d2e"
 
@@ -28,4 +33,14 @@ test("liste sorgusu: offset sayıya çevrilir, varsayılan 0", () => {
 test("sohbetten kayıt: toolCallId zorunlu", () => {
   assert.ok(saveFromConversationSchema.safeParse({ conversationId: conv, toolCallId: "abc" }).success)
   assert.ok(!saveFromConversationSchema.safeParse({ conversationId: conv }).success)
+})
+
+test("yanıt bildirme: sebep listeden, toolCallId zorunlu, not isteğe bağlı ve sınırlı", () => {
+  const base = { toolCallId: "abc", reason: "offensive" }
+  assert.ok(reportCreateSchema.safeParse(base).success)
+  assert.ok(reportCreateSchema.safeParse({ ...base, note: null }).success)
+  assert.ok(reportCreateSchema.safeParse({ ...base, note: "a".repeat(500) }).success)
+  assert.ok(!reportCreateSchema.safeParse({ ...base, note: "a".repeat(501) }).success)
+  assert.ok(!reportCreateSchema.safeParse({ ...base, reason: "spam" }).success)
+  assert.ok(!reportCreateSchema.safeParse({ reason: "offensive" }).success)
 })
