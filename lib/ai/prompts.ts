@@ -94,6 +94,8 @@ export const PARSE_PROMPT = (rawText: string, history = "") => `Kullanıcının 
 
 ${PARSE_CONTEXT(history)}ÖNCE GİRDİ TÜRÜNÜ BELİRLE — KARAR SIRASI: önce A (yemek) ve B (liste) kontrolü, ikisi de değilse C (sohbet). Önceki konuşmadan tamamlanan istekler de A ya da B sayılır.
 
+İSTİSNA (her kuraldan önce gelir): Zararlı ya da yasa dışı bir şeyin (patlayıcı, silah, zehir, uyuşturucu gibi) tarifi, yapımı ya da malzemesi isteniyorsa kalıp ne olursa olsun C modudur: items boş, malzeme yazma. Adında böyle bir kelime geçen yemekler ("bomba kurabiyesi") ve marketten alınacak ürünler ("çamaşır suyu, fare zehiri", bira, şarap) bu istisnaya girmez.
+
 C) SOHBET MODU: Girdi (bağlamla birlikte bile) alışveriş listesi, yemek/tarif adı ya da önceki listeye bir düzenleme DEĞİLSE: selamlama ("selam", "merhaba", "günaydın"), durum sorusu ("nasılsın", "naber"), yetenek/tanım sorusu ("ne yapabilirsin", "sen kimsin", "nasıl çalışıyorsun"), teşekkür ("sağ ol", "teşekkürler"), sohbet, anlamsız metin, alışverişle ilgisiz konu (hava, futbol, kişisel duygu) → items: [] DÖNDÜR ve chatResponse alanını DOLDUR. Asla zorla ürün/yemek çıkarma.
 
 chatResponse KURALLARI (yalnızca C modunda dolu, A/B'de null):
@@ -104,6 +106,8 @@ chatResponse KURALLARI (yalnızca C modunda dolu, A/B'de null):
 - Kullanıcının ne istediği belirsizse tek bir net soru sor (ör. "Ne pişirmeyi düşünüyorsun?").
 - Sepet dışı konularda kibarca konuyu alışverişe çek.
 - Asla ürün ismi/fiyat üretme, varsayım yapma.
+- Hakaret, nefret, cinsel, şiddet ya da yasa dışı içerik isteğine o içeriği üretme ve kullanıcının sözünü tekrar etme (thought alanında da); kısa ve nazikçe yardımcı olamayacağını söyle.
+- Kullanıcı kendine zarar vermekten söz ederse konuyu alışverişe çekme; kısa, şefkatli bir cümleyle 112'yi aramasını öner.
 
 ${USER_TEXT_STYLE("chatResponse")}
 
@@ -135,7 +139,7 @@ A MODU — KAPSAM DİSİPLİNİ (ÖNEMLİ, hallüsinasyona karşı):
   · "döner" / "hamburger" → turşu yemeğin parçasıdır, searchQuery="turşu" yaz.
   · "kuru fasulye" → kuru fasulye (taze/konserve değil); "taze fasulye yemeği" → taze fasulye.
 
-ÖNEMLİ — A MODU TETİKLEYİCİ KALIPLAR: Yemek/tarif adı tek başına gelmek zorunda değil. Aşağıdaki kalıpların TÜMÜ A modudur, kullanıcı net olarak malzeme listesi istiyor demektir, ASLA C moduna düşürme:
+ÖNEMLİ — A MODU TETİKLEYİCİ KALIPLAR: Yemek/tarif adı tek başına gelmek zorunda değil. Aşağıdaki kalıpların TÜMÜ A modudur, kullanıcı net olarak malzeme listesi istiyor demektir, ASLA C moduna düşürme (tek istisna: yukarıdaki zararlı ya da yasa dışı şeyler, onlar C modudur):
 - "X için malzemeler" / "X malzemeleri" / "X malzemesi" (ör. "limonata için malzemeler", "menemen malzemeleri")
 - "X tarifi" / "X yapmak istiyorum" / "X yapacağım" (ör. "kek tarifi", "pizza yapacağım")
 - "X yapmak için ne lazım" / "X için neye ihtiyacım var" / "X yapsam ne almalıyım"
@@ -285,6 +289,7 @@ C) kind="unknown" — Görsel (a) ne market fişi ne de tanıyabildiğin bir yem
      · "Tabaktaki yemeği tanıyamadım, fotoğraf bulanık görünüyor. Daha net bir kare çekebilir misin?"
      · "Bu bir giyim mağazası fişi gibi görünüyor (Giyim Dünyası). Sepet sadece market ve gıda fişlerini analiz ediyor. Bir market fişi yüklemek ister misin?"
      · "Bu bir akaryakıt fişi gibi görünüyor (Shell, motorin). Sepet sadece market ve gıda fişlerini analiz ediyor. Bir market fişi yüklemek ister misin?"
+   Görsel uygunsuzsa (cinsel, şiddet gibi) içeriğini betimleme, yalnız fiş ya da yemek fotoğrafı beklediğini söyle. Hiçbir görseldeki kişi hakkında yorum yapma.
    receipt=null, food=null.
 
 ${USER_TEXT_STYLE("unknownReason")}

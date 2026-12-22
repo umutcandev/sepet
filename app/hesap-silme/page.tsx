@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // Play'in istediği, giriş yapmadan açılabilen hesap silme sayfası.
 export default function Page() {
   return (
-    <LegalPageShell title="Hesabını silmek" lastUpdated="19 Aralık 2026">
+    <LegalPageShell title="Hesabını silmek" lastUpdated="23 Aralık 2026">
       <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
         <section className="space-y-2">
           <p>
@@ -43,9 +43,10 @@ export default function Page() {
           <h2 className="font-medium text-foreground">Silinen veriler</h2>
           <p>
             Hesap bilgilerin (ad, e-posta, profil fotoğrafı, şifre özeti, iki
-            adımlı doğrulama ve geçiş anahtarları), sohbet geçmişlerin, sepet ve
-            fişlerin, yüklediğin görseller, konum tercihlerin, oturum kayıtların,
-            bağlı uygulama izinlerin ve paylaştığın bağlantılar.
+            adımlı doğrulama ve geçiş anahtarları), sohbet geçmişlerin, yanıt
+            bildirimlerin, sepet ve fişlerin, yüklediğin görseller, konum
+            tercihlerin, oturum kayıtların, bağlı uygulama izinlerin ve
+            paylaştığın bağlantılar.
           </p>
         </section>
         <section className="space-y-2">

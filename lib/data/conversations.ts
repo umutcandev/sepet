@@ -1,6 +1,6 @@
 import "server-only"
 import { revalidatePath } from "next/cache"
-import { and, eq, max, sql } from "drizzle-orm"
+import { and, desc, eq, lt, max, sql } from "drizzle-orm"
 import { db, conversations, conversationMessages } from "@/lib/db"
 import type { ConversationStatus } from "@/lib/assistant/conversation-status"
 import { isUuid } from "@/lib/utils"
@@ -155,10 +155,14 @@ export async function findAssistantMessageByToolCall(
   conversationId: string,
   userId: string,
   toolCallId: string,
-): Promise<{ id: string; parts: unknown } | null> {
+): Promise<{ id: string; parts: unknown; sequence: number } | null> {
   if (!isUuid(conversationId)) return null
   const [row] = await db
-    .select({ id: conversationMessages.id, parts: conversationMessages.parts })
+    .select({
+      id: conversationMessages.id,
+      parts: conversationMessages.parts,
+      sequence: conversationMessages.sequence,
+    })
     .from(conversationMessages)
     .innerJoin(
       conversations,
@@ -177,6 +181,26 @@ export async function findAssistantMessageByToolCall(
     )
     .limit(1)
   return row ?? null
+}
+
+/** Verilen sıradan önceki son kullanıcı mesajının part'ları. Sohbetin sahipliğini çağıran doğrular. */
+export async function findPreviousUserMessage(
+  conversationId: string,
+  sequence: number,
+): Promise<unknown | null> {
+  const [row] = await db
+    .select({ parts: conversationMessages.parts })
+    .from(conversationMessages)
+    .where(
+      and(
+        eq(conversationMessages.conversationId, conversationId),
+        eq(conversationMessages.role, "user"),
+        lt(conversationMessages.sequence, sequence),
+      ),
+    )
+    .orderBy(desc(conversationMessages.sequence))
+    .limit(1)
+  return row?.parts ?? null
 }
 
 /**

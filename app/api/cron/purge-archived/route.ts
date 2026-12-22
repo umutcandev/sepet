@@ -8,6 +8,7 @@ import {
   receipts,
   conversations,
   conversationMessages,
+  contentReports,
   emailVerification,
   passwordReset,
   pendingLogin,
@@ -272,6 +273,13 @@ export async function GET(req: Request) {
     await db.delete(oauthGrants).where(lt(oauthGrants.revokedAt, sessionCutoff))
   } catch (err) {
     console.error("[cron/purge-archived] mcp cleanup failed", err)
+  }
+
+  // Yanıt bildirimleri de 90 gün saklanır.
+  try {
+    await db.delete(contentReports).where(lt(contentReports.createdAt, sessionCutoff))
+  } catch (err) {
+    console.error("[cron/purge-archived] report cleanup failed", err)
   }
 
   const cutoff = new Date(Date.now() - GRACE_DAYS * DAY_MS)

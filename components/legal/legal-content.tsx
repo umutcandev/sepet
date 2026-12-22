@@ -5,7 +5,7 @@ import { MONTHLY_PRICE, SUBSCRIPTIONS_OPEN, YEARLY_PRICE } from "@/lib/billing"
 import { SiteFooter } from "@/components/site-footer"
 import { limitText, planLimit } from "@/lib/usage/limits"
 
-export const LEGAL_LAST_UPDATED = "19 Aralık 2026"
+export const LEGAL_LAST_UPDATED = "23 Aralık 2026"
 // Ödeme sözleşmeleri Gizlilik/Kullanım'dan ve birbirinden ayrı tarih taşır.
 export const LEGAL_DISTANCE_SALES_LAST_UPDATED = "15 Kasım 2026"
 export const LEGAL_REFUND_LAST_UPDATED = "25 Haziran 2026"
@@ -168,6 +168,10 @@ export function PrivacyContent() {
             Çevrim içi tanımada ses Google tarafından işlenir.
           </li>
           <li>
+            Bir yanıtı bildirdiğinde seçtiğin sebebi, notunu, yanıtın metnini
+            ve ondan önceki mesajını incelemek için saklarız.
+          </li>
+          <li>
             Pro aboneliğin varsa planını, abonelik durumunu, dönem tarihlerini
             ve Polar müşteri numaranı tutarız. Kart bilgilerin Sepet&apos;e hiç
             ulaşmaz.
@@ -299,6 +303,10 @@ export function PrivacyContent() {
             Bağlı yapay zekâ uygulamalarının araç çağrılarına ait kayıtlar
             (hangi aracın ne zaman çağrıldığı, içerik olmadan) 90 gün sonra
             silinir. Kaldırılan bağlantıların kayıtları da 90 gün sonra silinir.
+          </li>
+          <li>
+            Yanıt bildirimleri 90 gün sonra silinir. Sohbeti silsen de bildirimi
+            bu süre boyunca saklarız; hesabını sildiğinde o da silinir.
           </li>
           <li>
             Tek kullanımlık doğrulama kodları ve bağlantıları süresi dolunca

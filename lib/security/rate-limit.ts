@@ -141,6 +141,23 @@ export const exportLimiter = new Ratelimit({
   analytics: true,
 })
 
+// Yanıt bildirme, hesap başına.
+export const reportLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(10, "1 h"),
+  prefix: "rl:report",
+  analytics: true,
+})
+
+// Bildirim e-postaları, tüm hesaplar için ortak: SMTP kotası kayıt ve şifre
+// e-postalarıyla paylaşılıyor, bildirim seli onları durdurmasın.
+export const reportMailLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.fixedWindow(50, "1 d"),
+  prefix: "rl:report:mail",
+  analytics: true,
+})
+
 // ─── Sohbet paylaşımı ───
 
 // Paylaşım oluşturma/güncelleme/kapatma, hesap başına (sohbet, sepet ve fiş

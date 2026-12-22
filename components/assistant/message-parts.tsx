@@ -5,7 +5,7 @@ import type { UIMessage } from "ai"
 import {
   RiAlertLine,
   RiArrowDownSLine,
-  RiFileCopyLine,
+  RiCheckLine,
   RiStopCircleLine,
 } from "@remixicon/react"
 
@@ -13,7 +13,6 @@ import { Squircle } from "@/components/ui/squircle"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/sonner"
 import { ModelResponse } from "@/components/ai-elements/message"
-import { CopiedIconSwap } from "@/components/blog/article-actions"
 import { useMounted } from "@/hooks/use-mounted"
 import { copyText } from "@/lib/copy"
 import { formatMessageTime, formatMessageTimeFull } from "@/lib/message-time"
@@ -181,16 +180,19 @@ export function MessageFooter({
   at,
   align,
   getMarkdown,
+  onReport,
 }: {
   at: number
   align: "start" | "end"
   getMarkdown: () => string
+  /** Doluysa "Bildir" düğmesi çizilir. */
+  onReport?: () => void
 }) {
   const mounted = useMounted()
   const [copied, setCopied] = React.useState(false)
   const date = new Date(at)
 
-  // Blogdaki kod kopyalama butonuyla aynı süre ve aynı ikon geçişi.
+  // Blogdaki kod kopyalama butonuyla aynı süre.
   React.useEffect(() => {
     if (!copied) return
     const t = window.setTimeout(() => setCopied(false), 1600)
@@ -228,19 +230,30 @@ export function MessageFooter({
           bölgesinden okunur (blogdaki kod kopyalamayla aynı). */}
       <Button
         variant="ghost"
-        size="icon-xs"
+        size="xs"
         onClick={() => void handleCopy()}
         aria-label="Mesajı kopyala"
         title="Markdown olarak kopyala"
         data-copied={copied || undefined}
-        className="transition-opacity focus-visible:opacity-100 data-copied:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+        className="px-1.5 font-normal text-muted-foreground transition-opacity focus-visible:opacity-100 data-copied:text-primary data-copied:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
       >
-        <CopiedIconSwap
-          copied={copied}
-          idleIcon={RiFileCopyLine}
-          copiedClassName="text-primary"
-        />
+        {/* Tik yazının yerinde çıkar: genişlik sabit kalır, Bildir kaymaz. */}
+        <span className="grid place-items-center *:[grid-area:1/1]">
+          <span className={cn(copied && "invisible")}>Kopyala</span>
+          {copied ? <RiCheckLine aria-hidden="true" className="size-3.5" /> : null}
+        </span>
       </Button>
+      {onReport ? (
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={onReport}
+          aria-label="Yanıtı bildir"
+          className="px-1.5 font-normal text-muted-foreground transition-opacity focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+        >
+          Bildir
+        </Button>
+      ) : null}
       {/* Konum açıkça sol üst: flex içindeki mutlak öğe yerini flex
           hizasından alıyordu; sağa hizalı (kullanıcı) mesajda sr-only'nin -1px
           marjı onu sohbet kabının 1px dışına taşırıyor, sohbet telefonda yana

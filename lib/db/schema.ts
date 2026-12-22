@@ -18,6 +18,7 @@ import type { AdapterAccountType } from "next-auth/adapters"
 import type { ConversationStatus } from "@/lib/assistant/conversation-status"
 import type { MatchResult, OptimizationSummary } from "@/lib/ai/schemas"
 import type { SharedMessage } from "@/lib/assistant/share-types"
+import type { ReportReason } from "@/lib/reports/reasons"
 import type {
   RecordShareKind,
   SharedRecordSnapshot,
@@ -601,6 +602,38 @@ export const conversationMessages = pgTable(
       .defaultNow(),
   },
   (t) => [index("msg_conv_seq_idx").on(t.conversationId, t.sequence)],
+)
+
+// Kullanıcının bildirdiği asistan yanıtları. Metin kopyadır: sohbet silinse de incelenebilsin.
+// 90 gün sonra cron siler; hesap silinince cascade ile gider.
+export const contentReports = pgTable(
+  "content_report",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    messageId: uuid("messageId").references(() => conversationMessages.id, {
+      onDelete: "set null",
+    }),
+    source: text("source").$type<"web" | "android">().notNull(),
+    reason: text("reason").$type<ReportReason>().notNull(),
+    note: text("note"),
+    prompt: text("prompt"),
+    answer: text("answer").notNull(),
+    status: text("status")
+      .$type<"open" | "resolved">()
+      .notNull()
+      .default("open"),
+    createdAt: timestamp("createdAt", { mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("content_report_message_idx").on(t.messageId),
+    index("content_report_user_idx").on(t.userId),
+    index("content_report_created_idx").on(t.createdAt),
+  ],
 )
 
 // ─── Paylaşılan sohbetler (anlık görüntü) ───
