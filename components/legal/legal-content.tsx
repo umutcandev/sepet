@@ -172,6 +172,18 @@ export function PrivacyContent() {
             ve ondan önceki mesajını incelemek için saklarız.
           </li>
           <li>
+            Ürün aramasında yazdığın son 8 aramayı, sonra yeniden kullanabilmen
+            için hesabında saklarız. Yeni aramalar geldikçe eskiler silinir.
+            Okuttuğun barkodlar bu listeye girmez.
+          </li>
+          <li>
+            Uygulamadaki belge tarayıcı ve barkod okuyucu Google&apos;ın ML Kit
+            bileşenleridir. Görüntüler telefonunda işlenir. Google, bu
+            bileşenlerin çalışmasını izlemek için cihaz modeli, uygulama sürümü,
+            kurulum kimliği, performans ve hata bilgisi gibi teşhis verileri
+            toplayabilir.
+          </li>
+          <li>
             Pro aboneliğin varsa planını, abonelik durumunu, dönem tarihlerini
             ve Polar müşteri numaranı tutarız. Kart bilgilerin Sepet&apos;e hiç
             ulaşmaz.
@@ -233,6 +245,12 @@ export function PrivacyContent() {
           ulaşmaz. Konum seçerken gördüğün harita ise doğrudan OpenFreeMap
           sunucularından yüklenir ve tarayıcın bu sırada OpenFreeMap&apos;e
           bağlanır.
+        </p>
+        <p>
+          Alışveriş rotanı çizmek için seçtiğin noktayı yaklaşık 100 metreye
+          yuvarlayıp uğranacak şubelerle birlikte sunucularımızdan
+          openrouteservice&apos;e göndeririz. Adın, hesabın ve IP adresin bu
+          servise ulaşmaz.
         </p>
         <p>
           Uygulamada yalnız yaklaşık konum izni isteriz. İzni telefon
