@@ -1,9 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { RiArrowRightLine, RiPauseFill, RiPlayFill } from "@remixicon/react"
+import { AnimatePresence, motion } from "motion/react"
+import { RiArrowRightLine } from "@remixicon/react"
 
+import {
+  OnboardingArt,
+  preloadOnboardingArt,
+  type OnboardingArtId,
+} from "@/components/onboarding/onboarding-art"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -20,113 +25,47 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { cn } from "@/lib/utils"
 import { completeOnboarding } from "@/lib/actions/onboarding"
 
 type Step = {
   title: string
   description: string
-  video: string
+  art: OnboardingArtId
 }
 
+// Başlıklar 3, açıklamalar 12 kelime: adım değişince pencerenin boyu oynamasın.
 const ONBOARDING_STEPS: Step[] = [
   {
-    title: "Yapay zekâ ile sepetini oluştur",
+    title: "Alışveriş listeni yaz",
     description:
-      "Alışveriş listeni yaz, Sepet listeni kalemlere dönüştürür ve gerçek market kataloglarıyla eşler. Tarif veya yemek adı yazarsan malzeme listesini de çıkarabilir.",
-    video: "/onboarding/1-dogal-dil.mp4",
+      "Aklındakini yaz ya da söyle. Sepet kalemlere ayırıp gerçek market ürünleriyle eşler.",
+    art: "liste",
   },
   {
-    title: "Fişini fotoğrafla, analiz edelim",
+    title: "Market fişini yükle",
     description:
-      "Market fişinin fotoğrafını yükle; yapay zekâ market adını, tarihi ve tüm kalemleri çıkarır. Ödediğin tutar, aynı sepetin bugünkü en iyi fiyatıyla karşılaştırılır.",
-    video: "/onboarding/2-fis-okuma.mp4",
+      "Fişin fotoğrafını çek, ürünleri Sepet okusun. Ödediğini bugünkü en iyi fiyatlarla karşılaştırırsın.",
+    art: "fis",
   },
   {
-    title: "Yemek görselinden en ucuz malzemeleri bul",
+    title: "Yemeğin fotoğrafını paylaş",
     description:
-      "Yapmak istediğin yemeğin fotoğrafını paylaş. Sepet, tabaktaki yemeği tanır ve evde yapmak için gerekli malzemeleri en ucuz marketde senin için bulur.",
-    video: "/onboarding/3-yemek-gorseli.mp4",
+      "Canın ne çektiyse fotoğrafını yükle. Sepet malzemelerini çıkarıp en uygun fiyatları bulur.",
+    art: "yemek",
   },
   {
-    title: "Barkod tarayıcı ile fiyat karşılaştırması yap",
+    title: "Ürünün barkodunu okut",
     description:
-      "Ürünlerin barkodlarını tarayarak farklı marketlerdeki fiyatları karşılaştır. En ucuz seçeneği anında gör, tasarruf etmeye başla.",
-    video: "/onboarding/4-barkod.mp4",
+      "Ambalajdaki barkodu kameraya göster. Ürünün hangi markette kaça satıldığını yan yana görürsün.",
+    art: "barkod",
   },
   {
-    title: "Sepetlerini ya da fişlerini kaydet",
+    title: "Eski sepetlerine dön",
     description:
-      "Onayladığın sepetleri ve analiz ettiğin fişleri kaydedebilirsin. Böylece daha sonra ne kadar tasarruf ettiğini görebilir, geçmiş sepetlerini ve fişlerini takip edebilirsin.",
-    video: "/onboarding/5-gecmis.mp4",
+      "Kaydettiğin sepetler ve fişler menüde durur. Ne kadar tasarruf ettiğini de görürsün.",
+    art: "sepetler",
   },
 ]
-
-function StepVideo({ src }: { src: string }) {
-  const videoRef = React.useRef<HTMLVideoElement>(null)
-  // Hareket azaltma tercihinde döngü kendiliğinden BAŞLAMAZ (WCAG 2.2.2 +
-  // vestibüler tetikleyici); kullanıcı isterse oynatır.
-  const reduceMotion = useReducedMotion()
-  // Durum elemanın KENDİSİNDEN okunur (onPlay/onPause), effect'ten yazılmaz:
-  // tarayıcı otomatik oynatmayı engellerse buton yine doğru ikonu gösterir.
-  const [playing, setPlaying] = React.useState(!reduceMotion)
-
-  React.useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    video.currentTime = 0
-    if (!reduceMotion) video.play().catch(() => {})
-  }, [src, reduceMotion])
-
-  const toggle = () => {
-    const video = videoRef.current
-    if (!video) return
-    if (video.paused) {
-      video.play().catch(() => {})
-      setPlaying(true)
-    } else {
-      video.pause()
-      setPlaying(false)
-    }
-  }
-
-  return (
-    <div className="group/step-video relative aspect-video w-full overflow-hidden rounded-lg bg-muted ring-1 ring-border/50">
-      <video
-        ref={videoRef}
-        src={src}
-        autoPlay={!reduceMotion}
-        loop
-        muted
-        playsInline
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      {/* 5 saniyeden uzun otomatik hareketin görünür bir durdurma kontrolü
-          olmalı. Duraklatılmışken kalıcı, oynarken hover/odakta belirir —
-          kontrol her zaman klavyeyle ulaşılabilir. */}
-      <Button
-        type="button"
-        size="icon-sm"
-        variant="secondary"
-        onClick={toggle}
-        aria-label={playing ? "Videoyu duraklat" : "Videoyu oynat"}
-        className={cn(
-          "absolute right-2 bottom-2 rounded-full",
-          playing &&
-            "opacity-0 group-hover/step-video:opacity-100 focus-visible:opacity-100"
-        )}
-      >
-        {playing ? (
-          <RiPauseFill className="size-3.5" />
-        ) : (
-          <RiPlayFill className="size-3.5" />
-        )}
-      </Button>
-    </div>
-  )
-}
 
 function OnboardingStepContent({
   step,
@@ -157,9 +96,9 @@ function OnboardingStepContent({
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.2 }}
         >
-          <StepVideo src={step.video} />
+          <OnboardingArt id={step.art} />
           <div className="mt-4 space-y-1.5 px-1">
-            <h3 className="cn-font-heading text-base font-medium leading-tight text-foreground">
+            <h3 className="cn-font-heading text-base leading-tight font-medium text-foreground">
               {step.title}
             </h3>
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -197,13 +136,26 @@ function OnboardingStepContent({
             Atla
           </Button>
           {isLastStep ? (
-            <Button variant="default" size="sm" onClick={onFinish} disabled={disabled}>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={onFinish}
+              disabled={disabled}
+            >
               Başla
             </Button>
           ) : (
-            <Button variant="default" size="sm" onClick={onNext} disabled={disabled}>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={onNext}
+              disabled={disabled}
+            >
               İleri
-              <RiArrowRightLine className="ml-1 h-3.5 w-3.5" data-icon="inline-end" />
+              <RiArrowRightLine
+                className="ml-1 h-3.5 w-3.5"
+                data-icon="inline-end"
+              />
             </Button>
           )}
         </div>
@@ -223,38 +175,8 @@ export function OnboardingModal() {
   const [open, setOpen] = React.useState(true)
   const [currentStep, setCurrentStep] = React.useState(0)
   const [isClosing, setIsClosing] = React.useState(false)
-  const [videosReady, setVideosReady] = React.useState(false)
 
-  React.useEffect(() => {
-    let cancelled = false
-    const videos: HTMLVideoElement[] = []
-    const promises = ONBOARDING_STEPS.map(
-      (step) =>
-        new Promise<void>((resolve) => {
-          const video = document.createElement("video")
-          videos.push(video)
-          video.preload = "auto"
-          video.muted = true
-          video.onloadeddata = () => resolve()
-          video.onerror = () => resolve()
-          video.src = step.video
-        }),
-    )
-
-    Promise.all(promises).then(() => {
-      if (!cancelled) setVideosReady(true)
-    })
-
-    return () => {
-      cancelled = true
-      videos.forEach((v) => {
-        v.onloadeddata = null
-        v.onerror = null
-        v.src = ""
-        v.load()
-      })
-    }
-  }, [])
+  React.useEffect(preloadOnboardingArt, [])
 
   const handleComplete = React.useCallback(async () => {
     if (isClosing) return
@@ -274,7 +196,7 @@ export function OnboardingModal() {
     setCurrentStep((prev) => Math.min(prev + 1, ONBOARDING_STEPS.length - 1))
   }, [])
 
-  if (!videosReady || !open) return null
+  if (!open) return null
 
   const stepContent = (
     <OnboardingStepContent

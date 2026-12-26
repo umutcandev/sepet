@@ -1149,3 +1149,11 @@ html[data-notice-mcp="off"] [data-notice="feedback"] {
 html[data-notice-feedback="off"] [data-notice="mcp"] {
   margin-top: 0;
 }
+
+/* Onboarding'deki fişin yırtık alt kenarı (onboarding-art.tsx) */
+.onboarding-paper {
+  --tear: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+    50% / calc(var(--spacing) * 2) 100%;
+  -webkit-mask: var(--tear);
+  mask: var(--tear);
+}
